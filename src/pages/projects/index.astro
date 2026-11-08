@@ -107,7 +107,7 @@ if (top3) sorted.splice(sorted.indexOf(top3), 1);
 				</div>
 
 				<div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
-					<a href={`/projects/${featured?.id}`} class="block h-full">
+					<a data-ph-capture-attribute-content_type="project" data-ph-capture-attribute-content_id={featured?.id} data-ph-capture-attribute-card_placement="featured" href={`/projects/${featured?.id}`} class="block h-full">
 						<GlassCard class="h-full">
 							<article
 								class="relative w-full p-4 md:p-8 flex flex-col min-h-full"
@@ -243,28 +243,3 @@ if (top3) sorted.splice(sorted.indexOf(top3), 1);
 	</body>
 </html>
 
-<script is:inline>
-  function setupProjectsTracking() {
-    // Track project card clicks from the listing page
-    var projectLinks = document.querySelectorAll('a[href^="/projects/"]');
-    projectLinks.forEach(function(link) {
-      link.removeEventListener('click', handleProjectCardClick);
-      link.addEventListener('click', handleProjectCardClick);
-    });
-  }
-
-  function handleProjectCardClick(event) {
-    var link = event.currentTarget;
-    var href = link.getAttribute('href');
-    var projectId = href ? href.replace('/projects/', '') : '';
-    var titleEl = link.querySelector('h2');
-    var title = titleEl ? titleEl.textContent?.trim() : projectId;
-    window.posthog?.capture('project_card_clicked', {
-      project_id: projectId,
-      project_title: title
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', setupProjectsTracking);
-  document.addEventListener('astro:page-load', setupProjectsTracking);
-</script>

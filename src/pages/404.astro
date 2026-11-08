@@ -13,6 +13,7 @@ import { SITE_TITLE } from "@/consts";
         />
     </head>
 
+    <body data-page-type="not_found">
     <main class="scanlines">
         <div class="screen">
             <canvas id="canvas" class="picture"></canvas>
@@ -37,12 +38,7 @@ import { SITE_TITLE } from "@/consts";
         </div>
     </main>
 
-    <script is:inline>
-      window.posthog?.capture('page_not_found', {
-        path: window.location.pathname,
-        referrer: document.referrer || null
-      });
-    </script>
+</body>
 </html>
 <style>
     body {

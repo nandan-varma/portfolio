@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "posthog": {
+      "source": "../../../../tmp/portfolio-posthog-skill",
+      "sourceType": "local",
+      "computedHash": "3c1911ab729b46e67c580312de5e4ea7a67c8afb5b4c6dc09d40acb230bb1d86"
+    }
+  }
+}

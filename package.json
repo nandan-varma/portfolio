@@ -7,7 +7,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "test:e2e": "pnpm build && playwright test"
+    "test:e2e": "PUBLIC_ANALYTICS_TEST_MODE=true PUBLIC_POSTHOG_KEY=phc_portfolio_analytics_test pnpm build && playwright test",
+    "check": "astro check"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.0.3",
@@ -22,6 +23,7 @@
     "canvaskit-wasm": "^0.42.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "posthog-js": "1.438.12",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "sharp": "^0.35.5",
@@ -30,9 +32,11 @@
     "tailwindcss-animate": "^1.0.7"
   },
   "devDependencies": {
+    "@astrojs/check": "0.9.10",
     "@playwright/test": "^1.64.1",
     "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0"
+    "@types/react-dom": "^19.3.0",
+    "typescript": "6.0.3"
   },
   "packageManager": "pnpm@12.3.4"
 }

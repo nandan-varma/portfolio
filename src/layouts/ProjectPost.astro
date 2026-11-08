@@ -118,34 +118,6 @@ const { title, description, date, emoji, repository, url, published } =
     <slot />
 </div>
 
-<script is:inline define:vars={{ projectTitle: title }}>
-  function setupExternalLinkTracking() {
-    var externalLinks = document.querySelectorAll('header a[target="_blank"]');
-    externalLinks.forEach(function(link) {
-      var href = link.getAttribute('href') || '';
-      // Skip the generic profile GitHub icon - only track project-specific links
-      if (href === 'https://github.com/nandan-varma') return;
-      link.removeEventListener('click', handleExternalLinkClick);
-      link.addEventListener('click', handleExternalLinkClick);
-    });
-  }
-
-  function handleExternalLinkClick(event) {
-    var link = event.currentTarget;
-    var href = link.getAttribute('href') || '';
-    var linkText = link.textContent?.trim() || '';
-    var linkType = href.includes('github.com') ? 'github' : 'website';
-    window.posthog?.capture('external_project_link_clicked', {
-      project_title: projectTitle,
-      link_type: linkType,
-      link_url: href,
-      link_text: linkText
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', setupExternalLinkTracking);
-  document.addEventListener('astro:page-load', setupExternalLinkTracking);
-</script>
 
 <style>
     .white-back {

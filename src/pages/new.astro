@@ -74,7 +74,7 @@ const highlights = highlightTitles
 							{highlights.map((project) => (
 								<li>
 									<a
-										href={`/projects/${project!.id}`}
+										data-ph-capture-attribute-content_type="project" data-ph-capture-attribute-content_id={project!.id} data-ph-capture-attribute-card_placement="selected_work" href={`/projects/${project!.id}`}
 										class="group flex items-baseline justify-between gap-6 py-4"
 									>
 										<span

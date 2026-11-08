@@ -30,9 +30,10 @@ const { Content } = await render(post);
 			noindex={post.data.draft}
 		/>
 	</head>
-	<body>
+	<body data-page-type="blog_detail" data-content-type="blog" data-content-id={post.id} data-content-title={post.data.title}>
 		<BlogPost {...post.data}>
 			<article
+                data-analytics-article
 				class="w-full md:w-3xl py-4 mx-auto prose prose-zinc prose-quoteless max-w-full px-4 sm:px-6"
 			>
 				<Content class="mdx" />
@@ -41,14 +42,3 @@ const { Content } = await render(post);
 	</body>
 </html>
 
-<script is:inline define:vars={{ postId: post.id, postTitle: post.data.title }}>
-  function trackBlogPostOpened() {
-    window.posthog?.capture('blog_post_opened', {
-      post_id: postId,
-      post_title: postTitle
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', trackBlogPostOpened);
-  document.addEventListener('astro:page-load', trackBlogPostOpened);
-</script>

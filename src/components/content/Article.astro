@@ -11,7 +11,7 @@ const { id, project, views } = Astro.props;
 ---
 
 
-<a href={`/projects/${id}`}>
+<a data-ph-capture-attribute-content_type="project" data-ph-capture-attribute-content_id={id} href={`/projects/${id}`}>
   <article class="p-4 md:p-8" tabindex={-1}>
     <div class="flex justify-between gap-2 items-center">
       <span class="text-xs duration-1000 text-zinc-200 group-hover:text-white group-hover:border-zinc-200 drop-shadow-orange">
