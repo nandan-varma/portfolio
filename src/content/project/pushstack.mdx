@@ -1,16 +1,17 @@
 ---
 title: PushStack
-description: A self-hosted Git repository platform built from scratch — real Git smart-HTTP protocol server on Cloudflare R2, issues, pull requests, and two extracted npm packages for running isomorphic-git off a disk.
+description: A GitHub-compatible code forge built from scratch — Git smart HTTP on Cloudflare R2, a /api/v3 REST API that stock `gh` talks to, issues, pull requests, forks, and two extracted npm packages for running isomorphic-git off a disk.
 date: "2026-03-10"
 repository: nandan-varma/pushstack
+url: https://git.nandan.fyi
 published: true
 ---
 
 GitHub hosts your code. But how does it actually work?
 
-When you run `git push`, what happens on the other end? What does the server receive? How does it store the objects? How do you turn a raw Git object store into a file tree you can browse in a browser? I had used GitHub for years without knowing. The only way to actually find out was to build the same thing.
+When you run `git push`, what happens on the other end? What does the server receive? How does it store the objects? How do you turn a raw Git object store into a file tree you can browse in a browser? I had used GitHub for years without knowing. The only way to actually find out was to build the same thing. It's live at [git.nandan.fyi](https://git.nandan.fyi), with [docs](https://docs.git.nandan.fyi).
 
-There's no native `git` binary anywhere in the stack, including the tests — [isomorphic-git](https://isomorphic-git.org) handles every git operation, and the object store behind it is Cloudflare R2, not a disk. That single constraint — no durable filesystem — is what the rest of the architecture is a response to.
+There's no native `git` binary anywhere in the server — [isomorphic-git](https://isomorphic-git.org) handles every git operation, and the object store behind it is Cloudflare R2, not a disk. That single constraint — no durable filesystem — is what the rest of the architecture is a response to.
 
 ## The Git layer
 
@@ -28,14 +29,18 @@ Heavy client-only dependencies — Markdown rendering, syntax highlighting — a
 
 ## The rest of the platform
 
-- Issues and pull requests, with comments and an activity feed per repository
-- Authentication via Better Auth for the web UI, plus Personal Access Tokens and Basic auth (rate-limited against a DB table, since the git HTTP endpoint runs across multiple cold-starting serverless instances with no shared memory) for `git push`/`git clone` over HTTPS
+- Issues and pull requests, with comments, labels, milestones, releases, and an activity feed per repository; pull requests merge by merge commit, squash, or rebase
+- Forks, with parent/source payloads and fork lists, and repository search across repos, issues, and pull requests
+- A GitHub-compatible REST API at `/api/v3` and a GraphQL endpoint built from GitHub's own schema, so the stock `gh` CLI works against it, including `gh repo fork`, `gh pr status`, and `gh search`
+- A `pushstack` / `pst` command line (`@pstk/cli`) over the same API; the endpoint contracts live in one shared zod package used by both the web app and the CLI
+- Authentication via Better Auth for the web UI, device-flow and OAuth login for CLIs, plus Personal Access Tokens and Basic auth (rate-limited against a DB table, since the git HTTP endpoint runs across multiple cold-starting serverless instances with no shared memory) for `git push`/`git clone` over HTTPS
 - Repository stars, collaborators, and role-based access control (owner/admin/write/read/anonymous)
-- Cross-entity search across repos, issues, and users
 - Database on Neon (serverless PostgreSQL) through Drizzle ORM
-- End-to-end tests with Playwright, unit tests with Vitest and Testing Library
+- A pnpm and Turborepo monorepo: the web app, a Fumadocs documentation site, the CLI, and the libraries, with Biome for lint and format
+- Local development on PGlite and on-disk git with no cloud accounts needed
+- End-to-end tests with Playwright, unit tests with Vitest
 
-The test suite took longer than anything else. Git operations have more edge cases than you'd expect — empty repositories, force pushes, binary files, concurrent pushes to the same repo. The Playwright suite covers user-visible flows end to end; Vitest covers the git-adapter and access-control logic in isolation, against real repos rather than mocked isomorphic-git calls.
+The test suite took longer than anything else, and it grew into a compatibility check: behavior tests run real API handlers against PGlite and in-memory object storage, and a smoke test drives a real native `git` client against the smart-HTTP endpoint. Git operations have more edge cases than you'd expect — empty repositories, force pushes, binary files, concurrent pushes to the same repo. The Playwright suite covers user-visible flows end to end; Vitest covers the git-adapter and access-control logic in isolation, against real repos rather than mocked isomorphic-git calls. (The native `git` client appears only as the smoke test's client, never in the server.)
 
 ## Pulling the git layer out
 
@@ -48,7 +53,7 @@ They compose but neither imports the other — both just agree on isomorphic-git
 
 ## Key decisions
 
-- **No native git binary, anywhere** — isomorphic-git for every operation, including tests, so the same code path runs locally and in a serverless function with no OS-level git dependency to provision
+- **No native git binary on the server** — isomorphic-git for every operation, so the same code path runs locally and in a serverless function with no OS-level git dependency to provision
 - **R2 as the object store, with a fs-shaped adapter in front of it** — git's content-addressable storage maps naturally onto keyed object storage; the adapter is what lets isomorphic-git treat a bucket as if it were a disk
 - **Reads against R2 directly, writes through a hydrated scratch directory** — clone/fetch/browse don't need a worktree and can hit the cache-backed adapter directly; push/merge/checkout still route through isomorphic-git's own worktree-based operations, so those get a real (if ephemeral) local directory
 - **Extracting the git layer into standalone packages once it was proven** — the adapter and protocol handler had no pushstack-specific logic left in them; publishing them means every bug found chasing pushstack's own performance is fixed for anyone else running isomorphic-git off object storage, not stuck in a route handler
@@ -58,6 +63,8 @@ They compose but neither imports the other — both just agree on isomorphic-git
 ## Built with
 
 - [TanStack Start](https://tanstack.com/start) — SSR framework
+- [Fumadocs](https://fumadocs.dev) — documentation site
+- [Turborepo](https://turbo.build/repo) + pnpm — monorepo
 - React + TypeScript
 - [isomorphic-git](https://isomorphic-git.org) — all git operations
 - [git-fs-s3](https://www.npmjs.com/package/git-fs-s3) — R2 filesystem adapter, smart-HTTP protocol, ops layer

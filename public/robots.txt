@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /recommend
 
 Sitemap: https://www.nandan.fyi/sitemap-index.xml
