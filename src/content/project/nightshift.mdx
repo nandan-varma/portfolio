@@ -1,12 +1,12 @@
 ---
-title: NightShift
-description: A native macOS menu-bar app that warms display color temperature on a sunrise/sunset schedule - zero external dependencies, offline solar-position math, and an opt-in bedtime taper.
+title: Twilight
+description: A native macOS menu-bar app (formerly NightShift) that warms display color temperature on a sunrise/sunset schedule - zero external dependencies, offline solar-position math, bedtime and wake tapers, and signed, notarized releases.
 date: "2026-07-16"
 repository: nandan-varma/NightShift
 published: true
 ---
 
-I like f.lux and macOS's own Night Shift, but wanted something I fully understood and controlled - when exactly transitions happen, how aggressive the bedtime warming gets, all computed locally rather than through whatever heuristic a system feature uses internally. So I built a menu-bar app with zero external dependencies: no SPM packages, no CocoaPods, just AppKit, SwiftUI, CoreGraphics, and CoreLocation.
+I like f.lux and macOS's own Night Shift, but wanted something I fully understood and controlled - when exactly transitions happen, how aggressive the bedtime warming gets, all computed locally rather than through whatever heuristic a system feature uses internally. So I built a menu-bar app with zero external dependencies: no SPM packages, no CocoaPods, just AppKit, SwiftUI, CoreGraphics, CoreLocation, and AppIntents. It started out as NightShift and was renamed Twilight ahead of its App Store submission.
 
 ## A menu-bar app, structured like a real one
 
@@ -16,13 +16,21 @@ The schedule engine's core functions - `interpolatedKelvin`, `phase`, `nextTrans
 
 ## Getting the transitions right
 
-The sunrise/sunset shift is a smoothstep-eased window centered on the solar event, not a linear ramp - eased transitions feel natural in a way linear ones don't. An opt-in bedtime taper layers on top, but only ever makes auto mode warmer, never overriding an explicit forced day/night/off mode the user picked.
+The sunrise/sunset shift is a smoothstep-eased window centered on the solar event, not a linear ramp - eased transitions feel natural in a way linear ones don't. An opt-in bedtime taper layers on top, but only ever makes auto mode warmer, never overriding an explicit forced day/night/off mode the user picked. A wake-up taper mirrors it in the morning, and mode switches (and the start and end of a temporary suspend) ease through a short fade instead of snapping.
+
+Not everyone's day follows the sun, so a fixed-clock Custom mode swaps solar times for a user-defined warm window - built for night shifts - and per-display warmth offsets let an external monitor sit warmer or cooler than the built-in screen. The mode can also be driven from Shortcuts through App Intents.
 
 ## The macOS quirk that took the longest to fix
 
 Display transfer functions silently reset both when an external display gets reconfigured and on wake-from-sleep - macOS just quietly drops the gamma curve. NightShift re-applies its state on both events, debounced through a cancellable `Task` so a burst of reconfiguration events doesn't cause a flicker storm. `restoreNeutral()` is guaranteed to fire on quit, on SIGINT/SIGTERM, and from both UI quit affordances, so there's no path where a display gets stuck warm after the app closes.
 
 Solar position is computed entirely offline using NOAA's low-precision formulas - the only network-adjacent call in the whole app is a one-time `CLGeocoder` lookup during manual location entry.
+
+## Shipping it
+
+Tagged releases are packaged as signed, notarized, stapled `.dmg` files with a SHA-256 checksum, built by a release workflow that holds the Developer ID certificate and App Store Connect API key as repository secrets - no signing material lives in the repo. The repo also carries an App Store Connect runbook for the submission side.
+
+A persisted clean-quit flag lets a crash recovery un-stick the display on the next launch, covering the one path `restoreNeutral()` can't: the app dying without running any exit code.
 
 ## Key decisions
 
@@ -36,4 +44,5 @@ Solar position is computed entirely offline using NOAA's low-precision formulas 
 - CoreGraphics - display gamma / transfer function control
 - CoreLocation - offline NOAA solar-position calculation
 - `SMAppService` - launch at login
+- App Intents - Shortcuts control
 - Zero external dependencies

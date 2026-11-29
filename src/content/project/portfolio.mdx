@@ -17,6 +17,7 @@ A portfolio that's just a collection of links isn't useful to anyone. I wanted o
 - Dynamically generated OG images for each project
 - SEO-optimised with proper metadata
 - Dark mode
+- A markdown twin of every public page (`/projects/purgeit.md`), a generated `/llms.txt` and full-site `/index.md`, and `Accept: text/markdown` negotiation on the normal URLs, so an AI agent gets clean content instead of scraping HTML
 - [PostHog](https://posthog.com) analytics to see which projects people actually read
 - [RRWeb](https://github.com/rrweb-io/rrweb) session recording to understand how people navigate
 
@@ -25,6 +26,9 @@ A portfolio that's just a collection of links isn't useful to anyone. I wanted o
 - **Astro over Next.js for a content site** — Astro ships zero JavaScript by default; a portfolio with MDX content doesn't need client-side hydration and shouldn't pay the bundle cost for it
 - **PostHog and RRWeb together** — analytics shows which projects get read; session recording shows where people drop off and why; the combination makes changes testable rather than speculative
 - **Dynamic OG images at build time** — each project page gets a unique social image without manual work when content is added or updated
+
+- **Markdown generated from the content collections, never hand-written** - `llms.txt`, the site index and each page's `.md` twin are built from the same MDX the human pages render, in the same order as the human pages, so the two views can't drift apart; the one exception is the markdown resume, which has a single hand-written source
+- **Negotiate in the routing layer** - Vercel serves prerendered files before rewrites run, so `Accept` negotiation happens in middleware; browsers, which ask for HTML first, never notice
 
 ## Built with
 

@@ -9,14 +9,19 @@ published: true
 
 I wanted a clean music app with no ads, no subscription walls, and the ability to actually download songs. So I built the full stack - a middleware layer, API surface, and a proper web client on top.
 
-## Features
+## What it does
 
-- Search songs, albums, and playlists
-- Stream directly in the browser
-- Download tracks for offline use, cached in IndexedDB
-- Playlist management with drag-and-drop reordering
-- Login to save your library across devices
-- Server-side data fetching with TanStack Query
+- Search songs, albums, artists and playlists as you type, with paginated results, and open a pasted JioSaavn link directly
+- A Home page of shelves, trending albums and playlists, and paged, sortable artist pages
+- A full-screen now-playing view with an artwork backdrop, queue and lyrics tabs, volume, a like button and a sleep timer, plus a mobile mini player and Media Session controls on the lock screen
+- Song rows that queue the whole list they're in, with current-track state; album shuffle; favorites with play and shuffle
+- Radio mode: song pages surface similar songs, the album and the artist, and radio falls back to the artist's songs when there's no station to queue
+- Download tracks for offline use, stored in IndexedDB
+- Playlist management with drag-and-drop reordering, and a login (Better Auth) to keep your library across devices
+
+## Polish that took a second pass
+
+The 2023 version worked; the latest pass was about how it feels. Playback ticks used to re-render far more of the tree than they needed to, so now only the progress bar subscribes to the playback position. Pages transition, cards respond on hover, and the icons animate, all of it gated on `prefers-reduced-motion`. The data layer now carries full song data everywhere rather than a thin summary plus a fallback fetch, which removed a pile of legacy helper code. And the app serves a strict nonce-based Content Security Policy from its proxy, so pages render dynamically to let the nonce reach the scripts.
 
 ## Key decisions
 
@@ -27,14 +32,17 @@ I wanted a clean music app with no ads, no subscription walls, and the ability t
 ## Future directions
 
 - Export and import playlists
-- Recommendation system based on listening history
+- Recommendations driven by listening history rather than just the song's neighbors
 
 ## Built with
 
 - [Next.js](https://nextjs.org)
 - [Drizzle ORM](https://orm.drizzle.team/) + [Neon](https://neon.tech/) - PostgreSQL
 - [Better Auth](https://www.better-auth.com/) - authentication
-- [Zustand](https://zustand-demo.pmnd.rs/) - client state
+- [Zustand](https://zustand-demo.pmnd.rs/) - client state, split into playback, library, playlist and downloads slices
+- IndexedDB (`idb-keyval`) - offline downloads
+- [nuqs](https://nuqs.dev) - URL state for search and sorting
+- Motion - transitions and animated icons
 - [TanStack Query](https://tanstack.com/query) - server state
 - [tailwindcss](https://tailwindcss.com)
 - Deployed on [Vercel](https://vercel.com)

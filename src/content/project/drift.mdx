@@ -16,11 +16,15 @@ I wanted a YouTube client for macOS that doesn't send my viewing habits straight
 
 Video streams resolve through `YtDlpBridge`, a subprocess bridge around `yt-dlp`, with an Invidious direct-URL/HLS path as a fallback if the subprocess route fails. Decoupling playback from any single upstream source is the same idea as the multi-instance metadata fetching - one dependency going away shouldn't mean the app stops working.
 
+## Watching, not just fetching
+
+Player features go beyond a stream URL: chapters, captions rendered as a cue overlay (parsed from WebVTT), SponsorBlock segments, a stats overlay, and a storyboard scrubber that shows a thumbnail preview as you drag along the timeline. Each of those is another input to the per-video fan-out below. The detail view was split into focused subviews, with a collapsible right sidebar, and the concurrency and test coverage around it were tightened up, including storyboard parsing tests.
+
 ## Getting `AVPlayer` right across a mini-player handoff
 
 Drift has a persistent mini-player that survives navigation, which means `AVPlayer` observers - time observers, notification observers, `MPRemoteCommandCenter` handlers - have to be torn down and re-attached correctly as playback moves between the full view and the mini-player, or they silently accumulate across repeated navigation. None of `AVPlayer.rate`, `currentTime()`, or `timeControlStatus` are `@Observable`, and periodic time-observer closures can't safely mutate SwiftUI `@State` directly - so those get surfaced reactively via `TimelineView(.periodic)` instead.
 
-Parallel per-video metadata (channel info, comments, SponsorBlock segments, chapters, captions) fans out with `async let` rather than unstructured `Task { }`, so navigating away mid-load actually cancels the in-flight requests instead of letting them finish into nothing.
+Parallel per-video metadata (channel info, comments, SponsorBlock segments, chapters, captions, storyboards) fans out with `async let` rather than unstructured `Task { }`, so navigating away mid-load actually cancels the in-flight requests instead of letting them finish into nothing.
 
 ## Key decisions
 
@@ -36,4 +40,5 @@ Parallel per-video metadata (channel info, comments, SponsorBlock segments, chap
 - `yt-dlp` - subprocess-based stream extraction
 - `AVPlayer` - playback, persistent mini-player
 - Actor-based caching (in-memory + disk)
-- GitHub Actions CI, SwiftLint
+- GitHub Actions - CI plus a signed and notarized macOS release pipeline
+- SwiftLint

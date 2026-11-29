@@ -18,14 +18,24 @@ Every agent SDK I'd used - Vercel's AI SDK, LangChain - was built for JavaScript
 
 Everything is `async`/`await` with Swift's structured concurrency underneath - no callback-based provider APIs, no unstructured `Task { }` calls scattered through the agent loop. That mirrors the same discipline I ended up using later in [Drift](/projects/drift) for structured concurrency, but here it's the entire point of the package rather than one part of it.
 
+## What a real provider integration taught me
+
+The first version of the Foundation provider was a hardcoded mock, and the first version of the Anthropic one had never talked to the real API. Bringing it up to production quality meant fixing exactly the bugs a mock hides: a malformed `x-api-key` header, the system prompt sent as a message instead of the Messages API's top-level `system` field, and broken `tool_use`/`tool_result` round-tripping. `FoundationProvider` now drives Apple's on-device FoundationModels framework for real, with session-based generation, tool calling through dynamic generation schemas, structured output and streaming, and one quirk is documented rather than hidden: tools have to be registered with the provider as well as the agent.
+
+The safety fixes mattered as much. The sample `MathTool` evaluated expressions with `NSExpression`, which crashes uncatchably on malformed input, so it became a hand-written recursive-descent parser. Provider errors are public and typed (`AgentError`, `OpenAIError`, `AnthropicError`, `FoundationModelsError`) so callers outside the module can catch them by name, and when the loop hits its iteration limit the error carries the partial results instead of throwing away the work already done. `Agent.streamResponse(to:)` streams the answer as it's produced.
+
+The test suite pins request shapes offline with a mocked `URLProtocol` for both hosted providers, and skips the FoundationModels integration tests cleanly on machines where the system model isn't available. There's a DocC catalog, CI, and a Fumadocs documentation site with 18 pages whose examples were checked against the current source.
+
 ## Key decisions
 
 - **Protocol-based providers over a single hardcoded API client** - the same `Agent`/`Tool` code should work whether the backend is a hosted API or an on-device model; putting the provider behind a protocol means Apple Foundation Models slots in the same way OpenAI or Anthropic do
 - **JSON schema validation on tool inputs** - catching a malformed tool call before it executes is cheaper and safer than letting a tool implementation deal with unexpected input shapes itself
-- **Distributed as a Swift Package with integration tests per provider** - a mocked provider proves the agent loop logic works, but only a real integration test against each provider's actual API catches provider-specific response-shape surprises
+- **Real integrations plus offline request-shape tests** - a mocked provider proves the agent loop logic works, but only talking to each provider's actual API surfaced the header, system-prompt and tool round-trip bugs; pinning those request shapes with a mocked `URLProtocol` keeps them fixed without needing keys in CI
 
 ## Built with
 
 - Swift 6.2 - `async`/`await`, structured concurrency
 - Swift Package Manager
 - OpenAI API, Anthropic API, Apple Foundation Models - pluggable providers
+- XCTest and `URLProtocol` mocks - offline request-shape tests
+- DocC and Fumadocs - API reference and documentation site

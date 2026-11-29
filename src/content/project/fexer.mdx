@@ -1,38 +1,47 @@
 ---
 title: Fexer
-description: A professional iOS camera app built from scratch - manual exposure controls, 21 real-time LUT color grades, and a Metal-rendered viewfinder with histogram, waveform, and vectorscope overlays.
+description: An iOS 26 camera app rewritten from scratch around non-destructive editing - manual controls, a Metal viewfinder with histogram, waveform and vectorscope, live LUT looks, and an edit recipe that never touches the original file.
 date: "2026-06-18"
 repository: nandan-varma/fexer
 published: true
 ---
 
-The built-in Camera app hides everything I actually want control over - manual ISO, shutter, white balance, a real histogram while shooting. I wanted a camera app built the way a dedicated camera works, not the way a point-and-shoot does. So I built one from scratch in SwiftUI and AVFoundation, with the color and exposure tools I kept wishing existed.
+The built-in Camera app hides everything I actually want control over - manual ISO, shutter, white balance, a real histogram while shooting. I wanted a camera app built the way a dedicated camera works, not the way a point-and-shoot does. So I built one from scratch in SwiftUI and AVFoundation.
 
-## A pipeline that has to hit 60fps
+The first version was a large pile of capture modes. In September I threw it away and rewrote it for iOS 26 with a narrower goal: capture that never loses a picture, and editing that never damages one. It builds in Swift 6 with complete strict concurrency and warnings treated as errors, so the actor boundaries below are enforced by the compiler rather than by discipline.
 
-Frames come off `AVCaptureVideoDataOutput` into a `CaptureProcessor` running on its own dedicated session queue, get pushed through a Core Image filter chain, and land in an `MTKView` at 60fps. The one detail that matters more than it sounds like it should: a single `CIContext`, backed by `MTLCreateSystemDefaultDevice()`, created once and never recreated per frame. Naive Core Image pipelines that spin up a fresh context per frame churn the GPU and drop frames - keeping one persistent context is what makes real-time grading actually smooth.
+## Capture that can't drop a photo
 
-Threading follows Swift's actor model: UI work on `MainActor`, all camera and filter work confined to a dedicated `com.fexer.session` queue, with `OSAllocatedUnfairLock` guarding the handful of places state has to cross that boundary.
+The capture engine is a `CameraService` actor behind a `CameraOperating` protocol, with AVFoundation's callback APIs adapted to `async`/`await` through photo and movie delegates. A simulator-only `SimulatedCamera` loops a bundled sample photo through the same interface so the app has a working viewfinder without hardware, and the composition root is the only file that knows which one it got.
 
-## Shooting modes and manual controls
+Frames reach the screen through a `FrameProcessor` that is a one-frame mailbox rather than a queue: a `Mutex`-guarded snapshot that decouples the capture thread from the SwiftUI and Metal render loop. If rendering falls behind, it drops to the newest frame instead of building a backlog. The viewfinder is an `MTKView`, and a single `CIContext` is created once and reused, because recreating one per frame is the classic way to churn the GPU and drop frames. The view model takes the frame processor as its own constructor argument instead of reading it through the protocol, since reading it through the existential would force an actor hop on every frame.
 
-Photo mode supports AEB bracketing and RAW/RAW+JPEG capture; video records up to 4K in HEVC, H.264, or ProRes through `AVAssetWriter`, with GPS metadata and encoder prewarming so recording starts without a visible stall. Long exposure does multi-frame compositing (up to 60 frames), plus burst, timelapse, and an anamorphic mode with a 2.39:1 crop guide.
+A finished photo is held as a pending capture until it's written, and a failed disk or Photos write offers a retry instead of silently dropping the picture you just took.
 
-Manual controls cover ISO (25-6400), shutter speed (1/8000-30s), white balance and tint, focus, AE lock, and four metering modes. Color grading runs through 21 real-time LUTs across three categories - film stocks, genre presets, mood grades - applied live in the viewfinder via `.cube` files and baked in at capture.
+## Modes and manual controls
 
-## Shooting like it's a real camera
+Photo captures HEIF, JPEG or RAW+JPEG; video records in HD or 4K at a chosen frame rate with GPS embedded in the file; burst and interval modes take a configurable series, and light trails stacks frames with a maximum-composite blend so bright streaks accumulate. Manual control covers ISO, shutter speed, exposure bias, focus, white balance and tint, zoom and exposure lock, shown as live ISO/shutter/WB/focus pills in the top bar and adjusted with a haptic tick-scrubber rather than sliders. Overlays include histogram, waveform and vectorscope monitors, focus peaking, zebras and false color, plus thirds, golden-ratio and diagonal grids and a level.
 
-The viewfinder overlays are the ones you'd actually want on set: histogram (RGBL/Luma/Parade), a waveform monitor, a vectorscope, focus peaking, zebra stripes, and false color - all for judging exposure and color without guessing from the preview alone.
+Shutter and record latency got their own pass: end-to-end performance logging found real bottlenecks - a roughly 4.7 second video prewarm stall that came down to the audio session not being explicitly activated, and serial capture-store reads that now run in parallel - and boot work moved off the critical path. The app also watches the device's thermal state and warns before iOS force-stops the camera.
+
+## Edits that never touch the original
+
+Every capture lives in its own directory, and the store is durability-first: the original file is written and fsynced *before* its `record.json` is published, so a crash mid-write leaves an unpublished directory, never a corrupt record.
+
+Editing is a versioned `EditRecipe` - style, intensity, exposure, highlights, shadows, contrast, saturation, vibrance, warmth, sharpness, vignette, crop, straighten and rotation, eight-band hue/saturation/luminance color mixing, and four tone curves - stored next to the immutable original. A single `validated` method is the one place every field gets clamped, and a stateless Core Image pipeline turns a recipe into pixels for both the live viewfinder and the final export, so a look in the viewfinder is the look in the file. Twenty bundled `.cube` LUTs (film stocks, atmosphere and essentials) are parsed by a strict, bounded parser that rejects oversized files, bad domains and malformed rows, and you can import your own. Exports keep the Display P3 capture gamut instead of clipping to sRGB.
 
 ## Key decisions
 
-- **One persistent `CIContext`, never recreated** - recreating a Core Image context per frame is a common cause of dropped frames in naive real-time filter pipelines; creating it once against a fixed `MTLDevice` keeps GPU state stable across the whole session
-- **Strict actor isolation for camera work** - confining capture and filter processing to one dedicated queue, with `OSAllocatedUnfairLock` at the few points state crosses to `MainActor`, avoids the data races that come from mixing AVFoundation's delegate callbacks with SwiftUI's main-thread expectations
-- **LUTs applied live, not just as a capture-time filter** - if a color grade only shows up in the exported file, you're composing blind; running the same `.cube` transform in the live preview means what you see while shooting is what you get
+- **A rewrite over a refactor** - the first version's modes and state had grown faster than its structure; rebuilding around actors, immutable originals and a recipe model made correctness the starting point
+- **Originals are immutable, edits are data** - a recipe can be undone, re-rendered at any size and migrated by version, and nothing a user does in the editor can corrupt a capture
+- **A one-frame mailbox, not a queue** - a viewfinder wants the newest frame, never a backlog
+- **One persistent `CIContext`** - a stable GPU context across the session instead of one per frame
+- **Durability before publication** - write and fsync the file, then publish the record, so a crash can lose an in-flight capture at worst and never corrupt the library
 
 ## Built with
 
-- Swift + SwiftUI
-- AVFoundation - capture, `AVAssetWriter` video encoding
-- Core Image + Metal (`MTKView`) - real-time filter rendering
-- `OSAllocatedUnfairLock` - cross-actor state protection
+- Swift 6 + SwiftUI, `@Observable` view models, iOS 26
+- AVFoundation - capture and movie recording
+- Core Image + Metal (`MTKView`) - viewfinder and export rendering
+- Swift Testing and XCUITest - unit and UI tests
+- XcodeGen - the project is generated from `project.yml`

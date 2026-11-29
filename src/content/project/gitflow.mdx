@@ -22,15 +22,21 @@ Rather than build a GitHub API client from scratch, PR and issue support goes th
 
 There's an in-panel assistant (OpenAI-compatible API) with full tool access to the open repository - it can inspect history, diffs, and branches to answer questions or suggest a rebase plan. Anything destructive - discard, force-delete, push, merge - requires an explicit hold-to-approve gesture before it executes, so the assistant can reason freely without being able to silently blow away work.
 
+## Hardened like something that runs `git` for you
+
+A Git client is a program that deletes files and shells out on your behalf, so a July security pass treated its own commands as untrusted input. Branch, tag and object-id arguments are validated before they reach `git` or `gh`, conflict-resolution paths are checked against traversal, `discard_changes` can no longer be steered into deleting arbitrary files, and the syntax-highlighted diff HTML is sanitized with DOMPurify before rendering. The AI provider's API key moved from `localStorage` into the OS keychain (macOS Keychain, Windows credential store, Secret Service on Linux). On the performance side, the commit-graph OID list is cached, which fixed O(n^2) history pagination on long histories.
+
 ## Shipping it for real
 
-Release builds are signed and auto-updating for macOS (Apple Silicon + Intel), Windows, and Linux (AppImage + `.deb`) via a Tauri 2 + GitHub Actions pipeline. The Rust test suite spins up real temporary git repositories rather than mocking git behavior, and runs them safely in parallel.
+Release builds are signed (macOS builds with a Developer ID certificate and notarization) and auto-updating for macOS (Apple Silicon + Intel), Windows, and Linux (AppImage + `.deb`) via a Tauri 2 + GitHub Actions pipeline. The Rust test suite spins up real temporary git repositories rather than mocking git behavior, and runs them safely in parallel.
 
 ## Key decisions
 
 - **Shelling out to `gh` for GitHub integration** - reusing an existing, well-tested CLI's auth and API surface is far less risk than maintaining a parallel GitHub API client just for PR/issue features
 - **One shared conflict-resolution UI across merge/rebase/cherry-pick** - all three produce the same three-way conflict shape; building one well-tested resolver instead of three saves real maintenance and keeps the UX consistent regardless of how the user got into a conflict
 - **Hold-to-approve on destructive AI actions** - an assistant with real tool access to a git repo needs a hard gate before force-push, discard, or merge, not just a confirmation dialog it could theoretically word its way past
+- **Validate before shelling out** - every ref name and object id that reaches a subprocess is checked first, since an unchecked argument in a tool that runs `git` and `gh` is a path to deleting the wrong thing
+- **Secrets in the keychain, not web storage** - an API key in `localStorage` is readable by anything that can run script in the webview, so it lives in the OS credential store
 - **Real temporary repos in tests over mocked git calls** - git has enough edge cases (detached HEAD, conflicted merges, empty repos) that testing against actual repositories catches things a mocked git layer would hide
 
 ## Built with

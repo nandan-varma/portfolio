@@ -33,7 +33,7 @@ export const impressivenessRank: Record<string, number> = {
 	"Neptune": 27,
 	// T3
 	"Notor": 28,
-	"NightShift": 29,
+	"Twilight": 29,
 	"Peek": 30,
 	"Calendar": 31,
 	"Chats": 32,

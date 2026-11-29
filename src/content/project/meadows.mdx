@@ -1,65 +1,74 @@
 ---
 title: Meadows Compiler
-description: A compiled programming language I built from scratch - custom syntax, recursive-descent parser, and LLVM IR codegen all the way to native executables.
+description: A small programming language I built from scratch - one front end, a bytecode interpreter, a native LLVM compiler and a browser playground, held to identical behavior by a conformance suite and a differential fuzzer.
 date: "2025-08-22"
 repository: nandan-varma/meadows
+url: https://meadows.nandanvarma.com
 published: true
 ---
 
-I wanted to understand how programming languages actually work - not just "a compiler turns code into machine code" but every single step: how raw text becomes tokens, how tokens become a tree, and how that tree becomes something a CPU can run. So I built one.
+I wanted to understand how programming languages actually work - not just "a compiler turns code into machine code" but every single step: how raw text becomes tokens, how tokens become a tree, and how that tree becomes something a CPU can run. So I built one, and then spent a second pass making it something I could trust.
 
-Meadows is a compiled language with a C-style syntax. You write `.ms` files, run the compiler, and get a native binary. No interpreter, no VM - real machine code via LLVM IR.
+Meadows is a small, dynamically typed language with C-style syntax. The 1.0 version was a compiler that only handled a narrow slice of the language natively. The 2.0 rewrite (November 2026) turned it into one language with three implementations - the native compiler, a built-in interpreter, and the browser playground - that behave identically.
 
-## The pipeline
+## One front end, two back ends
 
-Source (.ms)  →  Lexer  →  Parser  →  AST  →  CodeGen  →  LLVM IR  →  clang++  →  Binary
+```
+source > Lexer > Parser > ModuleLoader > SemanticAnalyzer > BytecodeCompiler > Interpreter   (--run, browser)
+                                                          > CodeGen > LLVM IR > clang + runtime   (native)
+```
 
-Each stage is its own module. The lexer tokenises raw source with line/column tracking for error messages. The parser is a hand-written recursive descent parser with 11 levels of operator precedence. The AST covers 11 statement types and 11 expression types. The codegen walks the AST and emits LLVM IR, which clang++ then compiles to a native executable. The Catch2 test suite covers the full parse → codegen pipeline end-to-end, including security edge cases like integer overflow and out-of-bounds access.
+The front end is shared. The lexer reports invalid input and keeps going, but lexical errors stop the pipeline before parsing so they don't cascade. The parser is hand-written recursive descent with statement-level error recovery, so one run reports many syntax errors, and nesting depth is capped so every later pass has bounded recursion. A module loader splices imported files in place while keeping each diagnostic attached to the file it came from, and the semantic analyzer resolves names, checks arities and control-flow placement, and emits warnings (`unused-variable`, `unreachable-code`, `shadowing`) through a diagnostic sink that owns the warning policy.
+
+From there the program takes one of two routes. The native path emits LLVM IR that calls a small C runtime defining the value representation, reference counting and every operation, then links the two with `clang`. The interpreter path lowers the same tree to a stack-machine bytecode run on an explicit frame stack.
+
+## Why a VM, after saying "no VM"
+
+The first version's pitch was "no interpreter, no VM - real machine code via LLVM IR." The browser is what changed my mind. LLVM doesn't cross-compile to WebAssembly in any practical way, and a partial playground that only parsed wasn't worth shipping. So the interpreter exists for the places the native path can't go: `Meadows --run` works without a C toolchain, and the same interpreter compiled through Emscripten runs in the browser.
+
+Because interpreter calls never recurse on the host stack, the 10,000-call depth limit is exact in the CLI and in WebAssembly, where the engine's own stack is tiny. Compiled programs run on a 256 MiB thread so deep recursion behaves the same way. Both back ends read their limits from one header and format runtime errors identically, with the source location of the failing operation.
+
+## Keeping three implementations honest
+
+Behaving "identically" is a claim that needs enforcement. `tests/conformance` holds programs with their exact expected output and error text, and runs against the interpreter, the native compiler and the WebAssembly build. A differential fuzzer generates random programs and requires the interpreter and the compiled program to agree, and the 2.0 release fixed a run of native-only bugs of exactly that kind: strings accumulated in a loop, non-integer arguments, and `a[i].field` reads each produced invalid IR in compiled programs. Catch2 unit, edge-case and security tests (integer overflow like `INT_MIN / -1`, out-of-bounds access) sit underneath.
+
+Memory is reference-counted in compiled programs with exact reclamation of acyclic data, ownership passed explicitly (every expression yields an owned value its consumer releases), and deeply nested structures freed iteratively so a long linked list can't blow the stack.
 
 ## What the language looks like
 
 ```meadows
-func factorial(n) {
-    if (n <= 1) {
-        return 1;
-    } else {
-        return n * factorial(n - 1);
-    }
+func fib(n) {
+  if (n < 2) { return n; }
+  return fib(n - 1) + fib(n - 2);
 }
 
-let result = factorial(5);
-print result;
+for (i in range(0, 10)) {
+  print("fib(" + i + ") = " + fib(i));
+}
 ```
 
-Variables, functions, conditionals, loops, arrays, objects, string escapes - the full set of things you reach for without thinking when you write in any language. Implementing every one of them yourself changes how you see the languages you use every day.
+Integers, floats, strings, arrays, objects and first-class functions; `if`/`else if`, `while`, `for`, `break`, `continue`; imports; calls on any expression (`fs[0](x)`) and mixed index, field and call chains (`a[0].b[1]`). Functions are closed - they can't touch top-level variables - which keeps name resolution simple and the native and interpreted semantics easy to keep identical.
 
-## LSP support
+## Tooling
 
-The compiler also ships an LSP server with completions and diagnostics for `.ms` files. Implementing the protocol at the compiler stage means editor integration isn't an afterthought — the same symbol table the codegen uses drives the completion candidates.
+[The playground](https://meadows.nandanvarma.com) runs in the browser with multi-file projects and imports, a command palette, completion and hover documentation, go-to-definition, formatting, Vim keys, clickable errors, token, syntax-tree and bytecode views, themes, zip export and embeddable share links. Each run is a fresh Web Worker, so it can be stopped and can't block the UI, while a long-lived worker handles analysis for inline diagnostics.
 
-## WebAssembly path
-
-LLVM dependencies don't cross-compile to WebAssembly cleanly via Emscripten, so I made the native LLVM codegen conditional and built a separate WebAssembly code path. The parser and AST run in the browser today; the native backend is skipped when building for the web. The full pipeline in a browser tab is still in progress.
+Editor support is a language server and VS Code extension in TypeScript. They call `Meadows --lsp-diagnostics --stdin <path>`, which checks an unsaved buffer as if it were saved at its real path, so editor diagnostics come from the same analyzer the compiler uses.
 
 ## Key decisions
 
-- **Recursive descent over a parser generator (yacc/ANTLR)** — hand-written parsers give exact control over error recovery and source location tracking; the 11-level precedence table is explicit and readable rather than embedded in a grammar file requiring a separate toolchain to modify
-- **LLVM IR over direct assembly emission** — LLVM handles register allocation, instruction selection, and platform-specific ABI; targeting IR means the compiler works on any architecture LLVM supports without adding architecture-specific codegen
-- **Conditional LLVM backend with a separate WebAssembly path** — LLVM doesn't cross-compile to WebAssembly cleanly from a browser context; separating the backends lets the parser and AST run in the browser today while the native path runs locally without compromise
-- **LSP server shipped alongside the compiler** — a language without editor support is a language people don't use; implementing completions and diagnostics at the compiler stage means editor integration shares the same symbol resolution as codegen
-
-## Future directions
-
-- Full WebAssembly build with LLVM compiled to wasm
-- Type system and static type checking
-- Standard library (file I/O, math, strings)
-- Better error messages with source spans
-- Closures, structs, pattern matching
+- **Recursive descent over a parser generator** - hand-written parsing gives exact control over error recovery and source locations, with no separate grammar toolchain to maintain
+- **LLVM IR over direct assembly emission** - LLVM handles register allocation, instruction selection and platform ABIs, so the compiler targets any architecture LLVM supports
+- **A bytecode interpreter next to the native compiler** - the native path can't run in a browser tab, so the interpreter covers the web and toolchain-free use; the cost is two back ends, which the conformance suite and fuzzer exist to police
+- **A C runtime instead of emitting everything as IR** - the value representation, reference counting and operations are written once in C and embedded into the compiler, rather than regenerated as IR for every program
+- **Closed functions and strict lexing** - no implicit globals, no unknown string escapes, integer literals must fit in 32 bits; narrowing the language made identical behavior across implementations achievable
 
 ## Built with
 
-- C++17 - compiler implementation
+- C++17 - compiler, interpreter and tooling
 - [LLVM](https://llvm.org) 17 - IR generation and native codegen
-- CMake - build system
-- [Catch2](https://github.com/catchorg/Catch2) - unit, integration, and security tests
-- Emscripten - WebAssembly build (partial)
+- A small C runtime - values, reference counting, built-ins
+- CMake and CTest - build and test orchestration
+- [Catch2](https://github.com/catchorg/Catch2) - unit and security tests
+- Emscripten - the WebAssembly build behind the playground
+- JavaScript and TypeScript - playground, language server and VS Code extension

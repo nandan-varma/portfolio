@@ -17,7 +17,7 @@ The engine itself is app-agnostic: it understands `binary_replace`, `resource_re
 
 ## Hook verification as a safety net for version drift
 
-Dylib-injection tweaks depend on ObjC runtime hooks - a method swizzle on a specific class and selector - that a newer app version can silently break by renaming or removing the target. A `hooks:` block in the patch definition declares every hook a tweak relies on, and the pipeline verifies each one against the app's main binary (class table, method lists, `__objc_selrefs`, chained-fixup aware) during the dry-run gate, before anything mutates. The verifier distinguishes soft cases - `unverified` (declared but not in a parsed method list, likely still attaches), `referenced-only` (referenced but never declared as a method anywhere, so there's no IMP to swizzle - a dead-hook detector), `ok-inherited` (resolves to a system superclass) - from hard failures like a missing class or selector. Porting a patch set to a new app version becomes: bump the version, read the report, fix exactly what it flags, instead of debugging a silent no-op on-device.
+Dylib-injection tweaks depend on ObjC runtime hooks - a method swizzle on a specific class and selector - that a newer app version can silently break by renaming or removing the target. A `hooks:` block in the patch definition declares every hook a tweak relies on, and the pipeline verifies each one against the app's main binary (class table, method lists, `__objc_selrefs`, chained-fixup aware) during the dry-run gate, before anything mutates. The verifier distinguishes soft cases - `unverified` (declared but not in a parsed method list, likely still attaches), `referenced-only` (referenced but never declared as a method anywhere, so there's no IMP to swizzle - a dead-hook detector), `ok-inherited` (resolves to a system superclass) - from hard failures like a missing class or selector. Hook blocks are also checked against the Objective-C method type encodings, so a hook whose signature no longer matches the method it swizzles is flagged before it can crash on-device (`hooks verify --types` shows the expected types). Porting a patch set to a new app version becomes: bump the version, read the report, fix exactly what it flags, instead of debugging a silent no-op on-device.
 
 ## Two bugs only findable empirically
 
@@ -25,7 +25,11 @@ Signing a bundle-kind executable (main app, framework, extension) has to target 
 
 ## Both a CLI and a GUI over the same pipeline
 
-The `forge` CLI (Typer) covers `inspect`, `validate`, `patch`, `hooks`, and `analysis`. `forge gui` launches a FastAPI app wrapping the identical in-process pipeline for a drop-a-file, click-Patch flow aimed at users who don't want to hand-write YAML - it detects the app and matching patch set, and warns (without blocking) on a version mismatch, since hook verification is the actual safety net rather than a strict version match. A separate `analysis/` module reuses the same ObjC-analysis engine as hook verification to provide general-purpose reverse engineering - class-dump rendering, type-encoding decode, strings, symbols, security posture, and version diffing - for any IPA, patched or not.
+The `forge` CLI (Typer) covers `inspect`, `validate`, `lint`, `patch`, `hooks`, and `analysis`, plus a one-command device install that signs locally, installs through `devicectl` and smoke-tests the result. `forge gui` launches a FastAPI app wrapping the identical in-process pipeline for a drop-a-file, click-Patch flow aimed at users who don't want to hand-write YAML - it detects the app and matching patch set, and warns (without blocking) on a version mismatch, since hook verification is the actual safety net rather than a strict version match. A separate `analysis/` module reuses the same ObjC-analysis engine as hook verification to provide general-purpose reverse engineering - class-dump rendering, type-encoding decode, strings, symbols, security posture, and version diffing - for any IPA, patched or not. It also indexes Unity IL2CPP methods and metadata references, so game binaries that hide behind a managed runtime are searchable too.
+
+## Easy to start, easy to script
+
+It's published on PyPI (`pipx install ipa-forge`, 0.2.0), and the first minute is designed not to need an IPA at all: `forge doctor` checks the archive tools and signing prerequisites, and `forge demo` runs an offline synthetic lint, dry-run, unsigned patch and verify cycle with bundled assets, cleaning up after itself. `forge lint` validates patch definitions without an IPA - schema, unique operation IDs, binary patterns, duplicate hooks - and `forge schema` plus a published JSON Schema give editors autocomplete on the YAML. Core commands emit versioned `--json` results and structured errors, and `forge patch --manifest` records every applied or dry-run change (file, offset, before and after bytes), so a patch run is something a script or an agent can read and check rather than scrape.
 
 ## Key decisions
 
@@ -42,4 +46,5 @@ The `forge` CLI (Typer) covers `inspect`, `validate`, `patch`, `hooks`, and `ana
 - FastAPI + Uvicorn - local GUI server
 - `codesign`/`security` (macOS) - all real signing operations, shelled out
 - pytest - test suite, including real codesign signing on macOS
+- PyPI - published as `ipa-forge`
 - [Fumadocs](https://fumadocs.dev) - documentation site

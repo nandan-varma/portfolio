@@ -26,6 +26,8 @@ Cursor movement is Unicode-aware via `unicode-segmentation`. Pressing the right 
 
 Clipboard goes through `arboard`, file dialogs through `rfd`, native menus through `muda`. Syntax highlighting uses `syntect` with five bundled themes: Dracula, Gruvbox Dark, One Dark, Solarized Dark, and Light.
 
+A later pass proved that "unicode-aware" had been a claim rather than a fact: the integration test suite had never actually run (there was no root test target for cargo to discover), and once it was wired up it exposed real bugs - undo and redo corrupting multi-byte text, find-previous re-selecting the current match, paste misplacing the cursor after non-ASCII text, and line-end and line/column helpers misbehaving on lines that weren't the last. The fix also replaced full-buffer copies with rope slices on every edit that touches a selection, and de-duplicated undo, redo and paste logic that had been copy-pasted between the app and the keyboard handler.
+
 ## The architecture
 
 The layers are strictly separated — hexagonal architecture applied to a native desktop app, not a web service:

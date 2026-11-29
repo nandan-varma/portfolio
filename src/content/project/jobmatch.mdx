@@ -11,13 +11,19 @@ Tailoring a resume to a job description is a genuinely useful exercise, but doin
 
 ## Match scoring
 
-Paste a job description - or just a URL, and a fetch endpoint parses the posting for you - and the Vercel AI SDK (Google Gemini or OpenAI, depending on config) returns a match score, a list of missing keywords, and concrete rewrite suggestions, streamed to the client rather than returned all at once. A separate job-customize endpoint takes a specific JD and rewrites individual resume bullets to match its language, without inventing experience that isn't there.
+Paste a job description - or just a URL, and a fetch endpoint parses the posting for you - and the Vercel AI SDK (Google, OpenAI, Mistral or OpenRouter models, depending on config) returns a match score, a list of missing keywords, and concrete rewrite suggestions, streamed to the client rather than returned all at once. A separate job-customize endpoint takes a specific JD and rewrites individual resume bullets to match its language, without inventing experience that isn't there.
 
 ## Where things live
 
-PDF resumes and LaTeX source both go to Cloudflare R2 - object storage for blobs, Neon Postgres via Drizzle ORM for the structured stuff (job records, analysis results as JSONB). That split keeps the database fast and the blob storage cheap, instead of stuffing PDFs into Postgres rows.
+PDFs go to Cloudflare R2 - object storage for blobs - and everything structured lives in Neon Postgres through Drizzle ORM: job records, analysis results as JSONB, and the resume text itself. That split keeps the database fast and the blob storage cheap, instead of stuffing PDFs into Postgres rows. After an upload, a background task converts the PDF to LaTeX so there's always an editable source.
 
-Editing the LaTeX itself happens in-browser through a CodeMirror 6 editor, with changes saved straight back to R2.
+## An editor with an AI that can be undone
+
+The resume is LaTeX, edited in the browser with CodeMirror 6 and compiled in the page by [platex](/projects/platex), my own WebAssembly TeX Live package, so there's no compile server. Each compile also reads the page count and how full the last page is out of the log, and feeds both to the AI so it can tell the difference between "this fits" and "this spills onto a second page by two lines."
+
+Next to the editor is a chat that edits the resume. The model streams plain text for answers and calls an `editResume` tool for changes, instead of being forced into a rigid JSON schema - structured output often arrives as one buffered blob and caps informational answers at whatever length the schema suggests, while tool calls and text stream as real token deltas. The client applies edits with a multi-pass fuzzy find-and-replace (exact match, then trimmed lines, then blank-line-collapsed), because models rarely reproduce a LaTeX snippet byte for byte.
+
+Every AI-applied edit creates a numbered revision checkpoint (V1, V2, ...) and a restore button on the message that produced it. Restoring is itself a new revision, so nothing is ever deleted and "restore from a restore" works. Manual typing just autosaves without cluttering the history. Documents are server-authoritative with optimistic concurrency: each write is a conditional update on a version number, so two tabs can't silently overwrite each other, and the client surfaces a conflict instead of merging. A job-specific resume starts from your global one and diverges from there, with its own chat history. Models are swappable across Google, OpenAI, Mistral and OpenRouter, and the editor has keyboard shortcuts for save, undo, send and a cheat sheet on `?`.
 
 ## Tracking the pipeline
 
@@ -29,17 +35,20 @@ The part I use the most: a Manifest V3 extension that watches LinkedIn job posti
 
 ## Key decisions
 
-- **R2 for blobs, Postgres for structure** - PDFs and LaTeX source don't need to be queryable; putting them in object storage and keeping only metadata and analysis JSON in Postgres keeps both stores doing what they're actually good at
+- **R2 for blobs, Postgres for structure** - PDFs don't need to be queryable, so they sit in object storage; the resume text, its revisions, the chat log and the analysis JSON live in Postgres where they can be versioned and transacted
+- **Append-only history with optimistic concurrency** - AI edits and restores add revision rows instead of mutating old ones, and every document write is checked against a version, so history is trustworthy and concurrent saves fail loudly
+- **A tool call for edits, text for answers** - letting the model choose between talking and editing keeps answers streaming at any length and gives the client a precise, applyable edit instead of a rewritten document
 - **Extension authenticates via the web app's session cookie** - reusing the existing Better Auth session instead of a separate extension-specific auth flow means signing in once covers both surfaces
 - **Atomic "save job" transaction** - job, analysis, and resume placeholder are created together or not at all, so a partial save never leaves an application record with no corresponding analysis to open
 
 ## Built with
 
 - Next.js 16 (App Router, Turbopack)
-- Vercel AI SDK - Google Gemini / OpenAI backends
+- Vercel AI SDK - Google, OpenAI, Mistral and OpenRouter backends
 - Better Auth - passkey (WebAuthn) support
 - Neon (Postgres) + Drizzle ORM
-- Cloudflare R2 - PDF and LaTeX storage
+- Cloudflare R2 - PDF storage
+- platex - in-browser LaTeX compilation (WebAssembly TeX Live)
 - Resend + React Email - transactional email
 - CodeMirror 6 - in-browser LaTeX editor
 - Chrome Extension (Manifest V3) - LinkedIn integration

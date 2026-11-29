@@ -10,14 +10,18 @@ published: true
 
 Calendar apps make you do all the work. You still have to figure out when you're free, type the right fields, and remember to add things. I wanted something where I could just say "block two hours Thursday afternoon for deep work" and have it done - so I built Friday.
 
-## Features
+## What it does
 
-- Add events in plain English - the AI parses intent, resolves times, and creates the event
-- Two-way Google Calendar sync - your existing events show up, new ones created by Friday sync back
+- A real calendar, not just a chat box: day, week, month and agenda views, all-day bars, an event dialog, and recurring-event handling that asks whether an edit applies to one occurrence or the series
+- Two-way Google Calendar sync - your existing events show up, choose which calendars to show, and changes made in Friday sync back
+- An AI agent that lists, creates, updates and deletes events through typed tool calls - "move my 3pm to Thursday morning" works, not just "add"
 - Handles complicated queries like "find me a free slot next week that doesn't conflict with my meetings"
-- Voice input to chat with the AI hands-free
-- Dashboard with calendar analytics
+- Chat history is persisted, and an in-flight response resumes if you refresh the page mid-answer
 - Passkey authentication (no passwords)
+
+## Hardened for an agent with write access
+
+An assistant that can edit your calendar is an assistant that can damage it, so the boundary around it is strict. The agent is a tool-loop with a hard step cap, and the authenticated user id is injected per request rather than being something the model supplies, so a tool call can only ever touch the calling user's calendars. Tool inputs and the chat payloads are validated at the API boundary, and API responses are validated again in the browser. Google OAuth tokens are encrypted at rest, requests are rate limited, and the chat stream is resumable through Redis - and both of those degrade gracefully (rate limiting fails open, resuming switches off) when Redis isn't configured, so a missing optional dependency never takes the app down. The test suite covers the route handlers, the calendar layout and date math, and Playwright flows that sign up throwaway users against a real database and clean them up afterward.
 
 ## Key decisions
 
@@ -28,17 +32,16 @@ Calendar apps make you do all the work. You still have to figure out when you're
 
 ## Future directions
 
-- Edit and delete events through the AI
-- Text-to-speech responses
 - Better multi-calendar support
 
 ## Built with
 
 - [Next.js](https://nextjs.org)
 - [shadcn/ui](https://ui.shadcn.com/)
-- [OpenAI SDK](https://platform.openai.com/) - AI scheduling agent
+- [Vercel AI SDK](https://ai-sdk.dev) with OpenAI - tool-loop scheduling agent
 - [Google Calendar API](https://developers.google.com/calendar)
 - [Better Auth](https://www.better-auth.com/) - Passkey authentication
 - [Drizzle ORM](https://orm.drizzle.team/) + [Neon](https://neon.tech/) - PostgreSQL
-- [Recharts](https://recharts.org/) - analytics dashboard
+- Redis (optional) - rate limiting and resumable chat streams
+- Playwright and Node's built-in test runner - end-to-end and unit tests
 - Deployed on [Vercel](https://vercel.com)

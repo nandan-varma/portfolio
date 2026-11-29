@@ -13,14 +13,21 @@ Peek lets you add any URL as a floating widget. It loads the site using an iPhon
 ## Features
 
 - Add any URL as a persistent desktop widget
-- Renders sites in mobile layout using an iPhone 18 user agent - clean and readable at phone proportions
+- Renders sites in mobile layout using an iOS 18 iPhone user agent - clean and readable at phone proportions
 - Always-on-top mode so the widget floats above other windows
 - Pin widgets so they stay on the desktop between sessions
 - Configurable position and size per widget (320×600 min, 460×900 max)
+- A toolbar with Back, Forward, Reload and a Pin button, so always-on-top toggles without knowing the shortcut; Back and Forward gray out from the real navigation state and every icon has a tooltip
+- Pages that expect real browser behavior work: `alert`, `confirm` and `prompt` dialogs, and `target=_blank` and `window.open` links, are handled instead of silently doing nothing, and a failed load shows a retry overlay
+- Hide a widget without deleting it, and delete asks for confirmation
 - Auto-refresh on a configurable interval - useful for dashboards or live data
 - Launch at login
 - All widget state persisted locally in SQLite
 - Back/forward navigation gestures on the web view
+
+## Shipping it
+
+Tagged releases are built, signed with a Developer ID certificate, notarized (both the app and the disk image), stapled and attached to a GitHub release by a workflow, with the app's version taken from the release tag rather than hardcoded. The same packaging script runs locally given a signing identity.
 
 ## Key decisions
 

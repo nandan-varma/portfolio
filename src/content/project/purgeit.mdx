@@ -1,6 +1,6 @@
 ---
 title: purgeit
-description: An interactive TUI (and scriptable CLI) to find and delete regenerable dev build artifacts - node_modules, dist, target, Pods - across every project on disk, with 60+ built-in rules across 16 ecosystems.
+description: Reclaim disk space from every project, safely - an interactive TUI and scriptable CLI that groups regenerable build output (node_modules, target, Pods, dist) by project, leads with the ones you've abandoned, and deletes only what it can prove is safe.
 date: "2026-07-23"
 repository: nandan-varma/purgeit
 url: https://purgeit.nandan.fyi
@@ -9,34 +9,40 @@ published: true
 
 Every dev machine accumulates the same kind of dead weight: `node_modules` in a project you haven't opened in a year, `target/` from a Rust experiment, `Pods/` from an old iOS build. It's all safely regenerable, but finding and clearing it across a `~/dev` full of projects means either a manual `find` spree or a one-off shell script per ecosystem. purgeit is that cleanup as a real tool - scan once, see everything reclaimable, delete only what you select.
 
-It's just as useful on cloud dev environments as on a local machine - Codespaces, devcontainers, and other disk-quota-constrained remote boxes tend to run out of space from exactly this kind of regenerable build output, and purgeit's headless/JSON flags make it as easy to wire into a container's startup or a cron job there as into a local terminal.
+The first version was a flat list of paths with sizes. The current one (0.6) is a rewrite built around a different question: not "what folders are big?" but "which projects am I done with?"
 
-## Projects mode vs. flat mode
+## Projects, not folders
 
-The default scan groups matches by top-level project directory, so a size like "2.3GB" is attached to "the-old-api project" rather than a bare path three levels deep - the number that actually helps you decide what to delete is "how much does this whole project cost me," not the size of an individual `node_modules`. `--full` switches to a flat scan when you want every match everywhere, e.g. across nested monorepo packages that projects mode would otherwise fold into one parent.
+The scan groups matches into one row per project - a git repository (a monorepo is one), a worktree folded into its parent repository, or a manifest folder - and sorts dormant projects first. "2.3 GB" is attached to *the-old-api*, not to a bare path three levels deep, because the number that helps you decide is how much a whole project costs you. Dormancy comes from git's own log rather than artifact mtimes, which a build or an editor touches constantly, and `dormantAfter` (30 days by default) sets the threshold. `R` in the UI selects everything in dormant projects; `purgeit clean --stale` does the same headlessly.
 
-Sizing itself is computed via `du -s -k` on macOS/Linux, batched through a `DuBatcher` that coalesces concurrent size requests into fewer `du` process forks - one of the earlier versions shelled out per-match, which turns into hundreds of forks on a large scan. Windows has no `du`, so sizing falls back to a pure-Node recursive `stat` walker - correct, just slower on very large trees.
+Sizing is one traversal that measures size, file count and activity together, with hardlinked files counted only when deleting would really free the space - a pnpm store full of links doesn't inflate the total with bytes you'll never get back. It's cross-platform with no `du` dependency.
 
-## Safe by default
+## Safe by construction
 
-Nothing is preselected, and the TUI only deletes after an explicit multi-select and confirmation - full-row highlight for selection rather than an easy-to-miss checkbox. Headless mode (`--json`, `--delete`) defaults to `--dry-run` unless `--delete` is passed explicitly, so scripting purgeit into CI or a cron job can't accidentally turn a status check into a deletion run.
+Nothing is preselected, and the interactive review is grouped by project and warns about recently active and cloud-synced ones (Dropbox, iCloud, OneDrive, Google Drive). The more important protection is at the moment of deletion: every path is re-verified, so a rule must still claim it, it must resolve inside the scanned folders, hold no git-tracked files, nested repositories or deploy keys, and be untouched for `--min-age` (7 days for `clean`). `clean` deletes the verified real path, closing the window where an ancestor swapped for a symlink after the check could redirect the delete, and an interrupted run says exactly how many artifacts it left unprocessed instead of printing a complete-looking summary.
 
-Rules are also gateable: a rule like matching `dist/` can require a companion file (e.g. a build config) to be present before it's offered, so a directory that happens to be named `dist` but isn't actually a build artifact doesn't get flagged. `--no-gated` restricts a run to only the always-safe rule set.
+Rules carry their own proof. Generic names are only trusted with evidence: `target` needs a `Cargo.toml`, `pom.xml` or Gradle manifest beside it, `venv` needs a `pyvenv.cfg` inside, `Pods/` needs a `Podfile`. That tightening came from a real scan, where bare name matching flagged unrelated folders. `purgeit explain <path>` runs the same checks and tells you why a directory is matched, skipped or protected.
+
+## Scriptable and agent-friendly
+
+`scan --format json` produces a reviewable plan that `clean --plan` executes, errors are JSON too, and exit codes are stable, so it drops into a cron job or a devcontainer's startup on a disk-quota-limited cloud box as easily as it runs in a terminal. `purgeit skill` prints a usage guide versioned with the CLI for AI agents, and every docs page is available as Markdown. Rules are data: `purgeit init` writes a typed config validated by a published JSON Schema, and `scan()` and `clean()` are also exported as plain async iterators for use as a library.
 
 ## Key decisions
 
-- **`du` batching over per-match shelling** - forking a `du` process per match doesn't scale past a few dozen matches; `DuBatcher` coalesces concurrent size requests so process count grows with `concurrency`, not match count
-- **Headless defaults to dry-run** - a tool meant to be wired into cron/CI has to fail safe by default; `--delete` is the one flag that has to be typed on purpose
-- **Config files are executed as code, not data** - `purgeit.config.ts`/`.js` run like an ESLint or Jest config (same trust model), which is what makes rules extensible via arbitrary `when` conditions instead of a fixed schema
-- **Gated rules over static path matching** - some artifact directories (`dist`, `build`) are ambiguous by name alone; gating a rule on a companion file's presence cuts false positives without hardcoding project-specific exceptions
+- **Dormancy from git history, not mtimes** - a `node_modules` mtime says when you last installed; the repository's log says when you last worked there
+- **Re-verify at delete time** - the scan is a suggestion; every deletion re-proves that the path is still claimed, contained and untracked, so a stale plan can't delete something that changed since
+- **Proof over names** - 65 built-in rules across 17 ecosystems, with ambiguous names (`target`, `out`, `coverage`, `vendor`) gated on a manifest, so a folder that merely shares a name with build output is left alone
+- **Config is code** - `purgeit.config.ts` is loaded the way ESLint or Vitest load theirs, so rules can use arbitrary conditions instead of a fixed schema
+- **Zero-install option** - tagged releases ship standalone macOS, Linux and Windows binaries with checksums, for machines without Node 22
 
-Full CLI reference, configuration guide, the built-in rules list, and architecture notes are on the [hosted docs site](https://purgeit.nandan.fyi).
+Full CLI reference, the built-in rules (generated from the same catalog the scanner compiles, so the page can't drift), and the safety model are on the [hosted docs site](https://purgeit.nandan.fyi).
 
 ## Built with
 
-- TypeScript
-- Ink - interactive terminal UI
-- cosmiconfig - config file resolution
-- tsup - library + CLI build
-- Vitest - tests (100% coverage threshold outside the UI layer)
-- Astro Starlight - hosted docs site
+- TypeScript, built with tsdown and developed on Bun
+- Ink 8 and React 19 - interactive terminal UI
+- Commander - CLI
+- c12 and Zod - config loading and validation
+- Vitest - tests, with enforced coverage thresholds
+- oxlint and knip - linting and dead-code checks
+- Fumadocs - hosted docs site

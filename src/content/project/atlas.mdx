@@ -12,7 +12,7 @@ I had a folder of video files with chapter markers I wanted to clean up - retitl
 
 The Tauri v2 Rust backend owns everything that touches the filesystem or a subprocess: native file dialogs (`tauri-plugin-dialog`), filesystem access (`tauri-plugin-fs`), and shelling out to ffmpeg (`tauri-plugin-shell`) for the actual metadata writes. Format-compatibility checks run on the backend too - if a loaded file has editing limitations for its container format, that surfaces as a toast on the frontend right after load, before the user gets deep into editing something that won't export cleanly.
 
-The React 19 frontend never touches ffmpeg directly - it calls typed `invoke` commands and renders whatever comes back. Chapters are reorderable via `@dnd-kit/sortable`, video preview runs through `@vidstack/react`, and the export dialog handles format selection.
+The React 19 frontend never touches ffmpeg directly - it calls typed `invoke` commands and renders whatever comes back. Chapters are reorderable via `@dnd-kit/sortable`, video preview runs through `@vidstack/react`, and the export dialog handles format selection. The interface got a restyle in November, a light clay theme, without changing any of the behavior underneath.
 
 ## State that survives mistakes
 

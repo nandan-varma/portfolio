@@ -14,7 +14,7 @@ I wanted to understand how that actually worked. Not read the paper — build it
 
 ## The network
 
-Nemesis is a 12.4M parameter ResNet with two output heads. The **policy head** outputs a probability distribution over all 4096 possible from-to moves (64 squares × 64 squares — not every one is legal, the illegal ones get masked). The **value head** outputs a single number in (−1, 1): the estimated win probability from whoever's turn it is.
+Nemesis is a 12.4M parameter ResNet with two output heads. The **policy head** outputs a probability distribution over 4,672 possible moves: the 4,096 from-to pairs (64 squares × 64 squares — not every one is legal, the illegal ones get masked) plus 576 dedicated slots for knight, bishop and rook underpromotions. That second part came from a bug: with plain from-to indexing, `e7e8=Q` and `e7e8=N` landed on the same output, so the network literally couldn't tell them apart. The **value head** outputs a single number in (−1, 1): the estimated win probability from whoever's turn it is.
 
 The board is encoded as a 19-plane 8×8 tensor: 12 planes for piece occupancy (one per piece type per colour), 4 for castling rights, 1 for en passant, 1 for side-to-move, 1 normalised move-number plane. Converting bitboards to this tensor uses `numpy.unpackbits` — it's fast enough that it never became the bottleneck.
 
@@ -32,7 +32,13 @@ Instead I used the Lichess Elite Database: 3.8 million games where both players 
 
 During play, Nemesis doesn't just pick the move with the highest policy probability. It runs Monte Carlo Tree Search with PUCT selection — the same formula AlphaZero used. The policy head guides which branches are worth exploring; the value head evaluates positions at the leaves. MCTS accumulates visit counts across many simulated playouts and picks the most-visited move as its final answer.
 
-Dirichlet noise is added to the root during self-play to make sure the engine explores rather than just following the policy greedily from move one. Without it, the network would quickly converge on the same lines every game and stop learning.
+The PUCT exploration term uses the parent's visit count plus one, so the very first simulation still respects the priors and the noise instead of falling back to arbitrary move order - an early version had a cold-start bias there. Dirichlet noise is added to the root during self-play to make sure the engine explores rather than just following the policy greedily from move one. Without it, the network would quickly converge on the same lines every game and stop learning.
+
+## Training, self-play and measuring it
+
+Training runs as rounds: parse a few thousand games from random Elite Database files, train supervised on a rolling 600k-position window with early stopping, then from round five onward add a short self-play reinforcement step before backing up the best model. An overnight script loops that until you stop it. I measured it on an M4 MacBook and revised my own estimate: round one takes roughly 80-115 minutes, and per-epoch time grows as the window fills, so an eight-hour night yields one to three rounds, not the seven to nine I first assumed, and self-play is unlikely to be reached in a single night.
+
+Strength is measured, not guessed. `nemesis elo` plays the model against Stockfish at different skill levels, binary-searches for the 50% win-rate crossover and interpolates an Elo with a binomial uncertainty. Stockfish is only a referee here; nothing in training uses it. The engine also speaks UCI, with search on a background thread and proper `stop`, `wtime`/`btime` and `movetime` handling, so it plugs into Arena or cutechess, and there's a terminal UI for playing and for monitoring training with a working Stop button. A pytest suite covers the board encoder, MCTS, the dataset, the PGN parser and the trainer's stop hook.
 
 ## Key decisions
 
@@ -44,7 +50,7 @@ Dirichlet noise is added to the root during self-play to make sure the engine ex
 
 ## Future directions
 
-- Iterative self-play training loop to improve beyond the training dataset ceiling
+- Run the self-play phase long enough to see whether it actually improves on the supervised ceiling
 - Precomputed opening book from the Elite Database to skip early search
 - Stronger search: temperature scheduling and transposition table
 - Web interface for browser-based play against the engine
@@ -57,3 +63,4 @@ Dirichlet noise is added to the root during self-play to make sure the engine ex
 - [Textual](https://textual.textualize.io) — terminal UI for play and training monitoring
 - Matplotlib — training curve visualisation
 - Pydantic, Typer, Loguru
+- pytest and ruff - tests and linting

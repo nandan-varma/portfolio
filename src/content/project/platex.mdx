@@ -13,11 +13,15 @@ I keep reaching for LaTeX to generate PDFs from code - resumes, invoices, report
 
 `createPlatexClient()` gives you a `.compile()` call from app code. `handleCompileRequest` is a drop-in route handler with the same signature in Next.js, TanStack Start, Astro, SvelteKit, and Remix - copy the recipe, done. There's also a standalone CLI, `npx @nandan-varma/platex main.tex`, for compiling without any of that.
 
-Underneath, the library picks the right engine automatically: if a `serviceUrl` is configured it compiles remotely via Tectonic; if system TeX is present it shells out to `pdflatex`/`xelatex`/`lualatex`; if neither, it falls back to a bundled Tectonic binary. Callers never configure which path they're on.
+Underneath, the library picks the right engine automatically: if a `serviceUrl` is configured it compiles remotely via Tectonic; if system TeX is present it shells out to `pdflatex`/`xelatex`/`lualatex`; if neither, it falls back to a bundled Tectonic binary, and the edge-safe client falls back to WebAssembly when no service is configured. Callers never configure which path they're on.
 
 ## Tectonic, and why it matters for the edge
 
 [Tectonic](https://tectonic-typesetting.github.io) is a self-contained XeTeX engine that auto-downloads missing LaTeX packages from its own CDN and handles multi-pass compilation and bibliographies without a manual `bibtex` step. That self-containment is what makes the edge-runtime build possible at all - the compile service is verified in CI to ship zero `node:` imports, so it runs on Vercel's edge runtime and Cloudflare Workers, not just a Node server.
+
+## Compiling in the browser itself
+
+The newest path removes the server entirely. When `platex/client` is used with no `serviceUrl` on a WASM-capable runtime - a browser, or most edge runtimes - it compiles in-process through a WebAssembly build of TeX Live (`texlyre-busytex`), dynamically imported so it costs nothing until used, with pdflatex, xelatex and lualatex available. The WASM assets are hosted wherever you point `wasm.basePath` (or `PLATEX_WASM_BASE_PATH`) at, and compile options accept raw `Uint8Array` files, so a browser app can feed it images and fonts directly. It's what powers the live LaTeX editor in [JobMatch](/projects/jobmatch): there is no compile service behind that editor at all.
 
 ## Hardening and coverage
 
@@ -35,6 +39,7 @@ Compiling arbitrary user-supplied LaTeX is an invitation for resource exhaustion
 - TypeScript - client, CLI, and service, dual CJS/ESM + `.d.ts` build via tsup
 - [Tectonic](https://tectonic-typesetting.github.io) - self-contained XeTeX engine
 - [Hono](https://hono.dev) - compile service router
+- `texlyre-busytex` - WebAssembly TeX Live for in-browser compilation
 - Vercel (serverless + edge runtime) - hosting
 - Vitest - 100% coverage, CI-enforced
 - Astro + [Starlight](https://starlight.astro.build) - documentation site
