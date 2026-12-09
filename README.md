@@ -5,13 +5,37 @@ pnpm install
 pnpm dev
 ```
 
-Create a production build with `pnpm build`, then serve it with `pnpm preview`.
+Create a production build with `pnpm build`, then serve it with `pnpm preview` (runs the
+Worker and static assets in workerd, the production runtime).
+
+## Hosting (Cloudflare, Free plan)
+
+- **Site:** a Worker with static assets (`wrangler.jsonc`), deployed by Workers Builds on every
+  push to `main`; pull requests get preview URLs. Manual deploy: `pnpm run deploy`.
+  Pages, markdown twins, OG images and fonts are static files, so serving them costs nothing.
+  The Worker (`src/worker.ts`) only runs for `/resume`, `/resume/apple`, `/cv` and the PostHog
+  proxy at `/t/*`.
+- **Headers:** `public/_headers`.
+- **Zone rules:** `node scripts/cloudflare-zone.mjs` applies the `Accept: text/markdown` rewrite
+  rules and the `nandan.fyi` / `nandanvarma.com` redirects to `www.nandan.fyi`.
+- **Files:** resumes, screenshots and videos live in the `portfolio-files` R2 bucket at
+  `https://files.nandan.fyi`. Upload with `pnpm files put <file>` (prints the URL) and delete with
+  `pnpm files rm <key>`. Replace a resume with `pnpm files put resume.pdf resume/resume.pdf`
+  (also `resume/apple.pdf`, `resume/cv.pdf`); no deploy needed.
+- **Analytics:** PostHog reports only from production builds (`WORKERS_CI_BRANCH=main`). Set
+  `PUBLIC_POSTHOG_KEY` (and optionally `POSTHOG_API_KEY` for source maps) as build variables.
+
+## LLM-readable content
+
+`/llms.txt` (index), `/llms-full.txt` (everything in one file) and a `.md` twin of every page are
+generated at build time. Agents that send `Accept: text/markdown` get the twin at the page's own
+URL. Search engines and AI assistants are allowed in `public/robots.txt`.
 
 ## Browser regression checks
 
 ```sh
 pnpm exec playwright install chromium
-pnpm test:e2e
+pnpm test:e2e   # builds, then runs the tests against `wrangler dev`
 ```
 
 To use an installed browser, set `CHROME_PATH` to its executable when running

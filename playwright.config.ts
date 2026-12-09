@@ -15,8 +15,8 @@ export default defineConfig({
     { name: 'landscape', use: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } },
   ],
   webServer: {
-    // The Vercel adapter can't `astro preview` on-demand routes, so serve the static output.
-    command: 'pnpm exec serve .vercel/output/static --listen tcp://127.0.0.1:4322 --no-clipboard',
+    // Runs the built Worker and static assets in workerd, the same runtime as production.
+    command: 'pnpm exec wrangler dev --config dist/server/wrangler.json --ip 127.0.0.1 --port 4322 --show-interactive-dev-session=false',
     url: 'http://127.0.0.1:4322',
     reuseExistingServer: !process.env.CI,
   },

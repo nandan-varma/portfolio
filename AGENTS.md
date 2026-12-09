@@ -6,5 +6,5 @@
 
 # LLM-readable content
 
-- `/llms.txt`, `/index.md` and every public page's `.md` twin are generated from the content collections; don't hand-write them. `/resume` negotiates `Accept: text/markdown` to `/resume.md` (`middleware.ts`).
+- `/llms.txt`, `/index.md` and every public page's `.md` twin are generated from the content collections; don't hand-write them. `/resume` negotiates `Accept: text/markdown` to `/resume.md` (`src/worker.ts`).
 - `src/content/resume.md` is the one hand-written source for the markdown resume; only the project entries (after the `featured-projects` marker) are generated from the project pages. Update it whenever the resume PDF in `src/lib/resume.ts` changes.

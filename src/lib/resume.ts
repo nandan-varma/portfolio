@@ -1,11 +1,12 @@
 import type { APIContext } from "astro";
-import { waitUntil } from "@vercel/functions";
+import { FILES_ORIGIN } from "@/consts";
 import { POSTHOG_ENABLED, POSTHOG_INGEST_HOST, POSTHOG_KEY } from "@/lib/posthog";
 
 const RESUMES: Record<string, string> = {
-  "/cv": "https://qujr12qsco.ufs.sh/f/fthLDAMTNUTlwdChqLZue7hJ43mSDHQtXwVdx90vZ8kIKgM5",
-  "/resume": "https://qujr12qsco.ufs.sh/f/66ba979a-9fcd-4ed7-ae19-a564d45889a6-fgc05v.pdf",
-  "/resume/apple": "https://2puzbcbw6l.ufs.sh/f/AmQx6INo4gSiKHDyLDPZfDvQP9eRg6xphAlI78dYFUOGJoLM",
+  // Stable names in the R2 bucket; replace a PDF with `pnpm files put <file> resume/<name>.pdf`.
+  "/cv": `${FILES_ORIGIN}/resume/cv.pdf`,
+  "/resume": `${FILES_ORIGIN}/resume/resume.pdf`,
+  "/resume/apple": `${FILES_ORIGIN}/resume/apple.pdf`,
 };
 // Each path has its own route file, so unknown variants fall through to the site 404 page.
 // Link unfurlers and scanners open shared resume links without a person behind them.
@@ -20,9 +21,9 @@ export function openResume(context: APIContext): Response {
 
   const userAgent = context.request.headers.get("user-agent") ?? "";
   if (POSTHOG_KEY && POSTHOG_ENABLED && context.request.method === "GET" && !BOT_AGENT.test(userAgent)) {
-    waitUntil(captureResumeOpened(context, POSTHOG_KEY, variant, userAgent).catch((error) => console.error("resume_opened capture failed", error)));
+    context.locals.cfContext.waitUntil(captureResumeOpened(context, POSTHOG_KEY, variant, userAgent).catch((error) => console.error("resume_opened capture failed", error)));
   }
-  return new Response(null, { status: 302, headers: { Location: destination, "Cache-Control": "no-store", ...(variant === "/resume" && { Link: '</resume.md>; rel="alternate"; type="text/markdown"' }) } });
+  return new Response(null, { status: 302, headers: { Location: destination, "Cache-Control": "no-store", ...(variant === "/resume" && { Vary: "Accept", Link: '</resume.md>; rel="alternate"; type="text/markdown"' }) } });
 }
 
 async function captureResumeOpened({ url, request, cookies, clientAddress }: APIContext, key: string, variant: string, userAgent: string) {

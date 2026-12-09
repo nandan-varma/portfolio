@@ -2,14 +2,14 @@
 import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
-import react from "@astrojs/react";
+import preact from "@astrojs/preact";
 import tailwindcss from "@tailwindcss/vite";
-import vercel from "@astrojs/vercel";
+import cloudflare from "@astrojs/cloudflare";
 import posthog from "@posthog/rollup-plugin";
 import prefetchSectionStyles from "./integrations/prefetchSectionStyles.mjs";
 
 // Upload source maps to PostHog error tracking when a personal API key is set
-// (production builds on Vercel). Maps are deleted after upload, never served.
+// (production builds on Cloudflare). Maps are deleted after upload, never served.
 const posthogSourceMaps = process.env.POSTHOG_API_KEY
   ? [posthog({ personalApiKey: process.env.POSTHOG_API_KEY, projectId: "322151", host: "https://us.i.posthog.com" })]
   : [];
@@ -17,18 +17,34 @@ const posthogSourceMaps = process.env.POSTHOG_API_KEY
 // https://astro.build/config
 export default defineConfig({
   site: "https://www.nandan.fyi",
+  // One URL per page: /blog/post, never /blog/post/ (canonical, sitemap and links agree).
+  trailingSlash: "never",
+  // No sessions: skips the KV namespace and keeps the session runtime out of the Worker.
+  session: false,
   integrations: [
     mdx(),
     sitemap({
       filter: (page) => !page.includes("/recommend"),
     }),
-    react(),
+    // compat keeps the React-authored components and MDX widgets working on Preact.
+    preact({ compat: true }),
     prefetchSectionStyles(),
   ],
 
   vite: {
+    define: {
+      // Production deploys only: Workers Builds on main, or `ANALYTICS=production` for local e2e.
+      "import.meta.env.ANALYTICS_ENABLED": JSON.stringify(
+        process.env.WORKERS_CI_BRANCH === "main" || process.env.ANALYTICS === "production",
+      ),
+    },
     plugins: [tailwindcss(), ...posthogSourceMaps],
   },
 
-  adapter: vercel(),
+  adapter: cloudflare({
+    // No <Image /> usage; images are served as-is, so no Images binding is provisioned.
+    imageService: "passthrough",
+    // OG images render with Takumi's native Node binding at build time.
+    prerenderEnvironment: "node",
+  }),
 });

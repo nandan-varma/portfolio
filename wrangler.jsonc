@@ -1,0 +1,21 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "portfolio",
+	"main": "./src/worker.ts",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+	"assets": {
+		"binding": "ASSETS",
+		"directory": "./dist",
+		// Pages live at /blog, not /blog/ (matches the previous host).
+		"html_handling": "drop-trailing-slash",
+		"not_found_handling": "404-page",
+		// Only the resume redirects and PostHog proxy run code; everything else is a static file
+		// served without invoking the Worker (free and unmetered).
+		"run_worker_first": ["/resume", "/resume/*", "/cv", "/t/*"]
+	},
+	"routes": [{ "pattern": "www.nandan.fyi", "custom_domain": true }],
+	"workers_dev": true,
+	"preview_urls": true,
+	"observability": { "enabled": true }
+}
