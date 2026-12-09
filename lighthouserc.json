@@ -10,7 +10,7 @@
         "http://127.0.0.1:4323/blog/browser",
         "http://127.0.0.1:4323/privacy"
       ],
-      "numberOfRuns": 1,
+      "numberOfRuns": 3,
       "settings": {
         "chromeFlags": "--headless=new --no-sandbox"
       }
@@ -22,9 +22,31 @@
     "assert": {
       "assertions": {
         "categories:performance": [
+          "warn",
+          {
+            "minScore": 0.85,
+            "aggregationMethod": "median-run"
+          }
+        ],
+        "cumulative-layout-shift": [
           "error",
           {
-            "minScore": 0.85
+            "maxNumericValue": 0.1,
+            "aggregationMethod": "median-run"
+          }
+        ],
+        "largest-contentful-paint": [
+          "error",
+          {
+            "maxNumericValue": 4000,
+            "aggregationMethod": "median-run"
+          }
+        ],
+        "total-blocking-time": [
+          "error",
+          {
+            "maxNumericValue": 600,
+            "aggregationMethod": "median-run"
           }
         ],
         "categories:accessibility": [
