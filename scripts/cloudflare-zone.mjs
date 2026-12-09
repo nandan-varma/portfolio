@@ -26,7 +26,7 @@ const zones = {
 				description: "Markdown for agents: page -> page.md",
 				expression:
 					`${onSite} and ${acceptsMarkdown} and (` +
-					'http.request.uri.path in {"/blog" "/projects" "/contact" "/resume"} or ' +
+					'http.request.uri.path in {"/blog" "/projects" "/contact" "/resume" "/privacy"} or ' +
 					'((starts_with(http.request.uri.path, "/blog/") or starts_with(http.request.uri.path, "/projects/")) ' +
 					'and not http.request.uri.path contains "." and not ends_with(http.request.uri.path, "/")))',
 				action: "rewrite",

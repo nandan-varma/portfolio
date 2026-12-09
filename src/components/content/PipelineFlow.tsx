@@ -77,7 +77,7 @@ export default function PipelineFlow() {
   return (
     <div className="my-8 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
       <div className="mb-1 flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
           Live swarm
         </span>
         <span className="flex items-center gap-1.5 text-[10px] font-semibold text-emerald-600">

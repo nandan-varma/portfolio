@@ -21,6 +21,11 @@
   X-Llms-Txt: /llms.txt
   Link: </llms.txt>; rel="describedby"; type="text/plain", </projects.md>; rel="alternate"; type="text/markdown"
 
+/privacy
+  Vary: Accept
+  X-Llms-Txt: /llms.txt
+  Link: </llms.txt>; rel="describedby"; type="text/plain", </privacy.md>; rel="alternate"; type="text/markdown"
+
 /contact
   Vary: Accept
   X-Llms-Txt: /llms.txt

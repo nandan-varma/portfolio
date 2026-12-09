@@ -1,0 +1,39 @@
+name: Uptime
+
+# Checks the live site every 15 minutes. A failed run emails the repository owner.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Site, resume, LLM files and redirects respond
+        shell: bash
+        run: |
+          set -euo pipefail
+          fail=0
+          expect() { # name, expected status, curl args...
+            local name="$1" want="$2"; shift 2
+            local got
+            got=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 --retry 2 --retry-delay 5 "$@") || got="000"
+            if [ "$got" = "$want" ]; then echo "ok   $name ($got)"; else echo "FAIL $name: expected $want, got $got"; fail=1; fi
+          }
+          expect "home"                200 https://www.nandan.fyi/
+          expect "blog"                200 https://www.nandan.fyi/blog
+          expect "project page"        200 https://www.nandan.fyi/projects/pushstack
+          expect "llms.txt"            200 https://www.nandan.fyi/llms.txt
+          expect "markdown negotiation" 200 -H 'Accept: text/markdown' https://www.nandan.fyi/blog
+          expect "og image"            200 https://www.nandan.fyi/og/index.png
+          expect "resume redirect"     302 https://www.nandan.fyi/resume
+          expect "resume pdf"          200 https://files.nandan.fyi/resume/resume.pdf
+          expect "apex redirect"       308 https://nandan.fyi/
+          expect "nandanvarma.com"     308 https://nandanvarma.com/
+          ct=$(curl -s -o /dev/null -w '%{content_type}' --max-time 20 -H 'Accept: text/markdown' https://www.nandan.fyi/blog)
+          case "$ct" in text/markdown*) echo "ok   markdown content type";; *) echo "FAIL markdown content type: $ct"; fail=1;; esac
+          exit "$fail"

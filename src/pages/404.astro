@@ -49,14 +49,16 @@ import { SITE_TITLE } from "@/consts";
         width: 100vw;
     }
 
+    /* Self-hosted VT323 (SIL OFL, public/fonts/vt323-OFL.txt) for the terminal look. */
     @font-face {
-        src: url(https://s3-us-west-2.amazonaws.com/s.cdpn.io/86186/terminal_copy.ttf);
+        src: url("/fonts/vt323.woff2") format("woff2");
         font-family: "Terminal";
+        font-display: swap;
     }
     @font-face {
-        src: url(https://s3-us-west-2.amazonaws.com/s.cdpn.io/86186/sys.ttf)
-            format("truetype");
+        src: url("/fonts/vt323.woff2") format("woff2");
         font-family: "Sys";
+        font-display: swap;
     }
     .screen::before {
         background: transparent
@@ -89,9 +91,11 @@ import { SITE_TITLE } from "@/consts";
         top: 0;
         width: 100%;
         height: 100%;
-        background-image: url("https://s3-us-west-2.amazonaws.com/s.cdpn.io/86186/crt.png");
-        background-repeat: no-repeat;
-        background-size: 100% 100%;
+        /* CRT bezel: rounded screen edge with a soft black falloff (was a hotlinked PNG). */
+        border-radius: 2.5% / 3.5%;
+        box-shadow:
+            inset 0 0 14px 7px #000,
+            0 0 0 100vmax #000;
         content: "";
     }
     .scanlines .overlay::before {
@@ -181,6 +185,10 @@ import { SITE_TITLE } from "@/consts";
     .menu ul li a {
         color: #fff;
         text-decoration: none;
+        /* WCAG 2.2 target size: at least 24x24 CSS px. */
+        display: inline-block;
+        min-height: 24px;
+        line-height: 24px;
     }
     .menu footer {
         background-color: #2afd72;

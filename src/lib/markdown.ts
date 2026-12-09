@@ -24,7 +24,7 @@ export const markdownPath = (pathname: string) => {
 
 /** Pathnames that have a markdown twin, used for the `<link rel="alternate">` hint. */
 export const hasMarkdownTwin = (pathname: string) =>
-	/^\/(?:(?:blog|projects)(?:\/[^/]+)?|contact|resume)?\/?$/.test(pathname);
+	/^\/(?:(?:blog|projects)(?:\/[^/]+)?|contact|resume|privacy)?\/?$/.test(pathname);
 
 export const getBlogPosts = async () =>
 	(await getCollection("blog"))
@@ -103,6 +103,7 @@ Every page on this site has a markdown version at the same URL with \`.md\` appe
 - [Blog](${absolute(markdownPath("/blog"))}): All published posts
 - [Contact](${absolute(markdownPath("/contact"))}): Email, GitHub and LinkedIn
 - [Resume](${absolute(markdownPath("/resume"))}): Education, experience, full technical skills
+- [Privacy](${absolute(markdownPath("/privacy"))}): What analytics this site collects
 
 ## Projects
 
@@ -116,7 +117,8 @@ ${section(posts.map((p) => listLine(`/blog/${p.id}`, p.data.title, p.data.descri
 
 - [Full site content](${absolute("/llms-full.txt")}): Every project and post in one file
 - [Resume (PDF)](${absolute("/resume")}): Printable version
-- [RSS feed](${absolute("/rss.xml")}): Projects feed
+- [RSS feed](${absolute("/rss.xml")}): Posts and projects
+- [Blog RSS feed](${absolute("/blog/rss.xml")}): Posts only
 - [Sitemap](${absolute("/sitemap-index.xml")}): All HTML pages
 `;
 	return body;

@@ -13,6 +13,7 @@ declare global {
 test.beforeEach(async ({ page }) => {
   // Browser tests must never send synthetic traffic to production analytics.
   await page.route(/posthog\.com\//, route => route.abort());
+  await page.route(/cloudflareinsights\.com\//, route => route.abort());
 });
 
 test('keeps the same scene through section navigation and history', async ({ page }) => {
