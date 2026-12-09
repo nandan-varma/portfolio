@@ -40,6 +40,7 @@ import { clickEvent } from "@/lib/analyticsEvents";
                 href="/"
                     {...clickEvent("navigation_link_clicked", { nav_destination: "/", nav_label: "Home", nav_location: "header" })}
                 class="duration-200 text-zinc-300 hover:text-zinc-100"
+                aria-label="Home"
                 transition:name={"nav-back"}
             >
                 <!-- <ArrowLeft className="w-6 h-6" client:load /> -->

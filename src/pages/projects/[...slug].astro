@@ -8,6 +8,7 @@ import "@/styles/mdx.css";
 import { render } from "astro:content";
 import BaseHead from "@/components/layout/BaseHead.astro";
 import { SITE_TITLE } from "@/consts";
+import { projectGraph } from "@/lib/structuredData";
 
 export async function getStaticPaths() {
 	const posts = await getCollection("project");
@@ -29,6 +30,7 @@ const { Content } = await render(post);
 			description={post.data.description}
 			image={`/og/project/${post.id}.png`}
 			noindex={!post.data.published}
+			structuredData={projectGraph(post)}
 		/>
 	</head>
 	<body {...pageEvent("project_opened", { project_id: post.id, project_title: post.data.title })}>

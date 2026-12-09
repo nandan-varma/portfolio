@@ -39,3 +39,6 @@ stats.html
 test-results/
 playwright-report/
 .wrangler/
+
+# Lighthouse CI output
+.lighthouseci/

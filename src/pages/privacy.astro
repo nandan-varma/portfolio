@@ -1,0 +1,42 @@
+---
+import BaseHead from "@/components/layout/BaseHead.astro";
+import { Content } from "@/content/privacy.md";
+import { PRIVACY_DESCRIPTION, SITE_TITLE } from "@/consts";
+import "@/styles/global.css";
+import "@/styles/mdx.css";
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`Privacy | ${SITE_TITLE}`} description={PRIVACY_DESCRIPTION} image="/og/index.png" />
+	</head>
+	<body>
+		<header class="relative isolate overflow-hidden bg-gradient-to-tl from-black via-zinc-900 to-black rounded-b-md">
+			<div class="fixed inset-x-0 top-0 z-50 p-6">
+				<a
+					href="/"
+					class="inline-flex min-h-6 min-w-6 items-center duration-200"
+					style="color: #fff"
+					aria-label="Home"
+					transition:name={"nav-back"}
+				>
+					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+						><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg
+					>
+				</a>
+			</div>
+			<div class="container mx-auto py-24 sm:py-32 px-4 sm:px-6 lg:px-8">
+				<div class="mx-auto max-w-2xl text-center">
+					<h1 class="text-4xl sm:text-6xl font-bold tracking-tight text-white font-display">Privacy</h1>
+					<p class="mt-6 text-lg leading-8 text-zinc-300">{PRIVACY_DESCRIPTION}</p>
+				</div>
+			</div>
+		</header>
+		<div class="container mx-auto px-2 sm:px-4 lg:px-6 max-w-full w-full">
+			<article class="w-full md:w-3xl py-4 mx-auto prose prose-zinc prose-quoteless max-w-full px-4 sm:px-6">
+				<Content class="mdx" />
+			</article>
+		</div>
+	</body>
+</html>

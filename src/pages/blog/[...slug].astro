@@ -8,6 +8,7 @@ import "@/styles/mdx.css";
 import { render } from "astro:content";
 import BaseHead from "@/components/layout/BaseHead.astro";
 import { SITE_TITLE } from "@/consts";
+import { blogPostingGraph } from "@/lib/structuredData";
 
 export async function getStaticPaths() {
 	const posts = await getCollection("blog");
@@ -29,6 +30,8 @@ const { Content } = await render(post);
 			description={post.data.description}
 			image={`/og/blog/${post.id}.png`}
 			noindex={post.data.draft}
+			structuredData={blogPostingGraph(post)}
+			article={{ published: post.data.date, modified: post.data.updatedDate?.toISOString() }}
 		/>
 	</head>
 	<body {...pageEvent("blog_post_opened", { post_id: post.id, post_title: post.data.title })}>

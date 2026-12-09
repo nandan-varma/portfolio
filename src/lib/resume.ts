@@ -20,7 +20,9 @@ export function openResume(context: APIContext): Response {
   if (!destination) throw new Error(`No resume for ${variant}`);
 
   const userAgent = context.request.headers.get("user-agent") ?? "";
-  if (POSTHOG_KEY && POSTHOG_ENABLED && context.request.method === "GET" && !BOT_AGENT.test(userAgent)) {
+  // Do Not Track and Global Privacy Control opt out, matching the client SDK (see /privacy).
+  const optedOut = context.request.headers.get("dnt") === "1" || context.request.headers.get("sec-gpc") === "1";
+  if (POSTHOG_KEY && POSTHOG_ENABLED && context.request.method === "GET" && !optedOut && !BOT_AGENT.test(userAgent)) {
     context.locals.cfContext.waitUntil(captureResumeOpened(context, POSTHOG_KEY, variant, userAgent).catch((error) => console.error("resume_opened capture failed", error)));
   }
   return new Response(null, { status: 302, headers: { Location: destination, "Cache-Control": "no-store", ...(variant === "/resume" && { Vary: "Accept", Link: '</resume.md>; rel="alternate"; type="text/markdown"' }) } });

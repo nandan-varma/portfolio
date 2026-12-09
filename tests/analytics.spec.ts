@@ -13,8 +13,11 @@ const preventNavigation = (element: Element) => {
 };
 
 test.beforeEach(async ({ page }) => {
+  // Analytics is off under Global Privacy Control (Brave enables it by default); test as a browser without it.
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => false, configurable: true }));
   // Browser tests must never send synthetic traffic to production analytics.
   await page.route(/posthog\.com\//, route => route.abort());
+  await page.route(/cloudflareinsights\.com\//, route => route.abort());
   await page.route('**/t/**', route => route.fulfill({ body: '', contentType: 'application/javascript' }));
 });
 

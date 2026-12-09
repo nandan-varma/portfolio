@@ -1,4 +1,5 @@
 // @ts-check
+import { readFileSync } from "node:fs";
 import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
@@ -14,6 +15,9 @@ const posthogSourceMaps = process.env.POSTHOG_API_KEY
   ? [posthog({ personalApiKey: process.env.POSTHOG_API_KEY, projectId: "322151", host: "https://us.i.posthog.com" })]
   : [];
 
+// Official Meadows grammar (github.com/nandan-varma/meadows, MIT) for its code samples.
+const meadows = { ...JSON.parse(readFileSync("./src/grammars/meadows.tmLanguage.json", "utf8")), name: "meadows" };
+
 // https://astro.build/config
 export default defineConfig({
   site: "https://www.nandan.fyi",
@@ -21,6 +25,9 @@ export default defineConfig({
   trailingSlash: "never",
   // No sessions: skips the KV namespace and keeps the session runtime out of the Worker.
   session: false,
+  markdown: {
+    shikiConfig: { langs: [meadows] },
+  },
   integrations: [
     mdx(),
     sitemap({

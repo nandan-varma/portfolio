@@ -36,7 +36,7 @@ export default function RunStats() {
 
   return (
     <div className="my-8 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
-      <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+      <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
         The receipt
       </div>
       <p className="mb-6 text-xs leading-relaxed text-zinc-500">
