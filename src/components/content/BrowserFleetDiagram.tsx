@@ -93,7 +93,8 @@ export default function BrowserFleetDiagram() {
                 dur="3.4s"
                 begin={`${i * 0.5}s`}
                 repeatCount="indefinite"
-                path={node.path}
+                // Preact's SVG types omit animateMotion's `path` attribute; it renders as-is.
+                {...{ path: node.path }}
               />
             </circle>
           ))}

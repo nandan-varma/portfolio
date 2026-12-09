@@ -114,6 +114,7 @@ ${section(posts.map((p) => listLine(`/blog/${p.id}`, p.data.title, p.data.descri
 
 ## Optional
 
+- [Full site content](${absolute("/llms-full.txt")}): Every project and post in one file
 - [Resume (PDF)](${absolute("/resume")}): Printable version
 - [RSS feed](${absolute("/rss.xml")}): Projects feed
 - [Sitemap](${absolute("/sitemap-index.xml")}): All HTML pages

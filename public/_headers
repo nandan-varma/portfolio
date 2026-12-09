@@ -1,0 +1,104 @@
+# Cloudflare Workers Static Assets headers. Worker-generated responses (markdown
+# negotiation, /resume, /t proxy) set their own headers in src/worker.ts.
+
+/*
+  Strict-Transport-Security: max-age=63072000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/
+  Vary: Accept
+  X-Llms-Txt: /llms.txt
+  Link: </llms.txt>; rel="describedby"; type="text/plain", </index.md>; rel="alternate"; type="text/markdown"
+
+/blog
+  Vary: Accept
+  X-Llms-Txt: /llms.txt
+  Link: </llms.txt>; rel="describedby"; type="text/plain", </blog.md>; rel="alternate"; type="text/markdown"
+
+/projects
+  Vary: Accept
+  X-Llms-Txt: /llms.txt
+  Link: </llms.txt>; rel="describedby"; type="text/plain", </projects.md>; rel="alternate"; type="text/markdown"
+
+/contact
+  Vary: Accept
+  X-Llms-Txt: /llms.txt
+  Link: </llms.txt>; rel="describedby"; type="text/plain", </contact.md>; rel="alternate"; type="text/markdown"
+
+/blog/:slug
+  Vary: Accept
+  X-Llms-Txt: /llms.txt
+  Link: </llms.txt>; rel="describedby"; type="text/plain", </blog/:slug.md>; rel="alternate"; type="text/markdown"
+
+/projects/:slug
+  Vary: Accept
+  X-Llms-Txt: /llms.txt
+  Link: </llms.txt>; rel="describedby"; type="text/plain", </projects/:slug.md>; rel="alternate"; type="text/markdown"
+
+# Markdown twins served for `Accept: text/markdown` at the page URL keep the page's hints.
+/index.md
+  X-Llms-Txt: /llms.txt
+  Link: </llms.txt>; rel="describedby"; type="text/plain", </index.md>; rel="alternate"; type="text/markdown"
+
+/blog.md
+  X-Llms-Txt: /llms.txt
+  Link: </llms.txt>; rel="describedby"; type="text/plain", </blog.md>; rel="alternate"; type="text/markdown"
+
+/projects.md
+  X-Llms-Txt: /llms.txt
+  Link: </llms.txt>; rel="describedby"; type="text/plain", </projects.md>; rel="alternate"; type="text/markdown"
+
+/contact.md
+  X-Llms-Txt: /llms.txt
+  Link: </llms.txt>; rel="describedby"; type="text/plain", </contact.md>; rel="alternate"; type="text/markdown"
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/og/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/blog/*.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/blog/*.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/blog/*.jpg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/blog/*.jpeg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/blog/*.avif
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/*.md
+  Vary: Accept
+  Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=0, s-maxage=3600, stale-while-revalidate=86400
+
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=0, s-maxage=3600, stale-while-revalidate=86400
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=0, s-maxage=3600, stale-while-revalidate=86400
+
+/site.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/blog/:slug.md
+  ! Link
+  Link: <https://www.nandan.fyi/blog/:slug>; rel="canonical"
+
+/projects/:slug.md
+  ! Link
+  Link: <https://www.nandan.fyi/projects/:slug>; rel="canonical"
+
+/robots.txt
+  Content-Type: text/plain; charset=utf-8

@@ -38,3 +38,4 @@ stats.html
 # browser test artifacts
 test-results/
 playwright-report/
+.wrangler/

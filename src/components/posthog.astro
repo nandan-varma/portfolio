@@ -1,6 +1,6 @@
 ---
 // PostHog loads through the official snippet: the stub queues calls immediately and
-// the SDK downloads asynchronously through the same-origin /t proxy (vercel.json).
+// the SDK downloads asynchronously through the same-origin /t proxy (src/worker.ts).
 import { POSTHOG_ENABLED, POSTHOG_KEY as apiKey } from "@/lib/posthog";
 ---
 {POSTHOG_ENABLED && (
