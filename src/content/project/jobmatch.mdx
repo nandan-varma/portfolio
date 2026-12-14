@@ -1,45 +1,44 @@
 ---
 title: JobMatch
-description: An AI resume analyzer and job application tracker - paste a job description, get a match score and missing keywords, and track every application through to an offer.
+description: "An AI job-search and resume tailoring app on Astro 7 and Cloudflare Workers: live Tallo job search, PDF profile import, tailored resumes and cover letters, and an ATS-safe PDF editor."
 date: "2026-05-13"
 repository: nandan-varma/resume
-url: https://resume.nandan.fyi
+url: https://job.nandan.fyi
 published: true
 ---
 
-Tailoring a resume to a job description is a genuinely useful exercise, but doing it by eye for every application gets old fast - which keywords are actually missing, which bullets undersell something I've done. I wanted a tool that would tell me directly, and track the applications themselves instead of losing them in a spreadsheet. So I built JobMatch.
+JobMatch is an AI job-search and resume tailoring app at [job.nandan.fyi](https://job.nandan.fyi). Live job search calls the Tallo API, profile import reads a PDF or pasted text, tailored resumes and cover letters generate through the Vercel AI SDK with OpenAI, and an in-place editor exports ATS-safe PDFs.
 
-## Match scoring
+## What it does
 
-Paste a job description - or just a URL, and a fetch endpoint parses the posting for you - and the Vercel AI SDK (Google Gemini or OpenAI, depending on config) returns a match score, a list of missing keywords, and concrete rewrite suggestions, streamed to the client rather than returned all at once. A separate job-customize endpoint takes a specific JD and rewrites individual resume bullets to match its language, without inventing experience that isn't there.
+- **Live job search:** calls the Tallo API through `openapi-fetch` with generated types, local skill-match scoring and filters
+- **Profile import:** parses PDFs or pasted text with `unpdf`
+- **Resume tailoring:** generates tailored resumes and cover letters in about 20 seconds through the Vercel AI SDK with OpenAI
+- **Editor and export:** measures the real DOM and outputs A4 or US-Letter one- or two-page ATS-safe PDFs: single column, Arial 10pt, real headings, ordered text
+- **Tracking:** every job moves through submitted, waiting, rejected, interview, offer, accepted and withdrawn with timestamps
 
-## Where things live
+## Page fit and output
 
-PDF resumes and LaTeX source both go to Cloudflare R2 - object storage for blobs, Neon Postgres via Drizzle ORM for the structured stuff (job records, analysis results as JSONB). That split keeps the database fast and the blob storage cheap, instead of stuffing PDFs into Postgres rows.
+`src/lib/layout.ts` simulates Arial glyph widths within 0.4 line of Chrome, calibrated in `layout.test.ts`, to budget model output and drive `trimToFit`. The editor measures the real DOM for final layout.
 
-Editing the LaTeX itself happens in-browser through a CodeMirror 6 editor, with changes saved straight back to R2.
+## Limits and security
 
-## Tracking the pipeline
+A daily quota of 25 AI actions per account per UTC day is enforced atomically in one SQL statement in `src/lib/credits.ts`. AI actions run single-flight, and the pipeline in `src/lib/pipeline/` adds guards, fallback and JSON repair around model output. Data export and account deletion are implemented. Uploaded PDFs are read once and never stored.
 
-Every job gets a status through a real pipeline - submitted, waiting, rejected, interview, offer, accepted, withdrawn - with timestamps at each transition, so the tracker actually answers "how many days did that interview loop take" instead of just "did I apply."
+Auth is Better Auth 1.7.28 with GitHub OAuth in production and email/password locally. Persistence is Cloudflare D1 SQLite through Drizzle ORM with `profile`, `application` and `aiUsage` tables.
 
-## A Chrome extension that follows you to LinkedIn
+## Deployment and tests
 
-The part I use the most: a Manifest V3 extension that watches LinkedIn job postings via a content script, extracts the job description as you browse, and calls the same analysis API the web app uses - through a background service worker authenticated against the app's session cookie. A one-shot "save job" flow runs one atomic transaction (job + analysis + empty resume placeholder) so opening the editor afterward skips straight past re-running the AI consultation.
+The app is Astro 7 SSR (Astro Actions and React 19 islands) deployed to Cloudflare Workers with `@astrojs/cloudflare` 14 via `wrangler deploy`, D1 database `jobmatch`, observability and custom domain job.nandan.fyi. The November 2026 rewrite landed 115 commits.
 
-## Key decisions
-
-- **R2 for blobs, Postgres for structure** - PDFs and LaTeX source don't need to be queryable; putting them in object storage and keeping only metadata and analysis JSON in Postgres keeps both stores doing what they're actually good at
-- **Extension authenticates via the web app's session cookie** - reusing the existing Better Auth session instead of a separate extension-specific auth flow means signing in once covers both surfaces
-- **Atomic "save job" transaction** - job, analysis, and resume placeholder are created together or not at all, so a partial save never leaves an application record with no corresponding analysis to open
+14 test files hold 87 Vitest tests using hostile fake models, covering pure logic without network calls. Local quality gates run Biome, `astro check` and Vitest through a Husky pre-commit hook. There are no CI workflows yet.
 
 ## Built with
 
-- Next.js 16 (App Router, Turbopack)
-- Vercel AI SDK - Google Gemini / OpenAI backends
-- Better Auth - passkey (WebAuthn) support
-- Neon (Postgres) + Drizzle ORM
-- Cloudflare R2 - PDF and LaTeX storage
-- Resend + React Email - transactional email
-- CodeMirror 6 - in-browser LaTeX editor
-- Chrome Extension (Manifest V3) - LinkedIn integration
+- Astro 7, React 19, TypeScript, Zod 4
+- Cloudflare Workers and Cloudflare D1
+- Drizzle ORM and Better Auth
+- Vercel AI SDK and OpenAI
+- `unpdf`, `openapi-fetch` and the Tallo API
+- TanStack Query, Tailwind CSS 4, Biome, Vitest
+- Wrangler and Husky

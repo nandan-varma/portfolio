@@ -1,12 +1,13 @@
 ---
-title: Replog
-description: A privacy-first, offline-capable fitness app to log workouts and track progress over time.
+title: RepLog
+description: "A local-first workout tracker in Expo and React Native with on-device SQLite and an AI coach behind Vercel Functions. No store release yet."
 date: "2025-05-25"
-repository: nandan-varma/replog
+repository: nandan-varma/RepLog
+url: https://replog.nandan.fyi
 published: true
 ---
 
-Most fitness apps want an account, an internet connection, and your data. I wanted something that works offline, stores everything on-device, and doesn't require signing in to log a set of squats. So I built Replog.
+Most fitness apps want an account, an internet connection, and your data. I wanted something that works offline, stores everything on-device, and does not require signing in to log a set of squats. So I built RepLog.
 
 <br/>
 
@@ -14,32 +15,41 @@ Most fitness apps want an account, an internet connection, and your data. I want
   <source src="https://files.nandan.fyi/media/c50a0b53d55d-fitness-demo.mov" type="video/mp4"/>
 </video>
 
-## Features
+## What it does
 
-- Browse exercises with images, descriptions, and muscle group info (powered by Free Exercise DB)
-- Log sets, reps, and weights for any exercise
-- Calendar view of past workouts
-- Track progress over time
-- Create custom workout plans
-- Fully offline - all data lives on device in SQLite
-- Cross-platform (iOS, Android, Web via Expo)
+- Local-first workout tracker in Expo and React Native where all workout data lives on-device in SQLite through `expo-sqlite`, with no accounts and no server-side workout data
+- Schema with WAL mode, foreign keys and cascades for workouts, workout_exercises and sets
+- Exercise library and search
+- An AI coach and quick-log through plain Vercel Functions that proxy model calls, so provider keys never ship in the app
+- Shared Zod schemas keep the app and server in sync
+
+## AI coach
+
+Five server endpoints cover coach, log, search, summary and tip. They use the Vercel AI SDK with two model tiers (`AI_SMALL_MODEL` and `AI_LARGE_MODEL`), and the provider key stays on the server. The shared `replog-shared` Zod package validates requests and responses on both sides.
+
+## Status
+
+Sole developer: designed and built the app and configured EAS Build and submit profiles. There is no Google Play or App Store listing yet, and no over-the-air update setup (`expo-updates` is not included). The repo has 45 commits from May 2025 to November 2026, no tests and no CI workflows.
+
+## Stack
+
+- Expo SDK 58, React Native 0.88, React 19, Expo Router 58
+- expo-sqlite 58, TypeScript 6, Zod 4
+- Vercel Functions, Vercel AI SDK 7 and OpenAI
+- EAS Build and Submit, pnpm workspace, fuse.js, ESLint
 
 ## Key decisions
 
-- **Local-first over cloud-first** — all data lives in SQLite on device; no account required, no network dependency for logging a set during a workout, and the data belongs to the user rather than a service
-- **Expo over bare React Native** — EAS Build gives managed cloud builds without maintaining native toolchains locally; the tradeoff is some flexibility in native modules, which fitness logging doesn't need
-- **Drizzle ORM with SQLite over AsyncStorage** — AsyncStorage is a key-value store; workout history with relationships between exercises, sets, and sessions needs a real schema with queryable joins
-- **NativeWind over React Native StyleSheet** — consistent utility-first styling across the web and mobile targets; the same mental model as the web stack reduces the cost of switching contexts
-
-## Future directions
-
-- Goal setting and reminders
-- AI-powered workout suggestions
-- Charts and progress visualisations
+- **Local-first over cloud-first**: all workout data lives in SQLite on device, so no account or network is needed to log a set
+- **Vercel Functions as an AI proxy**: model calls go through a small server so provider keys never ship in the app
+- **Shared Zod schemas**: one package defines the request and response contracts for both app and server
+- **Expo with EAS build profiles**: managed builds without maintaining native toolchains locally
 
 ## Built with
 
-- [Expo](https://expo.dev) + [React Native](https://reactnative.dev)
-- [Drizzle ORM](https://orm.drizzle.team/) + [SQLite](https://www.sqlite.org/)
-- [NativeWind](https://www.nativewind.dev)
-- [EAS](https://expo.dev/eas) - build and distribution
+- [Expo](https://expo.dev) and [React Native](https://reactnative.dev)
+- [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/)
+- TypeScript, Zod
+- Vercel Functions and Vercel AI SDK
+- OpenAI
+- EAS Build

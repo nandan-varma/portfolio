@@ -87,7 +87,7 @@ export const projectGraph = (project: CollectionEntry<"project">): JsonLd[] => {
 			url,
 			mainEntityOfPage: url,
 			image: absolute(`/og/project/${project.id}.png`),
-			codeRepository: `https://github.com/${project.data.repository}`,
+			...(project.data.repository && { codeRepository: `https://github.com/${project.data.repository}` }),
 			...(project.data.url && { sameAs: project.data.url }),
 			dateCreated: isoDate(project.data.date),
 			...(project.data.updatedDate && { dateModified: isoDate(project.data.updatedDate) }),

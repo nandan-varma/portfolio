@@ -1,38 +1,63 @@
 ---
 title: Fexer
-description: A professional iOS camera app built from scratch - manual exposure controls, 21 real-time LUT color grades, and a Metal-rendered viewfinder with histogram, waveform, and vectorscope overlays.
+description: "A professional iOS camera app on the App Store, built from scratch in SwiftUI and AVFoundation: manual controls, 21 LUT color styles, six exposure and color monitoring tools, and a Metal-rendered viewfinder."
 date: "2026-06-18"
 repository: nandan-varma/fexer
+url: https://apps.apple.com/us/app/fexer-pro-camera/id6794734410
 published: true
 ---
 
-The built-in Camera app hides everything I actually want control over - manual ISO, shutter, white balance, a real histogram while shooting. I wanted a camera app built the way a dedicated camera works, not the way a point-and-shoot does. So I built one from scratch in SwiftUI and AVFoundation, with the color and exposure tools I kept wishing existed.
+The built-in Camera app hides the controls I want while shooting: manual ISO, shutter, white balance, a real histogram. I wanted a camera app built the way a dedicated camera works, so I built one from scratch in SwiftUI and AVFoundation with the color and exposure tools I kept wishing existed. Fexer is live on the App Store as [Fexer - Pro Camera](https://apps.apple.com/us/app/fexer-pro-camera/id6794734410).
 
-## A pipeline that has to hit 60fps
+## At a glance
 
-Frames come off `AVCaptureVideoDataOutput` into a `CaptureProcessor` running on its own dedicated session queue, get pushed through a Core Image filter chain, and land in an `MTKView` at 60fps. The one detail that matters more than it sounds like it should: a single `CIContext`, backed by `MTLCreateSystemDefaultDevice()`, created once and never recreated per frame. Naive Core Image pipelines that spin up a fresh context per frame churn the GPU and drop frames - keeping one persistent context is what makes real-time grading actually smooth.
+- **Role:** Solo developer (105 commits).
+- **Stack:** Swift 6, SwiftUI, AVFoundation, Core Image, Metal and MetalKit, actors, Synchronization.Mutex, CoreLocation, CoreMotion, PhotosExporter, XcodeGen, Swift Testing, XCTest.
+- **By the numbers:** 57 Swift Testing unit tests in 12 files and 10 XCUITests (67 tests in all); 21 built-in LUT color styles plus imported `.cube` files; live on the App Store as v1.0 since August 6, 2026; 105 commits.
+- **Links:** [App Store](https://apps.apple.com/us/app/fexer-pro-camera/id6794734410), [source on GitHub](https://github.com/nandan-varma/fexer).
 
-Threading follows Swift's actor model: UI work on `MainActor`, all camera and filter work confined to a dedicated `com.fexer.session` queue, with `OSAllocatedUnfairLock` guarding the handful of places state has to cross that boundary.
+## A pipeline built for the viewfinder
 
-## Shooting modes and manual controls
+Frames come off `AVCaptureVideoDataOutput` into a `CaptureProcessor` on its own session queue, go through a Core Image filter chain, and land in an `MTKView`. One `CIContext` backed by `MTLCreateSystemDefaultDevice()` is created once and reused across preview frames, so the GPU state stays stable.
 
-Photo mode supports AEB bracketing and RAW/RAW+JPEG capture; video records up to 4K in HEVC, H.264, or ProRes through `AVAssetWriter`, with GPS metadata and encoder prewarming so recording starts without a visible stall. Long exposure does multi-frame compositing (up to 60 frames), plus burst, timelapse, and an anamorphic mode with a 2.39:1 crop guide.
+The project compiles under Swift 6 with complete strict concurrency and warnings as errors. UI work runs on `MainActor`, camera and rendering operations use actors, and a `Mutex`-protected one-frame mailbox decouples AVFoundation capture from SwiftUI and Metal rendering: slow rendering replaces pending frames instead of building a backlog.
 
-Manual controls cover ISO (25-6400), shutter speed (1/8000-30s), white balance and tint, focus, AE lock, and four metering modes. Color grading runs through 21 real-time LUTs across three categories - film stocks, genre presets, mood grades - applied live in the viewfinder via `.cube` files and baked in at capture.
+## Capture modes and manual controls
 
-## Shooting like it's a real camera
+Five capture modes sit around an actor-isolated camera service:
 
-The viewfinder overlays are the ones you'd actually want on set: histogram (RGBL/Luma/Parade), a waveform monitor, a vectorscope, focus peaking, zebra stripes, and false color - all for judging exposure and color without guessing from the preview alone.
+- Photo mode with RAW and ProRAW support on compatible devices
+- Video through `AVCaptureMovieFileOutput` with 4K configuration
+- Burst
+- Multi-frame light trails
+- Interval shooting
+
+Manual controls cover ISO, shutter speed, white balance and focus. Color grading offers 21 built-in LUT color styles and imported `.cube` files. A shared Core Image graph powers live preview and non-destructive editing with versioned, validated edit recipes. Bounded LUT parsing rejects malformed or oversized color files.
+
+## Monitoring tools
+
+Six exposure and color tools render over the live viewfinder: histogram, waveform, vectorscope, focus peaking, zebra stripes and false color.
+
+## Capture library
+
+A durable capture library writes and synchronizes original image data before publishing its record, keeps originals separate from edit recipes, embeds GPS metadata in photo and video files, and preserves the Display P3 gamut instead of clipping HEIC exports to sRGB. Thermal-state monitoring warns before iOS shuts down the camera, and the privacy manifest reports Data Not Collected (there is no URLSession or analytics in the app). A `SimulatedCamera` supports the simulator.
+
+## Testing and release
+
+57 Swift Testing unit tests across 12 files cover LUT parsing and validation, edit recipe clamping and JSON round trips, color math, crop geometry, capture storage, GPS embedding and preferences. 10 XCUITest functions cover UI flows. The App Store listing is live in 175 countries, free with no in-app purchases; v1.0 is ready for sale and v2.0 has been tested in TestFlight. XcodeGen keeps the project reproducible, and `project.yml` holds the release and TestFlight signing configuration.
 
 ## Key decisions
 
-- **One persistent `CIContext`, never recreated** - recreating a Core Image context per frame is a common cause of dropped frames in naive real-time filter pipelines; creating it once against a fixed `MTLDevice` keeps GPU state stable across the whole session
-- **Strict actor isolation for camera work** - confining capture and filter processing to one dedicated queue, with `OSAllocatedUnfairLock` at the few points state crosses to `MainActor`, avoids the data races that come from mixing AVFoundation's delegate callbacks with SwiftUI's main-thread expectations
-- **LUTs applied live, not just as a capture-time filter** - if a color grade only shows up in the exported file, you're composing blind; running the same `.cube` transform in the live preview means what you see while shooting is what you get
+- **One persistent `CIContext`, never recreated**: recreating a Core Image context per frame is a common cause of dropped frames; creating it once against a fixed `MTLDevice` keeps GPU state stable
+- **Mutex-protected one-frame mailbox over a queue**: when rendering runs slow, the newest frame replaces the pending one so latency does not grow
+- **LUTs applied live, not only at capture**: running the same `.cube` transform in the preview means the grade you see is the grade you get
+- **Original-first capture storage**: writing and synchronizing original image data before publishing the record prevents partially readable items
+- **Bounded LUT parsing**: rejecting oversized or malformed color files early keeps imported LUTs from breaking capture
 
 ## Built with
 
-- Swift + SwiftUI
-- AVFoundation - capture, `AVAssetWriter` video encoding
-- Core Image + Metal (`MTKView`) - real-time filter rendering
-- `OSAllocatedUnfairLock` - cross-actor state protection
+- Swift 6 and SwiftUI
+- AVFoundation
+- Core Image and Metal (`MTKView`)
+- Synchronization.Mutex and actors
+- XcodeGen, Swift Testing and XCTest

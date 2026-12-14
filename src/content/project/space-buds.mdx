@@ -1,0 +1,41 @@
+---
+title: space-buds
+description: "Native macOS and iOS control for the Moondrop Space Travel 2 earbuds, built after reverse-engineering the Qualcomm GAIA V3 protocol. Private and unreleased."
+date: "2026-12-02"
+published: true
+---
+
+space-buds is a native control suite for the Moondrop Space Travel 2 earbuds: a macOS menu-bar app, an iOS app, widgets, Lock Screen and Control Center controls, App Intents, Focus Filters and iCloud profile sync. It exists because I reverse-engineered the earbuds' Qualcomm GAIA V3 protocol from the hardware and vendor app frame logs. It is private and unreleased.
+
+## At a glance
+
+- **Role:** Solo developer (27 commits over 2 days).
+- **Stack:** Swift 6, SwiftUI, SwiftPM SpaceKit, Qualcomm GAIA V3 over RFCOMM on macOS and BLE GATT on iOS, App Intents, Focus Filters, iCloud, SwiftLint, SwiftFormat, XcodeGen.
+- **By the numbers:** 134 Swift Testing `@Test` tests (about 2 seconds), including 36 fault-injection and regression tests against a FakeBuds firmware model; 6,316 lines of Swift across 65 files; 27 commits in 2 days; protocol features 0, 1, 5, 8, 13, 14, 15 and 20 documented from firmware 1.6.0.
+- **Links:** Repository is private. No release or live site.
+
+## Protocol reverse engineering
+
+The protocol was documented from hardware and vendor app frame logs for firmware 1.6.0. `docs/PROTOCOL.md` records features 0, 1, 5, 8, 13, 14, 15 and 20, byte layouts, and quirks including quantised prompt volume in 17 steps, a one-device-per-reply list, and the noise mode bitmask. The protocol was verified against the vendor app and the hardware.
+
+## Apps and features
+
+The apps live in a SwiftPM SpaceKit package with GAIA V3 over RFCOMM on macOS and BLE GATT on iOS. They include:
+
+- Profiles with read-back checks and one-step undo
+- AutoEQ and Equalizer APO parametric EQ import that recalculates pre-gain
+- Timers, on-connect automation and low-battery alerts
+- Profile sharing, widgets and AppRelay
+- Focus Filters, App Intents and Shortcuts, and iCloud profile sync
+
+## Testing
+
+134 Swift Testing tests run in about 2 seconds against a FakeBuds firmware model that reproduces device quirks, including 36 fault-injection and regression tests. SwiftLint and SwiftFormat run alongside `make check`, which lints, tests and builds both apps. There is no CI workflow and no release yet.
+
+## Built with
+
+- Swift 6 and SwiftUI
+- SwiftPM SpaceKit
+- Qualcomm GAIA V3, RFCOMM and BLE GATT
+- App Intents, Focus Filters and iCloud
+- SwiftLint, SwiftFormat and XcodeGen

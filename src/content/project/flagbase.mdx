@@ -1,39 +1,52 @@
 ---
 title: Flagbase
-description: A self-hosted feature flag and experimentation platform - targeting rules, gradual rollouts, audience segments, and audit logging, with a published Node.js SDK.
+description: "A self-hosted feature flag and experimentation platform with targeting rules, gradual rollouts, audience segments, audit logging, and a Node.js SDK workspace package."
 date: "2026-06-15"
 repository: nandan-varma/flagbase
 published: true
 ---
 
-I wanted to understand what actually happens behind a "toggle this feature for 10% of users" button - not just call a hosted feature-flag API, but build the targeting engine, the SDK, and the dashboard that make gradual rollouts possible. Flagbase is a self-hosted feature-flag platform: an API, a dashboard, and a Node SDK that consumers install directly into their own services.
+I wanted to understand what actually happens behind a "toggle this feature for 10% of users" button, not just call a hosted feature-flag API but build the targeting engine, the SDK and the dashboard that make gradual rollouts possible. Flagbase is a self-hosted feature-flag platform: an API, a dashboard, and a Node SDK workspace package.
 
 ## The targeting engine
 
-Flags can be boolean, string, number, or JSON, each with independent state per environment. The interesting part is the targeting-rule engine: ordered rule sets evaluated against a user context, supporting equality, contains, prefix, list-membership, semver, and percentile conditions - so a rule can target "users on version >= 2.4.0" or "5% of users, deterministically bucketed" as naturally as "email ends in @company.com."
+Flags can be boolean, string, number, or JSON, each with independent state per environment. The targeting-rule engine evaluates ordered rule sets against a user context, supporting equality, contains, prefix, list membership, semver and percentile conditions. A rule can target "users on version >= 2.4.0" or "5% of users, deterministically bucketed" as naturally as "email ends in @company.com."
 
-Rollouts stack a percentage dial on top of that rule evaluation, and audience segments let a targeting condition be defined once and reused across multiple flags instead of copy-pasted.
+Rollouts stack a percentage dial on top of rule evaluation, and audience segments let a targeting condition be defined once and reused across multiple flags.
 
-## An SDK, not just an API
+## The API and dashboard
 
-`sdk-node` is a published package consumers install into their own services - it polls and caches flags locally rather than hitting the API on every single flag check, which is what makes flag evaluation cheap enough to call on a hot path.
+The Fastify API uses JWT auth, Drizzle ORM and PostgreSQL with drizzle-kit push and studio migrations. An audit log tracks who changed what and when, and stale-flag detection surfaces flags untouched for 90 or more days.
 
-## Keeping rollouts honest
+The React (Vite) dashboard covers the admin surface: flag list, per-flag targeting-rule editor, audience segments, environment management, and SDK token and org settings. TanStack Query handles server state, React Router handles navigation, and Tailwind CSS handles styling.
 
-An audit log tracks who changed what and when, which matters the moment more than one person can touch flag state. Stale-flag detection surfaces flags that haven't been touched in 90+ days - a rollout that reached 100% six months ago and never got cleaned up is exactly the kind of thing that quietly becomes tech debt if nothing points it out.
+## An SDK workspace package
+
+`@flagbase/sdk-node` is an unpublished workspace package in the repo (it is not on npm). It evaluates flags server-side by fetching from the API per unique user context and caching the result for a configurable refresh interval (default 30 seconds), instead of hitting the API on every flag check.
+
+## Stack
+
+- TypeScript, Fastify 5, Zod
+- Drizzle ORM and PostgreSQL
+- JWT auth and rate limiting
+- React, Vite, TanStack Query, React Router, Tailwind CSS, @dnd-kit
+- `@flagbase/sdk-node` workspace package
+- pnpm workspaces
+
+The repo has 23 commits from June to October 2026, no test suite, and only a CodeQL workflow.
 
 ## Key decisions
 
-- **Ordered rule sets over a single boolean expression** - real targeting logic needs explicit precedence ("VIP users always get it, then 5% of everyone else") rather than one flat condition, so rules evaluate in order with the first match deciding the outcome
-- **A published SDK over "just call our REST API"** - polling and caching flags locally is the difference between a feature-flag check being free and it adding network latency to every request; a thin HTTP client wouldn't give consumers that
-- **Stale-flag detection as a first-class feature, not an afterthought** - flag platforms accumulate cruft by design (every rollout eventually reaches 100% and gets forgotten); surfacing that automatically is cheaper than a team remembering to audit flags manually
+- **Ordered rule sets over one boolean expression**: real targeting needs explicit precedence, so rules evaluate in order and the first match decides
+- **A Node SDK over calling the REST API directly**: fetching per unique user context and caching for a refresh interval keeps repeat checks off the network
+- **Stale-flag detection as a first-class feature**: flag platforms accumulate flags that reached 100% and were forgotten, so the dashboard surfaces flags untouched for 90+ days
+- **Caching with a timed refresh instead of background polling**: the SDK makes a request when a new user context appears and clears the cache on the refresh interval
 
 ## Built with
 
-- Fastify + TypeScript - API
-- Drizzle ORM + PostgreSQL
-- Zod - schema validation
-- JWT auth
-- React + Vite + TanStack Query + React Router - dashboard
-- `sdk-node` - published Node.js SDK for server-side evaluation
+- Fastify and TypeScript
+- Drizzle ORM and PostgreSQL
+- Zod and JWT
+- React, Vite, TanStack Query, React Router, Tailwind CSS
+- `@flagbase/sdk-node` workspace package
 - pnpm workspaces

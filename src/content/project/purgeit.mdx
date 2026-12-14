@@ -1,42 +1,69 @@
 ---
 title: purgeit
-description: An interactive TUI (and scriptable CLI) to find and delete regenerable dev build artifacts - node_modules, dist, target, Pods - across every project on disk, with 60+ built-in rules across 16 ecosystems.
+description: "A published TypeScript CLI and Ink TUI that finds and safely deletes regenerable build artifacts across 68 rules in 16 ecosystem catalogs."
 date: "2026-07-23"
 repository: nandan-varma/purgeit
 url: https://purgeit.nandan.fyi
 published: true
 ---
 
-Every dev machine accumulates the same kind of dead weight: `node_modules` in a project you haven't opened in a year, `target/` from a Rust experiment, `Pods/` from an old iOS build. It's all safely regenerable, but finding and clearing it across a `~/dev` full of projects means either a manual `find` spree or a one-off shell script per ecosystem. purgeit is that cleanup as a real tool - scan once, see everything reclaimable, delete only what you select.
+Every dev machine accumulates the same kind of dead weight: `node_modules` in a project you have not opened in a year, `target/` from a Rust experiment, `Pods/` from an old iOS build. It is all safely regenerable, but finding and clearing it across a `~/dev` full of projects means either a manual `find` spree or a one-off shell script per ecosystem. purgeit is that cleanup as a real tool: scan once, see everything reclaimable, delete only what you select.
 
-It's just as useful on cloud dev environments as on a local machine - Codespaces, devcontainers, and other disk-quota-constrained remote boxes tend to run out of space from exactly this kind of regenerable build output, and purgeit's headless/JSON flags make it as easy to wire into a container's startup or a cron job there as into a local terminal.
+It is also useful on cloud dev environments. Codespaces, devcontainers, and other disk-quota-constrained remote boxes run out of space from exactly this kind of regenerable build output, and purgeit's headless and JSON flags make it easy to wire into a container's startup or a cron job there as well.
+
+## At a glance
+
+- **Role:** Solo developer (97 commits).
+- **Stack:** TypeScript, Bun 1.4, Ink, Commander, Zod, Vitest, tsdown, oxlint, Fumadocs with Next.js 16, npm trusted publishing, GitHub Actions.
+- **By the numbers:** 584 npm downloads last month (November 14 to December 13, 2026); 152 tests across 17 test files; coverage thresholds of 92% lines, functions and statements and 85% branches enforced in CI; 68 rules across 16 ecosystem catalogs.
+- **Links:** [Docs at purgeit.nandan.fyi](https://purgeit.nandan.fyi), [npm](https://www.npmjs.com/package/purgeit), [source on GitHub](https://github.com/nandan-varma/purgeit).
+
+## What it does
+
+`npx purgeit` scans projects for known build artifacts and lets you delete what you select. The Ink TUI is paired with scriptable headless commands: `scan` with `--format text|json|ndjson`, `clean` with `--stale`, `--yes`, `--dry-run` or `--plan`, plus `explain`, `rules`, `history`, `init`, `completion`, `docs` and `skill`.
+
+The library exports `createRuleSet`, `groupProjects`, `scanAll`, and `scan()` and `clean()` async iterators. It also ships as standalone binaries for linux-x64, linux-arm64, darwin-x64, darwin-arm64 and windows-x64 with SHA256SUMS on GitHub Releases.
 
 ## Projects mode vs. flat mode
 
-The default scan groups matches by top-level project directory, so a size like "2.3GB" is attached to "the-old-api project" rather than a bare path three levels deep - the number that actually helps you decide what to delete is "how much does this whole project cost me," not the size of an individual `node_modules`. `--full` switches to a flat scan when you want every match everywhere, e.g. across nested monorepo packages that projects mode would otherwise fold into one parent.
+The default scan groups matches by top-level project directory, so a size like "2.3GB" is attached to "the-old-api project" rather than a bare path three levels deep. `--full` switches to a flat scan for nested monorepo packages that projects mode would otherwise fold into one parent.
 
-Sizing itself is computed via `du -s -k` on macOS/Linux, batched through a `DuBatcher` that coalesces concurrent size requests into fewer `du` process forks - one of the earlier versions shelled out per-match, which turns into hundreds of forks on a large scan. Windows has no `du`, so sizing falls back to a pure-Node recursive `stat` walker - correct, just slower on very large trees.
+Measurement is a single pure-Node traversal in `src/fs/measure.ts` that runs on every platform. It calls `statEntry` on every entry, sums allocated 512-byte blocks like `du`, tracks `(dev, ino)` hardlinks so pnpm-store hardlinks count only when deleting frees them, and captures file count and newest mtime (`lastActive`) in the same walk. There is no `du` subprocess.
 
 ## Safe by default
 
-Nothing is preselected, and the TUI only deletes after an explicit multi-select and confirmation - full-row highlight for selection rather than an easy-to-miss checkbox. Headless mode (`--json`, `--delete`) defaults to `--dry-run` unless `--delete` is passed explicitly, so scripting purgeit into CI or a cron job can't accidentally turn a status check into a deletion run.
+Nothing is preselected. The TUI deletes only after an explicit multi-select and confirmation, and headless mode defaults to `--dry-run` unless `--delete` is passed explicitly.
 
-Rules are also gateable: a rule like matching `dist/` can require a companion file (e.g. a build config) to be present before it's offered, so a directory that happens to be named `dist` but isn't actually a build artifact doesn't get flagged. `--no-gated` restricts a run to only the always-safe rule set.
+The guard in `src/clean/guard.ts` refuses to delete the filesystem root or the home directory regardless of what the rule engine matched. It verifies the real path stays inside scan roots, protects git-tracked files, nested repos, deploy keys and symlink containment, and uses content-aware recency with a minimum age of 7 days for clean.
+
+Rules are gateable. A rule matching `dist/` can require a companion file such as a build config before it is offered, so a directory that happens to be named `dist` but is not build output does not get flagged. `--no-gated` restricts a run to always-safe rules.
+
+Configuration lives in `purgeit.config.ts` and runs as code, the same trust model as an ESLint or Jest config, with a generated JSON schema. Multi-root scans, home-folder discovery, deletion history and docs served from the CLI are included.
+
+## Tests, CI and docs
+
+17 test files hold 152 cases built on real filesystem fixtures, not mocked fs. Vitest coverage thresholds are 92% lines, functions and statements and 85% branches, excluding `src/tui/**`, `src/cli/main.ts`, `src/cli/env.ts` and `src/rules/catalog/**`. The Linux PR job runs `bun run check`: fmt check, oxlint, tsgo, knip, react-doctor, coverage, build, publint and attw package checks, and a smoke test of the built CLI. A weekly workflow runs the same tests, build and smoke test on Windows, macOS and Ubuntu.
+
+The docs site at purgeit.nandan.fyi is built on Fumadocs with Next.js 16 and deployed to Vercel. Its CLI reference, configuration guide, rules catalog and architecture notes are generated from the rule catalog's TypeScript source in `docs/src/generated/*.json`, so docs and rules cannot drift.
+
+The release workflow publishes to npm through OIDC trusted publishing with provenance and attaches the standalone binaries to GitHub Releases.
 
 ## Key decisions
 
-- **`du` batching over per-match shelling** - forking a `du` process per match doesn't scale past a few dozen matches; `DuBatcher` coalesces concurrent size requests so process count grows with `concurrency`, not match count
-- **Headless defaults to dry-run** - a tool meant to be wired into cron/CI has to fail safe by default; `--delete` is the one flag that has to be typed on purpose
-- **Config files are executed as code, not data** - `purgeit.config.ts`/`.js` run like an ESLint or Jest config (same trust model), which is what makes rules extensible via arbitrary `when` conditions instead of a fixed schema
-- **Gated rules over static path matching** - some artifact directories (`dist`, `build`) are ambiguous by name alone; gating a rule on a companion file's presence cuts false positives without hardcoding project-specific exceptions
+- **One pure-Node traversal over `du` subprocesses**: hardlink accounting and last-active time come from the same walk, with no per-match process forks
+- **Headless defaults to dry-run**: a tool meant for cron and CI should fail safe unless `--delete` is typed on purpose
+- **Config files are executed as code**: `purgeit.config.ts` works like an ESLint config, which makes arbitrary `when` conditions possible instead of a fixed schema
+- **Gated rules over static path matching**: ambiguous artifact names such as `dist` and `build` need a sibling manifest to prove they are build output
+- **Docs generated from the rule catalog**: one source of truth for the rules keeps the site and CLI descriptions aligned
 
-Full CLI reference, configuration guide, the built-in rules list, and architecture notes are on the [hosted docs site](https://purgeit.nandan.fyi).
+Full CLI reference, configuration guide, rules list and architecture notes are on the [hosted docs site](https://purgeit.nandan.fyi).
 
 ## Built with
 
-- TypeScript
-- Ink - interactive terminal UI
-- cosmiconfig - config file resolution
-- tsup - library + CLI build
-- Vitest - tests (100% coverage threshold outside the UI layer)
-- Astro Starlight - hosted docs site
+- TypeScript and Bun
+- Ink for the interactive terminal UI
+- Commander and Zod
+- tsdown, oxlint, tsgo and knip
+- Vitest with real filesystem fixtures
+- Fumadocs and Next.js 16 on Vercel
+- GitHub Actions and npm trusted publishing

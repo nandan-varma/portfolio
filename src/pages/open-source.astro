@@ -1,0 +1,63 @@
+---
+import Navigation from "@/components/layout/Navigation.astro";
+import BaseHead from "@/components/layout/BaseHead.astro";
+import BackgroundAnimation from "@/components/animations/BackgroundAnimation.astro";
+import { SITE_TITLE } from "@/consts";
+import { mergedPullRequests } from "@/lib/openSource";
+import "../styles/global.css";
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead
+			title={`Open Source | ${SITE_TITLE}`}
+			description="Merged upstream pull requests to open-source projects."
+			image="/og/open-source.png"
+		/>
+	</head>
+	<body class="bg-black">
+		<BackgroundAnimation />
+		<Navigation />
+		<main class="relative pb-16" data-section-content>
+			<div class="px-6 pt-16 mx-auto max-w-5xl lg:px-8 md:pt-24 lg:pt-32">
+				<div class="max-w-2xl">
+					<h1 class="text-3xl font-bold tracking-tight text-zinc-100 sm:text-4xl">Open Source</h1>
+					<p class="mt-4 text-lg leading-8 text-zinc-400">
+						Merged pull requests to open-source projects. Open pull requests are not listed here.
+					</p>
+				</div>
+
+				<ul class="mt-12 space-y-6">
+					{
+						mergedPullRequests.map((pr) => (
+							<li>
+								<article class="rounded-xl border border-zinc-600/30 bg-black/20 p-6 md:p-8">
+									<div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+										<h2 class="text-xl font-medium text-zinc-100 font-display">
+											<a
+												href={pr.url}
+												target="_blank"
+												rel="noopener"
+												class="underline decoration-zinc-500 underline-offset-4 hover:text-white hover:decoration-zinc-300"
+											>
+												{pr.title}
+											</a>
+										</h2>
+										<span class="text-sm text-zinc-400">
+											{pr.repo} #{pr.number}
+										</span>
+									</div>
+									<p class="mt-3 leading-7 text-zinc-400">{pr.summary}</p>
+									<p class="mt-4 text-sm text-zinc-400">
+										Merged <time datetime={pr.merged}>{pr.merged}</time> &middot; +{pr.additions} / -{pr.deletions} across {pr.files} files
+									</p>
+								</article>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</main>
+	</body>
+</html>

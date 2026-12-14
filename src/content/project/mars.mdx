@@ -1,77 +1,92 @@
 ---
 title: MarsOS
-description: A desktop operating system I built from scratch - UEFI boot, cooperative multitasking kernel, a real windowed GUI, and an event-driven application framework, all in freestanding C.
-date: "2026-02-20"
+description: "A desktop operating system built from scratch: UEFI boot, cooperative multitasking kernel, a windowed GUI, and an event-driven application framework, all in freestanding C."
+date: "2026-05-17"
 repository: nandan-varma/mars
 published: true
 ---
 
-I wanted to understand what an operating system actually is below the abstraction layers. Not Linux internals, not a POSIX wrapper - actually building one. MarsOS boots from UEFI on x86_64, brings up its own kernel, renders a windowed desktop to the framebuffer, and runs a set of built-in applications. No libc. No third-party OS libraries. Just freestanding C and UEFI firmware protocols.
+I wanted to understand what an operating system actually is below the abstraction layers. Not Linux internals, not a POSIX wrapper, but actually building one. MarsOS boots from UEFI on x86_64, brings up its own kernel, renders a windowed desktop to the framebuffer, and runs a set of built-in applications. No libc. No third-party OS libraries. Just freestanding C and UEFI firmware protocols.
 
 It runs in QEMU today. Real hardware is the goal.
 
+## At a glance
+
+- **Role:** Solo developer (61 commits).
+- **Stack:** C (freestanding), UEFI and OVMF, x86_64, QEMU, Docker, Make, GitHub Actions.
+- **By the numbers:** 82 host test functions across 14 test files; 6 built-in apps plus 4 additional app modules in the repo; CI runs Linux and macOS host tests, a hermetic Docker build, and a QEMU boot smoke test that waits for serial stage 200; 15,997 code lines across 151 files.
+- **Links:** [Source on GitHub](https://github.com/nandan-varma/mars). It runs in QEMU from source; there is no hosted demo or published release.
+
 ## Boot sequence
 
-The firmware loads `BOOTX64.EFI`. From there the boot entry locates the GOP framebuffer, keyboard, and pointer protocols via UEFI Boot Services, packs everything into a `boot_info_t` struct, and hands control to `kernel_main`. The kernel then brings up each subsystem in order: platform, diagnostics, interrupts, event bus, timer, scheduler, process manager, memory, virtual memory, heap, syscall interface, input drivers, window manager, VFS, and finally the application framework.
+The firmware loads `BOOTX64.EFI`. From there the boot entry locates the GOP framebuffer, keyboard, and pointer protocols via UEFI Boot Services, packs everything into a `boot_info_t` struct, and hands control to `kernel_main`. The kernel brings up each subsystem in order: platform, diagnostics, interrupts, event bus, timer, scheduler, process manager, memory, virtual memory, heap, syscall interface, input drivers, window manager, VFS, and finally the application framework.
 
-After that the scheduler loop runs forever. No OS call ever returns to firmware.
+After that the scheduler loop runs forever. No OS call returns to firmware.
 
 ## The kernel
 
-The scheduler is cooperative round-robin - tasks yield by returning from their step function. There's an optional timer-preemptive mode but the main model is cooperative, which keeps the design simple and eliminates a whole class of concurrency bugs at this stage. Each process gets a capability bitmask (input, graphics, storage, system) that controls what it can access.
+The scheduler is cooperative round-robin: tasks yield by returning from their step function. An optional timer-preemptive mode exists, but the main model is cooperative, which keeps the design simple and eliminates a class of concurrency bugs at this stage. Each process gets a capability bitmask (input, graphics, storage, system) that controls what it can access.
 
-Memory is managed with a heap for small allocations and a page allocator for large ones. There's also a virtual memory subsystem and a simple FAT VFS for disk access.
+Memory has three layers built from scratch: a bump allocator for early boot, a page allocator for large allocations, and a heap for small ones, backed by a virtual memory subsystem with address space management. A read-only FAT VFS provides disk access. Apps share an address space with the kernel and there is no hardware process isolation yet.
 
 ## The GUI
 
-The window manager renders directly to the UEFI GOP framebuffer in software - no GPU. It supports overlapping windows with z-ordering, a taskbar, a start menu, focus management, keyboard and mouse routing, and a resize handle on every window. Text is rendered with an 8x16 monospace bitmap font.
+The window manager renders directly to the UEFI GOP framebuffer in software, with no GPU. It supports overlapping windows with z-ordering, a taskbar, a start menu, focus management, keyboard and mouse routing, and a resize handle on every window. Text is rendered with an 8x16 monospace bitmap font.
 
-Apps don't touch the framebuffer directly. Instead each app maintains a UTF-16 text content buffer and calls `wm_set_window_content()`. The WM renders it. This keeps apps simple and the rendering logic centralised.
+Apps do not touch the framebuffer directly. Each app maintains a UTF-16 text content buffer and calls `wm_set_window_content()`, and the window manager renders it. This keeps app logic separate from display code.
 
 ## The event bus
 
-Everything in the OS communicates through an event bus. There are four broadcast channels (input, keyboard, system, app) plus per-process targeted queues. Events carry a 64-byte payload, a source PID, an optional target PID, and a backpressure policy (drop-oldest or drop-newest when a queue is full). The WM consumes raw input events, figures out which window has focus, and re-publishes them as targeted `APP_INPUT` events to the right process queue.
+Everything in the OS communicates through an event bus with four broadcast channels (input, keyboard, system, app) plus per-process targeted queues. Events carry a 64-byte payload, a source PID, an optional target PID, and a backpressure policy (drop-oldest or drop-newest when a queue is full). The window manager consumes raw input events, resolves focus, and re-publishes them as targeted `APP_INPUT` events to the right process queue.
 
 ## Applications
 
 Apps are kernel tasks with a manifest that declares an ID, title, initial window geometry, and capability flags. The task step function processes up to 12 events per cycle, updates the content buffer, and returns. Built-in apps:
 
-- **Shell** - command interpreter
-- **Terminal** - text terminal
-- **File Browser** - VFS navigation
-- **Settings** - system configuration
-- **Task Manager** - live scheduler view
-- **System Logs** - kernel log stream
+- **Shell**: command interpreter
+- **Terminal**: text terminal
+- **File Browser**: VFS navigation
+- **Settings**: system configuration
+- **Task Manager**: live scheduler view
+- **System Logs**: kernel log stream
+
+The repo also compiles 4 additional app modules (disk, network, audio, sysinfo). The kernel app SDK in `os/lib/sdk` has `sdk_app`, `sdk_core`, `sdk_graphics`, `sdk_input`, `sdk_layout` and `sdk_ui`, and `make user-apps` emits 5 `.app` manifests. There is no published release.
 
 ## Drivers
 
-The input stack supports UEFI keyboard and three mouse protocols (UEFI, PS/2, absolute pointer) with a priority ordering so it degrades gracefully. There's also a PCI driver, block device driver, audio driver skeleton, and a network driver stub.
+The input stack supports UEFI keyboard and three mouse protocols (UEFI, PS/2, absolute pointer) with priority ordering for graceful degradation. There is also a PCI driver, a block device driver, an audio driver skeleton, and a network driver stub.
 
-## Testing
+## Security posture
 
-Because you can't unit test a kernel running inside QEMU easily, I built a host-test harness that compiles the same kernel source files against the host libc and runs contract tests on the event bus, scheduler, process model, memory allocator, heap, and VM builder. The suite runs in under a second — fast enough to run on every commit. If `make -C os test-host` is green and `make -C os run` reaches the desktop, everything is consistent.
+`os/docs/SECURITY_AUDIT.md` documents the threat model, relevant CWEs, and known gaps: no MMU isolation yet, a read-only FAT filesystem, and no ASLR or W^X. Panic dumps print the fault, the last 20 stage transitions, and the last 64 diagnostic records over serial. The repo also includes hardware compatibility, runbook and observability docs.
+
+## Testing and CI
+
+A host-test harness compiles the same kernel source files against the host libc and runs contract tests on the event bus, scheduler, process model, memory allocator, heap, virtual memory builder, panic and security fixes. 14 test files hold 82 test functions and run via `make -C os test-host` in under a second.
+
+CI runs on ubuntu-latest and macos-latest, has a hermetic Docker build, and runs a QEMU boot smoke test that waits for serial stage 200 with a 60-second timeout and uploads `BOOTX64.EFI` artifacts. A release workflow runs on tags, and CodeQL is enabled.
 
 ## Key decisions
 
-- **Cooperative over preemptive scheduling** — cooperative multitasking eliminates race conditions from involuntary preemption during initial development; tasks yield explicitly so shared state doesn't need locks; the upgrade path to preemptive is a defined future milestone, not a retrofit
-- **Bounded event queues with explicit backpressure** — unbounded queues hide producer/consumer mismatches until the system runs out of memory; fixed-capacity queues with a configurable drop policy make queue overflow a visible, debuggable event rather than a silent crash
-- **Host-test harness over QEMU-only testing** — unit testing kernel code inside an emulator is impractical; compiling the same source files against host libc lets the event bus, scheduler, and allocator have contract tests that run in under a second and catch regressions before boot
-- **Freestanding C over C++ or Rust** — no standard library, no exceptions, no hidden constructors; every allocation is explicit; the constraint makes resource management visible and keeps the kernel surface area small and auditable
-- **Direct framebuffer rendering over a retained-mode GUI** — every pixel is under direct control with no layout engine making decisions you can't inspect; the tradeoff is that every UI primitive must be built by hand, which is the point
+- **Cooperative over preemptive scheduling**: tasks yield explicitly so shared state does not need locks; a timer-preemptive mode exists as an option
+- **Bounded event queues with explicit backpressure**: fixed-capacity queues with a configurable drop policy make overflow visible instead of a silent crash
+- **Host-test harness over QEMU-only testing**: compiling the same kernel source against host libc lets the event bus, scheduler, and allocator have contract tests that run before boot
+- **Freestanding C over C++ or Rust**: no standard library, no exceptions, no hidden constructors; every allocation is explicit
+- **Direct framebuffer rendering over a retained-mode GUI**: every pixel is under direct control, with window widgets built by hand
+- **Read-only FAT and shared address space documented as current limits**: persistent storage and per-process memory isolation are future work, not claimed as shipped
 
 ## Future directions
 
-- Preemptive scheduler with full context switching (save/restore of all registers per process)
 - MMU and per-process memory isolation
-- Persistent storage via the FAT VFS
+- Writable persistent storage on the FAT VFS
 - Networking stack
 - Boot on real x86_64 hardware, not just QEMU
-- App SDK so new apps can be added without modifying the kernel
 
 ## Built with
 
-- C (freestanding, `-ffreestanding -fno-stack-protector -mno-red-zone`) - everything
-- UEFI / OVMF - firmware interface and boot
-- QEMU - emulation target
-- Docker - hermetic build environment matching CI byte-for-byte
-- Make - build system with automatic toolchain detection (x86_64-elf-gcc, clang, MinGW)
+- C (freestanding, `-ffreestanding -fno-stack-protector -mno-red-zone`)
+- UEFI and OVMF
+- QEMU
+- Docker for hermetic builds
+- Make
+- GitHub Actions and CodeQL

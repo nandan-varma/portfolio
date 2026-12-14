@@ -10,7 +10,7 @@ const projectSchema = z.object({
 	updatedDate: z.coerce.date().optional(),
 	emoji: z.string().optional(),
 	heroImage: z.string().optional(),
-	repository: z.string(),
+	repository: z.string().optional(),
 	url: z.string().optional(),
 	published: z.boolean(),
 })

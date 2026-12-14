@@ -1,39 +1,55 @@
 ---
-title: NightShift
-description: A native macOS menu-bar app that warms display color temperature on a sunrise/sunset schedule - zero external dependencies, offline solar-position math, and an opt-in bedtime taper.
+title: "Twilight: Warm Display"
+description: "A native macOS menu-bar app (formerly NightShift) that warms display color on a sunrise and sunset schedule. Zero external dependencies, offline NOAA solar math, and live on the Mac App Store."
 date: "2026-07-16"
 repository: nandan-varma/NightShift
+url: https://apps.apple.com/us/app/twilight-warm-display/id6796829257?mt=12
 published: true
 ---
 
-I like f.lux and macOS's own Night Shift, but wanted something I fully understood and controlled - when exactly transitions happen, how aggressive the bedtime warming gets, all computed locally rather than through whatever heuristic a system feature uses internally. So I built a menu-bar app with zero external dependencies: no SPM packages, no CocoaPods, just AppKit, SwiftUI, CoreGraphics, and CoreLocation.
+I like f.lux and macOS's own Night Shift, but wanted something I fully understood and controlled: when exactly transitions happen, how aggressive the bedtime warming gets, all computed locally. So I built a menu-bar app with zero external dependencies: no SPM packages, no CocoaPods, just AppKit, SwiftUI, CoreGraphics, CoreLocation and App Intents.
+
+It shipped as **Twilight: Warm Display** on the Mac App Store. App Review rejected the original name, NightShift, under Guideline 5.2.5 for trademark confusion, so the app was renamed and resubmitted. The repo and bundle ID still use `NightShift`. v1.0 has been live since August 8, 2026.
+
+## At a glance
+
+- **Role:** Solo developer (26 commits).
+- **Stack:** Swift, SwiftUI MenuBarExtra, AppKit, CoreGraphics, CoreLocation, App Intents, SMAppService, Observation, zero external dependencies.
+- **By the numbers:** 64 Swift Testing unit tests across 8 test files plus 3 XCUITests; live on the Mac App Store as v1.0 since August 8, 2026; 26 commits; zero external dependencies.
+- **Links:** [Mac App Store](https://apps.apple.com/us/app/twilight-warm-display/id6796829257?mt=12), [source on GitHub](https://github.com/nandan-varma/NightShift).
 
 ## A menu-bar app, structured like a real one
 
-It's `MenuBarExtra`-based with an `.accessory` activation policy - no Dock icon, no main window, just the menu bar. Underneath, the design draws a hard line between pure value types (`ScheduleMode`, `SolarTimes`, a `ColorTemperature` type doing Kelvin-to-RGB conversion via Tanner Helland's black-body approximation) and one service per system API - `DisplayGammaController` for CGDisplay transfer functions, `SolarCalculator` for offline NOAA solar-position formulas, `GeocodingService`, `LaunchAtLoginService` - with an `@Observable` settings store as the single source of truth everything else reads from.
+It uses `MenuBarExtra` with an `.accessory` activation policy: no Dock icon, no main window, just the menu bar. Underneath, the design draws a hard line between pure value types (`ScheduleMode`, `SolarTimes`, and a `ColorTemperature` type doing Kelvin-to-RGB conversion via Tanner Helland's black-body approximation) and one service per system API: `DisplayGammaController` for CGDisplay transfer functions, `SolarCalculator` for offline NOAA solar-position formulas, `GeocodingService` and `LaunchAtLoginService`. An `@Observable` settings store is the single source of truth.
 
-The schedule engine's core functions - `interpolatedKelvin`, `phase`, `nextTransition`, the bedtime taper math - are kept `static` and fully parameterized, specifically so they're unit-testable without touching live CoreLocation or CGDisplay state. That's what makes a dedicated test suite for the actual branching logic possible at all.
+The schedule engine's core functions (`interpolatedKelvin`, `phase`, `nextTransition`, and the bedtime taper math) stay `static` and parameterized so they are unit-testable without touching live CoreLocation or CGDisplay state. 64 unit tests cover that branching logic.
 
 ## Getting the transitions right
 
-The sunrise/sunset shift is a smoothstep-eased window centered on the solar event, not a linear ramp - eased transitions feel natural in a way linear ones don't. An opt-in bedtime taper layers on top, but only ever makes auto mode warmer, never overriding an explicit forced day/night/off mode the user picked.
+The sunrise and sunset shift is a smoothstep-eased window centered on the solar event, not a linear ramp. An opt-in bedtime taper layers on top, but only ever makes auto mode warmer, never overriding an explicit forced day, night or off mode.
 
 ## The macOS quirk that took the longest to fix
 
-Display transfer functions silently reset both when an external display gets reconfigured and on wake-from-sleep - macOS just quietly drops the gamma curve. NightShift re-applies its state on both events, debounced through a cancellable `Task` so a burst of reconfiguration events doesn't cause a flicker storm. `restoreNeutral()` is guaranteed to fire on quit, on SIGINT/SIGTERM, and from both UI quit affordances, so there's no path where a display gets stuck warm after the app closes.
+Display transfer functions reset silently both when an external display is reconfigured and on wake from sleep. Twilight re-applies its state on both events, debounced through a cancellable `Task` so a burst of reconfiguration events does not cause flicker. `restoreNeutral()` fires on quit, on SIGINT and SIGTERM, and from both UI quit affordances, so there is no path where a display stays stuck warm after the app closes.
 
-Solar position is computed entirely offline using NOAA's low-precision formulas - the only network-adjacent call in the whole app is a one-time `CLGeocoder` lookup during manual location entry.
+Solar position is computed entirely offline using NOAA's low-precision formulas. The only network-adjacent call is a one-time `CLGeocoder` lookup during manual location entry.
+
+## Shipping on the Mac App Store
+
+v1.0 added a wake-up taper, fixed-clock custom schedules for night shifts, per-display warmth offsets, and App Intents for Shortcuts, on top of launch at login, a menu-bar icon picker, onboarding, and a temporary suspend mode with smooth fades. The repo keeps the signed and notarized v0.1.0 DMG releases under the original NightShift name. 3 XCUITests cover UI flows.
 
 ## Key decisions
 
-- **Zero external dependencies** - a menu-bar utility that runs constantly in the background is exactly the kind of app where a supply-chain surprise from a dependency update is least acceptable; everything from Kelvin math to solar position is hand-written
-- **Static, parameterized core functions over methods on stateful services** - keeping `interpolatedKelvin`/`phase`/`nextTransition` as pure functions is what makes the schedule engine's actual logic unit-testable without mocking CoreLocation or a live display connection
-- **Re-applying gamma state on both display reconfiguration and wake** - macOS resets the transfer function silently on either event; catching just one of the two would leave the display neutral (or stuck warm) after the other
+- **Zero external dependencies**: a menu-bar utility that runs constantly should not take a dependency update risk; Kelvin math and solar position are hand-written
+- **Static, parameterized core functions**: keeping `interpolatedKelvin`, `phase` and `nextTransition` pure makes the schedule engine testable without mocking CoreLocation or a live display
+- **Re-applying gamma state on display reconfiguration and wake**: macOS resets the transfer function on either event, so both are handled
+- **Renaming after App Review**: changing the user-facing name to Twilight and keeping the repo and bundle ID preserved history while resolving the trademark issue
 
 ## Built with
 
-- Swift + SwiftUI (`MenuBarExtra`) + AppKit
-- CoreGraphics - display gamma / transfer function control
-- CoreLocation - offline NOAA solar-position calculation
-- `SMAppService` - launch at login
+- Swift, SwiftUI (`MenuBarExtra`) and AppKit
+- CoreGraphics for display gamma control
+- CoreLocation for the one-time geocode lookup, with offline NOAA solar math
+- App Intents and SMAppService
+- Observation
 - Zero external dependencies

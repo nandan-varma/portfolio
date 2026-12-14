@@ -1,6 +1,6 @@
 ---
 title: PipeForge
-description: An AI CI/CD pipeline tool - describe your stack in plain English and get a production-ready GitHub Actions, GitLab CI, or CircleCI config streamed back in real time.
+description: "An AI CI/CD pipeline tool: describe your stack in plain English and get a GitHub Actions, GitLab CI, CircleCI, Bitbucket Pipelines, or Jenkins config streamed back in real time."
 date: "2026-04-11"
 repository: nandan-varma/pipeforge
 published: true
@@ -21,7 +21,7 @@ Generate pins action versions, always caches dependencies, reads secrets from en
 
 The generate, migrate, and debug endpoints stream via SSE, so the editor fills in as Claude writes rather than showing a spinner until the whole response lands. The explain endpoint uses Anthropic's prompt caching on its system prompt - repeated explain calls against the same pipeline reuse the cached prefix instead of re-processing the same instructions every click.
 
-There's also an "extras" system: checkboxes for things like a Docker build/push step, Slack failure notifications, matrix testing, a Trivy/Snyk security scan, or auto-semver versioning. Checking one injects a structured requirement clause into the user message at request time rather than editing the system prompt itself, which keeps the cached prefix stable while still letting requirements vary per request.
+There is also an "extras" system: checkboxes for things like a Docker build, Slack failure notifications, matrix testing, a Trivy security scan, or auto-versioning. Checking one injects a structured requirement clause into the user message at request time rather than editing the system prompt itself, which keeps the cached prefix stable while still letting requirements vary per request.
 
 ## The rest of the stack
 

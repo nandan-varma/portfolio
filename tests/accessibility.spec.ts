@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 // WCAG 2.2 A/AA checks on one page of each type. Fails on any violation so
 // regressions block the pull request.
-const PAGES = ['/', '/projects', '/projects/pushstack', '/blog', '/blog/browser', '/contact', '/privacy', '/nope-404'];
+const PAGES = ['/', '/projects', '/projects/pushstack', '/open-source', '/blog', '/blog/browser', '/contact', '/privacy', '/nope-404'];
 
 test.beforeEach(async ({ page }) => {
   await page.route(/posthog\.com\//, route => route.abort());
