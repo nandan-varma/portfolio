@@ -17,8 +17,8 @@ const projects = (await getCollection("project")).filter(
 const sorted = sortProjectsByRank(projects);
 
 const featured = sorted.find((project) => project.data.title === "PushStack");
-const top2 = sorted.find((project) => project.data.title === "ipa-forge");
-const top3 = sorted.find((project) => project.data.title === "MarsOS");
+const top2 = sorted.find((project) => project.data.title === "mail");
+const top3 = sorted.find((project) => project.data.title === "Tallo");
 
 // remove featured top2 top3 project from sorted list
 if (featured) sorted.splice(sorted.indexOf(featured), 1);
@@ -51,6 +51,9 @@ if (top3) sorted.splice(sorted.indexOf(top3), 1);
 					>
 						Projects
 					</h1>
+					<p class="mt-4 text-base leading-7 text-zinc-400">
+						I also contribute to open source. <a href="/open-source" class="text-zinc-200 underline underline-offset-4 hover:text-white">Merged upstream pull requests &rarr;</a>
+					</p>
 				</div>
 
 				<div class="grid grid-cols-1 gap-8 lg:grid-cols-2">

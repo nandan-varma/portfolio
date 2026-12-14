@@ -18,6 +18,7 @@ const SECTION_PAGES: Record<string, Card> = {
 	index: { title: "Nandan Varma", description: "A Software Developer passionate about building amazing things", kind: "page" },
 	contact: { title: "Contact - Nandan Varma", description: "Get in touch with me", kind: "page" },
 	projects: { title: "Projects - Nandan Varma", description: "Explore my projects", kind: "page" },
+	"open-source": { title: "Open Source - Nandan Varma", description: "Merged upstream pull requests", kind: "page" },
 	blog: { title: "Blog - Nandan Varma", description: "Read my blog posts", kind: "page" },
 };
 

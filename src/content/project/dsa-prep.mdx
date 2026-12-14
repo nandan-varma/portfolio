@@ -1,0 +1,40 @@
+---
+title: DSA-prep
+description: "An interactive DSA interview-prep site on Astro 7 and React 19 with 300 problem entries, step-by-step visualizers, and pattern study guides."
+date: "2026-09-04"
+url: https://dsa.nandan.fyi
+published: true
+---
+
+DSA-prep is an interview-prep site at [dsa.nandan.fyi](https://dsa.nandan.fyi) for data structures and algorithms practice: problem write-ups, step-by-step visualizers, pattern study guides and study lists, running as a static site with no backend.
+
+## At a glance
+
+- **Role:** Solo developer (over 100 commits, last push December 11, 2026).
+- **Stack:** Astro 7, React 19, TypeScript, Tailwind CSS 4, MDX, Zod, astro-expressive-code, Vercel.
+- **By the numbers:** 300 complete problem entries; 299 folder-owned step-by-step visualizers; 19 pattern study guides with tested templates; 16 study lists including NeetCode 150 and Blind 75.
+- **Links:** [Live at dsa.nandan.fyi](https://dsa.nandan.fyi). Repository is private.
+
+## What is on the site
+
+The site is built on Astro 7 with React 19 islands loaded `client:visible`, Tailwind CSS 4, MDX content collections validated with Zod, and astro-expressive-code for code blocks. It deploys as static output on Vercel with no backend; progress is stored in localStorage.
+
+- 300 complete problem entries with brute-force to optimal Python solutions and Big-O analysis
+- 299 folder-owned step-by-step visualizers on a shared StepPlayer kit with play and pause, seek, speed, keyboard controls, and 5 highlight roles
+- 19 pattern study guides with tested templates
+- 16 study lists, including NeetCode 150 and Blind 75
+
+## How visualizers stay in sync with code
+
+One canonical pattern taxonomy lives in `src/lib/categories.ts`. A trace-generation path replays the actual algorithm so visualizer steps cannot disagree with the code, using the word-ladder pattern. Problem pages are single column and include dark mode, view transitions and per-browser progress tracking.
+
+## Checks
+
+The project runs markdownlint, Prettier, oxlint, `astro check` and a production build as checks.
+
+## Built with
+
+- Astro 7 and React 19
+- TypeScript, MDX and Zod
+- Tailwind CSS 4 and astro-expressive-code
+- Vercel

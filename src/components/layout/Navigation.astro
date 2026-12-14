@@ -20,6 +20,14 @@ import { clickEvent } from "@/lib/analyticsEvents";
                     Projects
                 </a>
                 <a
+                    href="/open-source"
+                    {...clickEvent("navigation_link_clicked", { nav_destination: "/open-source", nav_label: "Open Source", nav_location: "header" })}
+                    class="duration-200 text-zinc-400 hover:text-zinc-100"
+                    transition:name={"OpenSource-Nav"}
+                >
+                    Open Source
+                </a>
+                <a
                     href="/blog"
                     {...clickEvent("navigation_link_clicked", { nav_destination: "/blog", nav_label: "Blog", nav_location: "header" })}
                     class="duration-200 text-zinc-400 hover:text-zinc-100"

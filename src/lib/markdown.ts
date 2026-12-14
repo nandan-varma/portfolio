@@ -24,7 +24,7 @@ export const markdownPath = (pathname: string) => {
 
 /** Pathnames that have a markdown twin, used for the `<link rel="alternate">` hint. */
 export const hasMarkdownTwin = (pathname: string) =>
-	/^\/(?:(?:blog|projects)(?:\/[^/]+)?|contact|resume|privacy)?\/?$/.test(pathname);
+	/^\/(?:(?:blog|projects|open-source)(?:\/[^/]+)?|contact|resume|privacy)?\/?$/.test(pathname);
 
 export const getBlogPosts = async () =>
 	(await getCollection("blog"))
@@ -55,7 +55,7 @@ export const cleanMdx = (body: string) => {
 			return src ? `[Video](${src})` : "";
 		})
 		.replace(/\]\((\/[^)\s#]*)\)/g, (_, path: string) => {
-			const target = /^\/(blog|projects)\/[^/.]+$|^\/(blog|projects)$|^\/$/.test(path)
+			const target = /^\/(blog|projects|open-source)\/[^/.]+$|^\/(blog|projects|open-source)$|^\/$/.test(path)
 				? markdownPath(path)
 				: path;
 			return `](${absolute(target)})`;
@@ -100,6 +100,7 @@ Every page on this site has a markdown version at the same URL with \`.md\` appe
 
 - [Home](${absolute(markdownPath("/"))}): Site overview
 - [Projects](${absolute(markdownPath("/projects"))}): All published projects
+- [Open Source](${absolute(markdownPath("/open-source"))}): Merged upstream pull requests
 - [Blog](${absolute(markdownPath("/blog"))}): All published posts
 - [Contact](${absolute(markdownPath("/contact"))}): Email, GitHub and LinkedIn
 - [Resume](${absolute(markdownPath("/resume"))}): Education, experience, full technical skills
