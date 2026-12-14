@@ -1,65 +1,62 @@
 ---
-title: Meadows Compiler
-description: A compiled programming language I built from scratch - custom syntax, recursive-descent parser, and LLVM IR codegen all the way to native executables.
+title: Meadows
+description: "A C++17 language toolchain with a custom front end and three backends held to one spec: LLVM 17 native code, a bytecode stack VM, and WebAssembly for a browser playground."
 date: "2025-08-22"
 repository: nandan-varma/meadows
+url: https://meadows.nandanvarma.com
 published: true
 ---
 
-I wanted to understand how programming languages actually work - not just "a compiler turns code into machine code" but every single step: how raw text becomes tokens, how tokens become a tree, and how that tree becomes something a CPU can run. So I built one.
+I wanted to understand how programming languages actually work: not just "a compiler turns code into machine code" but every step, from raw text to tokens, from tokens to a tree, and from that tree to something a CPU can run. So I built Meadows, a compiled language with C-style syntax. You write `.ms` files, run the compiler, and get a native binary, or you run the same program in the browser playground.
 
-Meadows is a compiled language with a C-style syntax. You write `.ms` files, run the compiler, and get a native binary. No interpreter, no VM - real machine code via LLVM IR.
+## At a glance
 
-## The pipeline
+- **Role:** Solo developer (128 commits).
+- **Stack:** C++17, CMake, LLVM 17, clang, Emscripten and Embind, WebAssembly, Catch2, CodeMirror 6, esbuild, TypeScript LSP and VS Code extension, Python differential fuzzer, libFuzzer, GitHub Actions.
+- **By the numbers:** 78 Catch2 unit tests across 7 test files; 66 conformance programs run against the interpreter, native compiler, diagnostics and WebAssembly; 14 Node tests for the playground; 3 backends held to one output spec.
+- **Links:** [Live playground at meadows.nandanvarma.com](https://meadows.nandanvarma.com), [source on GitHub](https://github.com/nandan-varma/meadows), [release 2.0.0](https://github.com/nandan-varma/meadows/releases).
 
-Source (.ms)  →  Lexer  →  Parser  →  AST  →  CodeGen  →  LLVM IR  →  clang++  →  Binary
+## One front end, three backends
 
-Each stage is its own module. The lexer tokenises raw source with line/column tracking for error messages. The parser is a hand-written recursive descent parser with 11 levels of operator precedence. The AST covers 11 statement types and 11 expression types. The codegen walks the AST and emits LLVM IR, which clang++ then compiles to a native executable. The Catch2 test suite covers the full parse → codegen pipeline end-to-end, including security edge cases like integer overflow and out-of-bounds access.
+The front end is one pipeline: a lexer that tracks line and column for every token, a hand-written recursive-descent parser with a 9-level operator precedence table, statement-level error recovery and a 256-level nesting cap, a module loader that inlines imports, and a semantic analyzer. From there the program can run through three backends:
 
-## What the language looks like
+- **LLVM 17 IR**: the compiler walks the AST, emits typed LLVM IR and hands it to clang++ for optimization and native compilation. An embedded C runtime, `meadows_rt.c`, provides reference counting and exact reclamation
+- **Bytecode stack-machine VM**: a bytecode compiler and stack machine with an explicit frame stack and no host recursion, plus a disassembler behind `--dump-bytecode`
+- **WebAssembly**: an Emscripten and Embind bridge exposing `analyze` and `execute` with an in-memory filesystem so `import` works in the browser
 
-```meadows
-func factorial(n) {
-    if (n <= 1) {
-        return 1;
-    } else {
-        return n * factorial(n - 1);
-    }
-}
+The conformance suite enforces byte-identical stdout and error text across the interpreter, native compiler, diagnostics and WebAssembly. A differential fuzzer compares the interpreter and compiled output on random programs. All backends share a 10,000-call depth limit, diagnostics are capped at 100 with source spans across imported files, and functions are first-class values with closed functions.
 
-let result = factorial(5);
-print result;
-```
+The language covers variables, functions with recursion, conditionals, for and while loops, arrays, objects, string escape sequences, and a print statement.
 
-Variables, functions, conditionals, loops, arrays, objects, string escapes - the full set of things you reach for without thinking when you write in any language. Implementing every one of them yourself changes how you see the languages you use every day.
+## The playground
 
-## LSP support
+The live playground at [meadows.nandanvarma.com](https://meadows.nandanvarma.com) runs the WASM backend with no install or server. It has a CodeMirror 6 editor with multi-file projects, a command palette, completion and hover, go-to-definition, formatting, Vim keys, clickable errors, AST and bytecode views, share links, offline support, and runs in a fresh Web Worker. 14 Node tests cover the playground.
 
-The compiler also ships an LSP server with completions and diagnostics for `.ms` files. Implementing the protocol at the compiler stage means editor integration isn't an afterthought — the same symbol table the codegen uses drives the completion candidates.
+## Language server and editor support
 
-## WebAssembly path
+The repo includes an LSP server (TypeScript, `vscode-languageserver`) and a VS Code extension with syntax highlighting, completions, hover information and compiler-backed diagnostics for `.ms` files. Both build in CI, and neither is published to the VS Code Marketplace or OpenVSX.
 
-LLVM dependencies don't cross-compile to WebAssembly cleanly via Emscripten, so I made the native LLVM codegen conditional and built a separate WebAssembly code path. The parser and AST run in the browser today; the native backend is skipped when building for the web. The full pipeline in a browser tab is still in progress.
+## Tests and CI
+
+The test suite has 78 Catch2 unit tests across lexer, parser, semantic analysis, interpreter, code generation, diagnostics and loader tests, plus 66 conformance programs run against four runners, an examples suite, the differential fuzzer, 14 playground tests, and libFuzzer harnesses for the lexer and parser.
+
+CI runs a native matrix on Ubuntu and macOS with LLVM 17 and warnings as errors, an ASan and UBSan job for the compiler, interpreter and compiled programs, a clang-format check, a WebAssembly build with conformance and playground tests and build, LSP and VS Code extension typecheck and `npm audit`, and CodeQL. All jobs were green on December 11, 2026. A deploy workflow publishes the playground to GitHub Pages on the custom domain, and the release workflow shipped 2.0.0 on November 20, 2026.
 
 ## Key decisions
 
-- **Recursive descent over a parser generator (yacc/ANTLR)** — hand-written parsers give exact control over error recovery and source location tracking; the 11-level precedence table is explicit and readable rather than embedded in a grammar file requiring a separate toolchain to modify
-- **LLVM IR over direct assembly emission** — LLVM handles register allocation, instruction selection, and platform-specific ABI; targeting IR means the compiler works on any architecture LLVM supports without adding architecture-specific codegen
-- **Conditional LLVM backend with a separate WebAssembly path** — LLVM doesn't cross-compile to WebAssembly cleanly from a browser context; separating the backends lets the parser and AST run in the browser today while the native path runs locally without compromise
-- **LSP server shipped alongside the compiler** — a language without editor support is a language people don't use; implementing completions and diagnostics at the compiler stage means editor integration shares the same symbol resolution as codegen
-
-## Future directions
-
-- Full WebAssembly build with LLVM compiled to wasm
-- Type system and static type checking
-- Standard library (file I/O, math, strings)
-- Better error messages with source spans
-- Closures, structs, pattern matching
+- **Recursive descent over a parser generator**: a hand-written parser gives exact control over error recovery and source spans, and the precedence levels stay explicit in code
+- **LLVM IR over direct assembly**: LLVM handles register allocation, instruction selection and ABI, so the compiler works on any target LLVM supports
+- **Three backends held to one spec**: the bytecode VM serves the browser and the LLVM backend serves native executables, and the conformance suite keeps their output and error text identical
+- **A differential fuzzer over interpreter and compiled code**: two independent backends are a cheap oracle for catching semantic drift
+- **An LSP server alongside the compiler**: editor diagnostics use the same parser and semantic analysis as the compiler
 
 ## Built with
 
-- C++17 - compiler implementation
-- [LLVM](https://llvm.org) 17 - IR generation and native codegen
-- CMake - build system
-- [Catch2](https://github.com/catchorg/Catch2) - unit, integration, and security tests
-- Emscripten - WebAssembly build (partial)
+- C++17 and CMake
+- [LLVM](https://llvm.org) 17 and clang
+- [Emscripten](https://emscripten.org) and Embind
+- [Catch2](https://github.com/catchorg/Catch2) and libFuzzer
+- CodeMirror 6 and esbuild
+- TypeScript and `vscode-languageserver`
+- Python differential fuzzer
+- GitHub Actions, ASan and UBSan, CodeQL

@@ -1,40 +1,38 @@
 ---
 title: Music
-description: A music streaming app - search songs and albums, build playlists, and download for offline listening.
-date: "2023-06-14"
-repository: nandan-varma/songs
-url: https://songs.nandanvarma.com
+description: "A cross-platform Rust and GPUI music player for macOS, iOS device builds and web via WebAssembly. Private and a work in progress, with 78 tests."
+date: "2026-11-24"
 published: true
 ---
 
-I wanted a clean music app with no ads, no subscription walls, and the ability to actually download songs. So I built the full stack - a middleware layer, API surface, and a proper web client on top.
+Music is a cross-platform music player I rewrote from scratch in Rust on the GPUI UI framework, starting November 24, 2026. One codebase builds a native macOS app, an iOS device build and a web app compiled to WebAssembly. It is a private work in progress with no release yet.
 
-## Features
+## At a glance
 
-- Search songs, albums, and playlists
-- Stream directly in the browser
-- Download tracks for offline use, cached in IndexedDB
-- Playlist management with drag-and-drop reordering
-- Login to save your library across devices
-- Server-side data fetching with TanStack Query
+- **Role:** Solo developer (70 commits).
+- **Stack:** Rust 2024, Cargo workspace (`app`, `core`, `player`), GPUI, AVPlayer, HTML audio, WebAssembly, Trunk, wasm-bindgen, Justfile, JioSaavn API.
+- **By the numbers:** 78 Rust `#[test]` tests; 10,697 lines of Rust across 39 files; 70 commits from November 24 to December 11, 2026; 3 target surfaces (macOS, iOS device, web/WASM).
+- **Links:** Repository is private. No release, and the web deploy has not been run.
 
-## Key decisions
+## What it is
 
-- **Three-layer architecture (client → middleware → data source)** — the middleware layer insulates the client from the upstream data shape; if the source changes, only the middleware needs updating and the client remains unchanged
-- **IndexedDB over the Cache API for downloaded tracks** — IndexedDB gives structured, queryable storage with larger quotas than localStorage; the Cache API is designed for HTTP responses, not binary audio blobs that need to be looked up by track ID
-- **Zustand for player state, TanStack Query for server state** — keeping them separate avoids the temptation to put server data in the player store; TanStack Query handles staleness and refetching, Zustand handles playback position and queue without coupling
+The workspace splits into `app` (the binary and UI), `core` (API, queue, library, session, settings, endpoint and model) and `player` (an AVPlayer backend for macOS and iOS and an HTML audio backend for web). The same code drives a native macOS app, an iOS device build without an Xcode project, and a web build through Trunk and wasm-bindgen.
 
-## Future directions
+The player has session restore and platform-split audio backends with remote and lock-screen controls. The UI is GPUI with a bundled IBM Plex Sans font, a small design system documented in DESIGN.md with a rose accent and 4-point spacing, spring sheet motion, and documented GPUI touch workarounds.
 
-- Export and import playlists
-- Recommendation system based on listening history
+## Tests and CI
+
+There are 78 `#[test]` tests: logging, router, UI, store and theme tests in `app`, queue, library, session and settings tests in `core`, API tests in `core`, and a player test. CI runs a macOS job with `just check` (fmt, clippy with warnings as errors, iOS and wasm checks, tests) and an Ubuntu web build with Trunk and wasm-bindgen. The latest run on December 11, 2026 passed.
+
+## Status
+
+Private repository, no releases or tags. The README targets Cloudflare Pages at music.nandan.fyi, but the deploy has never been run.
 
 ## Built with
 
-- [Next.js](https://nextjs.org)
-- [Drizzle ORM](https://orm.drizzle.team/) + [Neon](https://neon.tech/) - PostgreSQL
-- [Better Auth](https://www.better-auth.com/) - authentication
-- [Zustand](https://zustand-demo.pmnd.rs/) - client state
-- [TanStack Query](https://tanstack.com/query) - server state
-- [tailwindcss](https://tailwindcss.com)
-- Deployed on [Vercel](https://vercel.com)
+- Rust 2024 and GPUI
+- AVPlayer and HTML audio
+- Trunk, wasm-bindgen and WebAssembly
+- IBM Plex Sans
+- JioSaavn API
+- Justfile and GitHub Actions

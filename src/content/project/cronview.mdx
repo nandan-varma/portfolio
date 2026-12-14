@@ -1,6 +1,6 @@
 ---
 title: CronView
-description: A self-hosted cron job monitoring dashboard - a drop-in Python agent reports every run to a Fastify API, with run history, failure alerts, and AI-assisted diagnosis.
+description: "A self-hosted cron job monitoring dashboard - a drop-in Python agent reports every run to a Fastify API, with run history, failure alerts, and AI-assisted diagnosis."
 date: "2026-01-12"
 repository: nandan-varma/cronview
 published: true
@@ -22,7 +22,7 @@ The Python agent wraps the actual command as a subprocess, captures stdout/stder
 
 ## Making failures visible
 
-The Fastify API ingests run reports authenticated by a per-server agent key, and stores history via Drizzle ORM. The React dashboard turns that into something worth glancing at: a 28-day heatmap per job, stdout/stderr on each run, and alerts by email or webhook the moment a job fails - instead of the actual failure signal being "someone eventually notices the downstream thing that depends on this job is broken."
+The Fastify API ingests run reports authenticated by a per-server agent key, and stores history in SQLite through Node's built-in `node:sqlite` (`DatabaseSync`, WAL mode). The React dashboard turns that into something worth glancing at: a 28-day heatmap per job, stdout/stderr on each run, and alerts by email or webhook the moment a job fails - instead of the actual failure signal being "someone eventually notices the downstream thing that depends on this job is broken."
 
 There's also an AI-diagnosis mode: given a failing job's recent output and run history, it asks Claude for a first-pass read on what's going wrong, which is often enough to skip the first round of manual log-grepping.
 
@@ -36,7 +36,7 @@ There's also an AI-diagnosis mode: given a failing job's recent output and run h
 
 - Python - monitoring agent
 - Fastify + TypeScript - API
-- Drizzle ORM + SQLite/PostgreSQL
-- React - dashboard
+- SQLite through `node:sqlite` (`DatabaseSync`, WAL mode)
+- React + Vite - dashboard
 - Anthropic Claude - AI-assisted failure diagnosis
-- pnpm workspaces
+- Python 3 standard-library agent

@@ -1,6 +1,6 @@
 ---
 title: Calendar
-description: A native macOS calendar app built directly on EventKit - reads and writes your real system calendars, with drag-and-drop rescheduling and a small in-house design-token system.
+description: "A native macOS calendar app built directly on EventKit - reads and writes your real system calendars, with drag-and-drop rescheduling and a small in-house design-token system."
 date: "2026-03-04"
 repository: nandan-varma/cal
 published: true
@@ -18,7 +18,7 @@ Events support drag-and-drop rescheduling directly against the EventKit store, s
 
 An `OnboardingCoordinator` handles the first-run flow of requesting calendar access - EventKit permissions are the kind of thing that need clear framing the first time, not a bare system dialog with no context. And rather than styling views ad hoc, there's a small in-house design-token system - `DesignTokens`, `ColorPalette`, `Typography`, `Spacing` - so the app has one consistent source for color, type, and spacing decisions instead of magic numbers scattered across views.
 
-The app has both unit and UI test targets, which matters more than usual here since any bug in the EventKit integration touches the user's actual calendar data, not a disposable test fixture.
+The app has both unit and UI test targets; the unit target currently has 5 test cases, and there are 2 UI test functions. Any bug in the EventKit integration touches the user's actual calendar data, not a disposable test fixture, so the targets exist even though the suite is still small.
 
 ## Key decisions
 

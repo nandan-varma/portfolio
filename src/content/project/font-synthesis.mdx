@@ -1,34 +1,44 @@
 ---
 title: Font Synthesis
-description: An implementation of Alex Graves' handwriting-synthesis RNN from the 2013 paper - a 3-layer LSTM with windowed soft attention that turns typed text into realistic pen-stroke SVGs.
-date: "2026-01-15"
+description: "A PyTorch reimplementation, from an upstream TensorFlow codebase, of Alex Graves' 2013 handwriting-synthesis RNN: a 3-layer LSTM with windowed attention and a mixture-density output head."
+date: "2026-06-06"
 repository: nandan-varma/font-synthesis
 published: true
 ---
 
-I already had a project ([Handwriting](/projects/handwriting)) that renders typed text as a handwritten-*looking* PDF using a fixed font. This is a different, harder problem: generate the actual pen strokes, from a neural network that learned handwriting the way Alex Graves' 2013 paper "Generating Sequences With Recurrent Neural Networks" describes. I wanted to implement the paper directly, not just use someone else's pretrained model.
+I already had a project ([Handwriting](/projects/handwriting)) that renders typed text as a handwritten-looking PDF using a fixed font. This is a different problem: generate actual pen strokes from a neural network that learned handwriting the way Alex Graves' 2013 paper "Generating Sequences With Recurrent Neural Networks" describes.
 
-## The architecture, from the paper
+The project descends from an existing open-source TensorFlow implementation, otuva/handwriting-synthesis. I reimplemented its training and inference pipeline in PyTorch for Apple Silicon, adding a desktop GUI.
 
-Three stacked LSTM layers process pen-stroke sequences. A window-based soft attention mechanism (10 mixture components) is the part that makes this work at all - it aligns the strokes being generated to the input character sequence as it's written, so the network knows which letter it's currently drawing without being told explicitly. A mixture-density network output head (30 components) models the (x, y) pen position at each timestep, alongside a separate Bernoulli head predicting pen-up events - when the pen lifts between strokes.
+## What changed
 
-At inference, a `bias` parameter scales the mixture weights, trading randomness for legibility - low bias produces more natural, varied handwriting; high bias produces cleaner, more legible but more uniform strokes. The model can also be primed on a reference stroke sequence to mimic a specific handwriting style rather than generating from scratch.
+Commit `fc1ff17f` replaced all the upstream TensorFlow modules (+1,071/-1,969 lines) with a PyTorch implementation. The project has 13 Python files and 839 code lines in all. There is no test suite and no CI workflow.
+
+## Architecture
+
+Three stacked LSTM layers with 512 hidden units and LayerNorm process pen-stroke sequences. A window-based soft attention mechanism with 10 mixture components aligns the strokes being generated to the input characters, so the network knows which letter it is drawing. A mixture-density network head with 30 components models the (x, y) pen position at each timestep, and a separate Bernoulli head predicts pen-up events. The vocabulary has 65 symbols.
+
+At inference a `bias` parameter scales the mixture weights for legibility: low bias produces more varied handwriting, high bias produces cleaner and more uniform strokes. The model can be primed on reference style vectors: 13 IAM style vectors ship in `model/style/style-0..12-*.npy`.
+
+## GUI and output
+
+The tkinter desktop GUI uses CairoSVG and Pillow for interactive generation, with style priming, a bias control, and optional PDF export through svglib and reportlab. Output is SVG vector strokes with configurable color and width per line.
+
+No pretrained checkpoint is committed. `handwriting/generate.py` raises `FileNotFoundError("No checkpoint found... Train first")` when no model exists, so training has to run before generation.
 
 ## Rewriting it for Apple Silicon
 
-The original implementation was TensorFlow 1 running in compatibility mode under TF2 - a codebase that doesn't build cleanly on modern toolchains and had no path to Apple Silicon's GPU. I rewrote the entire training and inference pipeline in native PyTorch, targeting MPS instead of a TF1 CPU/GPU path that was already showing its age.
-
-Output renders as SVG strokes with configurable color and width per line - real vector paths, not a rasterized image - and a pretrained checkpoint ships with the repo so inference works immediately without training from scratch.
+The upstream code was TensorFlow 1 in TF2 compatibility mode with no path to Apple Silicon's GPU. The PyTorch rewrite targets MPS instead, uses PyTorch 2.3 or newer, and adds a `font-synth` CLI alongside the GUI. The README is stale from the TensorFlow era; the code is the source of truth.
 
 ## Key decisions
 
-- **Implementing the paper directly rather than wrapping an existing pretrained model** - the point was understanding the windowed attention and mixture-density mechanics well enough to reimplement them, not just producing handwritten-looking output by any means
-- **Full PyTorch rewrite over patching the TF1 codebase** - TF1 compat mode inside TF2 is a dead end for anything targeting Apple Silicon; a clean rewrite in a framework with native MPS support was less total effort than continuing to fight TF1's compatibility shims
-- **SVG stroke output over rasterized images** - the model predicts pen positions as continuous coordinates; rendering those as vector paths preserves that precision and keeps the output scalable and stroke-editable, instead of baking it into a fixed-resolution bitmap
+- **Full PyTorch rewrite over patching TF1**: TF1 compatibility mode is a dead end for Apple Silicon; a clean rewrite with native MPS support was less total effort
+- **SVG stroke output over rasterized images**: the model predicts continuous pen positions, and vector paths preserve that precision at any scale
+- **Reimplementation from the upstream codebase, stated plainly**: the architecture is Graves 2013 as implemented upstream, and the work here is the PyTorch port, GUI and MPS support
 
 ## Built with
 
-- Python + PyTorch - full training/inference pipeline, Apple Silicon (MPS)
-- NumPy
-- `svgwrite` - SVG stroke rendering
-- Pillow / CairoSVG - desktop GUI for interactive generation
+- Python 3.10+ and PyTorch 2.3+ (MPS)
+- NumPy and SciPy
+- svgwrite, Pillow and CairoSVG
+- tkinter, optional svglib and reportlab for PDF export
