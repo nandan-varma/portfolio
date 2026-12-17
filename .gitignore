@@ -2,7 +2,6 @@
 dist/
 # generated types
 .astro/
-.vercel/
 
 # dependencies
 node_modules/
@@ -32,7 +31,6 @@ pnpm-debug.log*
 # coverage
 coverage/
 stats.html
-.vercel
 .env*
 
 # browser test artifacts
