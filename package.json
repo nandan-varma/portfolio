@@ -14,30 +14,30 @@
     "test:e2e": "ANALYTICS=production PUBLIC_POSTHOG_KEY=phc_e2e_test pnpm build && playwright test"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.10",
-    "@astrojs/mdx": "^8.1.6",
-    "@astrojs/preact": "^6.1.6",
+    "@astrojs/cloudflare": "^14.4.11",
+    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/preact": "^6.1.7",
     "@astrojs/rss": "^4.0.20",
-    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/sitemap": "^3.7.8",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.4.14",
+    "astro": "^7.5.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "preact": "^11.3.0",
-    "tailwind-merge": "^3.7.0",
+    "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
     "tailwindcss-animate": "^1.0.7",
-    "takumi-js": "^2.22.1"
+    "takumi-js": "^2.23.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
-    "@cloudflare/workers-types": "^5.20261207.1",
-    "@lhci/cli": "^0.16.1",
-    "@playwright/test": "^1.64.1",
-    "@posthog/rollup-plugin": "^1.6.1",
+    "@cloudflare/workers-types": "^5.20261214.1",
+    "@lhci/cli": "^0.17.0",
+    "@playwright/test": "^1.66.0",
+    "@posthog/rollup-plugin": "^1.8.1",
     "typescript": "^6.0.3",
-    "wrangler": "^4.171.1"
+    "wrangler": "^4.175.0"
   },
   "packageManager": "pnpm@12.3.4"
 }

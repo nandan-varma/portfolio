@@ -7,5 +7,8 @@ allowBuilds:
   protobufjs: true
   sharp: true
   workerd: true
+# Remove once astro/svgo and vite-prerender-plugin/node-html-parser ship patched css-select/css-what majors
 overrides:
+  css-select: ">=7.0.0"
+  css-what: ">=8.1.0"
   path-to-regexp: '>=6.3.0'
