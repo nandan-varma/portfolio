@@ -9,7 +9,6 @@
     "astro": "astro",
     "check": "astro check",
     "deploy": "astro build && wrangler deploy",
-    "files": "node scripts/files.mjs",
     "cf-typegen": "wrangler types",
     "test:e2e": "ANALYTICS=production PUBLIC_POSTHOG_KEY=phc_e2e_test pnpm build && playwright test"
   },

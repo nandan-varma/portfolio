@@ -19,9 +19,10 @@ Worker and static assets in workerd, the production runtime).
 - **Zone rules:** `node scripts/cloudflare-zone.mjs` applies the `Accept: text/markdown` rewrite
   rules and the `nandan.fyi` / `nandanvarma.com` redirects to `www.nandan.fyi`.
 - **Files:** resumes, screenshots and videos live in the `portfolio-files` R2 bucket at
-  `https://files.nandan.fyi`. Upload with `pnpm files put <file>` (prints the URL) and delete with
-  `pnpm files rm <key>`. Replace a resume with `pnpm files put resume.pdf resume/resume.pdf`
-  (also `resume/apple.pdf`, `resume/cv.pdf`); no deploy needed.
+  `https://files.nandan.fyi`. Upload with `helpers files put <file> [key]` (prints the URL; a key
+  ending in `/` gets a random name) and delete with `helpers files rm <key>`. Resumes live at the
+  keys `resume` (`/resume` and `/cv`) and `resume/apple`; the resume builder publishes them with
+  `--publish`. No deploy needed.
 - **Analytics:** PostHog reports only from production builds (`WORKERS_CI_BRANCH=main`). Set
   `PUBLIC_POSTHOG_KEY` (and optionally `POSTHOG_API_KEY` for source maps) as build variables.
 
