@@ -3,7 +3,7 @@ import resume from "@/content/resume.md?raw";
 import { getProjects, listLine, markdownResponse } from "@/lib/markdown";
 
 // All resume text lives in resume.md; only the project entries are generated, from the project pages.
-const FEATURED = ["mars", "pushstack", "nemesis", "gitflow", "meadows", "fexer", "sigrun"];
+const FEATURED = ["pushstack", "tallo", "swiftagentkit", "meadows", "crosswind", "mars", "fexer", "fitness", "jobmatch"];
 const MARKER = "<!-- featured-projects -->";
 
 export const GET: APIRoute = async () => {
