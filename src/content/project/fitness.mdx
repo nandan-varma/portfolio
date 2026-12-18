@@ -1,6 +1,6 @@
 ---
 title: RepLog
-description: "A local-first workout tracker in Expo and React Native with on-device SQLite and an AI coach behind Vercel Functions. No store release yet."
+description: "A local-first strength-training tracker in Expo and React Native with on-device SQLite and an AI coach backed by a Cloudflare Worker."
 date: "2025-05-25"
 repository: nandan-varma/RepLog
 url: https://replog.nandan.fyi
@@ -20,28 +20,28 @@ Most fitness apps want an account, an internet connection, and your data. I want
 - Local-first workout tracker in Expo and React Native where all workout data lives on-device in SQLite through `expo-sqlite`, with no accounts and no server-side workout data
 - Schema with WAL mode, foreign keys and cascades for workouts, workout_exercises and sets
 - Exercise library and search
-- An AI coach and quick-log through plain Vercel Functions that proxy model calls, so provider keys never ship in the app
+- An AI coach and quick-log through a Cloudflare Worker: the app runs the coach's tools on-device against local SQLite and streams the results back, and the model runs on Workers AI
 - Shared Zod schemas keep the app and server in sync
 
 ## AI coach
 
-Five server endpoints cover coach, log, search, summary and tip. They use the Vercel AI SDK with two model tiers (`AI_SMALL_MODEL` and `AI_LARGE_MODEL`), and the provider key stays on the server. The shared `replog-shared` Zod package validates requests and responses on both sides.
+The Worker exposes two API routes: `POST /api/chat`, which streams the coach's replies with the AI SDK and is rate-limited per IP, and `POST /api/report`, which stores reports of coach replies in Workers KV for 90 days. The model runs through the Workers AI binding using `AI_LARGE_MODEL`, with `COACH_ENABLED` as a kill switch, so there is no API key to manage. The coach's tools have no server-side code; the app executes them on-device and sends the results back. The shared `replog-shared` package holds the exercise type and the coach's tool schemas, validated with Zod, so app and server can't drift.
 
 ## Status
 
-Sole developer: designed and built the app and configured EAS Build and submit profiles. There is no Google Play or App Store listing yet, and no over-the-air update setup (`expo-updates` is not included). The repo has 45 commits from May 2025 to November 2026, no tests and no CI workflows.
+Sole developer: designed and built the app and configured EAS Build and submit profiles. The repo has an app test suite (`pnpm --filter replog-app test`) and no over-the-air update setup (`expo-updates` is not included).
 
 ## Stack
 
 - Expo SDK 58, React Native 0.88, React 19, Expo Router 58
 - expo-sqlite 58, TypeScript 6, Zod 4
-- Vercel Functions, Vercel AI SDK 7 and OpenAI
+- Cloudflare Workers, Workers AI and the AI SDK 7
 - EAS Build and Submit, pnpm workspace, fuse.js, ESLint
 
 ## Key decisions
 
 - **Local-first over cloud-first**: all workout data lives in SQLite on device, so no account or network is needed to log a set
-- **Vercel Functions as an AI proxy**: model calls go through a small server so provider keys never ship in the app
+- **Cloudflare Worker as the AI proxy**: model calls go through the Worker, which holds the coach model on Workers AI and rate-limits requests while the app runs every tool on-device
 - **Shared Zod schemas**: one package defines the request and response contracts for both app and server
 - **Expo with EAS build profiles**: managed builds without maintaining native toolchains locally
 
@@ -50,6 +50,6 @@ Sole developer: designed and built the app and configured EAS Build and submit p
 - [Expo](https://expo.dev) and [React Native](https://reactnative.dev)
 - [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/)
 - TypeScript, Zod
-- Vercel Functions and Vercel AI SDK
-- OpenAI
+- Cloudflare Workers, Workers AI and the AI SDK
+- Drizzle ORM
 - EAS Build
