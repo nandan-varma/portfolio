@@ -4,7 +4,7 @@
 export const SITE_TITLE = 'Nandan Varma';
 export const SITE_DESCRIPTION = 'Portfolio of Nandan Varma';
 
-// Public R2 bucket for resumes, screenshots and other uploads (scripts/files.mjs).
+// Public R2 bucket for resumes, screenshots and other uploads (upload with `helpers files put`).
 export const FILES_ORIGIN = 'https://files.nandan.fyi';
 
 export const PRIVACY_DESCRIPTION = 'What this site collects, why, and how to opt out.';

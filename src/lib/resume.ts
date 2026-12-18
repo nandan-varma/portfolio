@@ -3,10 +3,10 @@ import { FILES_ORIGIN } from "@/consts";
 import { POSTHOG_ENABLED, POSTHOG_INGEST_HOST, POSTHOG_KEY } from "@/lib/posthog";
 
 const RESUMES: Record<string, string> = {
-  // Stable names in the R2 bucket; replace a PDF with `pnpm files put <file> resume/<name>.pdf`.
-  "/cv": `${FILES_ORIGIN}/resume/cv.pdf`,
-  "/resume": `${FILES_ORIGIN}/resume/resume.pdf`,
-  "/resume/apple": `${FILES_ORIGIN}/resume/apple.pdf`,
+  // Stable keys in the R2 bucket; the resume builder publishes them with `--publish resume` (or resume/apple).
+  "/cv": `${FILES_ORIGIN}/resume`,
+  "/resume": `${FILES_ORIGIN}/resume`,
+  "/resume/apple": `${FILES_ORIGIN}/resume/apple`,
 };
 // Each path has its own route file, so unknown variants fall through to the site 404 page.
 // Link unfurlers and scanners open shared resume links without a person behind them.
