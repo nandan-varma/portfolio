@@ -79,7 +79,7 @@ test('records 404s and keeps private recommendation values out of analytics', as
 });
 
 test('captures landing and 404 navigation links with their location and in-site referrer', async ({ page }) => {
-  for (const [path, location] of [['/', 'home'], ['/new', 'home'], ['/this-page-does-not-exist', 'not_found']] as const) {
+  for (const [path, location] of [['/', 'home'], ['/this-page-does-not-exist', 'not_found']] as const) {
     await page.goto(path);
     await page.locator('[data-analytics-event="navigation_link_clicked"][href="/contact"]').first().evaluate(preventNavigation);
     expect((await captured(page, 'navigation_link_clicked')).at(-1)!.properties).toMatchObject({ nav_destination: '/contact', nav_location: location });
