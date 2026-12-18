@@ -20,9 +20,9 @@ Coursework: Data Structures, Object-Oriented Programming, Distributed Systems, O
 
 ### Software Engineering Intern - Highspot (Seattle, WA, Jul 2025 - Sep 2025)
 
-- Shipped an LLM tool-calling feature across microservices that cut users' intent-to-action time by 50% and reached 20% adoption in its first week.
-- Built and deployed a React chat interface with inline summaries, so users found answers in large content collections without searching by hand.
-- Built an LLM pipeline that detects changes in source content and regenerates only the affected outputs, keeping generated content current.
+- Shipped an LLM tool-calling feature across microservices that halved users' intent-to-action time and reached 20% adoption in its first week.
+- Deployed a React chat interface with inline summaries that answers users' questions from large content collections.
+- Built an LLM pipeline that detects source-content changes and regenerates only the affected outputs, keeping generated content current automatically.
 - Built a meeting summarizer that retrieves relevant video clips from distributed content repositories and embeds them in each summary.
 
 Write-up: https://www.nandan.fyi/blog/highspot.md
