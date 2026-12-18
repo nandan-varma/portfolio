@@ -17,8 +17,8 @@ const projects = (await getCollection("project")).filter(
 const sorted = sortProjectsByRank(projects);
 
 const featured = sorted.find((project) => project.data.title === "PushStack");
-const top2 = sorted.find((project) => project.data.title === "mail");
-const top3 = sorted.find((project) => project.data.title === "Tallo");
+const top2 = sorted.find((project) => project.data.title === "Tallo");
+const top3 = sorted.find((project) => project.data.title === "SwiftAgentKit");
 
 // remove featured top2 top3 project from sorted list
 if (featured) sorted.splice(sorted.indexOf(featured), 1);
