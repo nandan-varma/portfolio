@@ -44,7 +44,7 @@ Configuration lives in `purgeit.config.ts` and runs as code, the same trust mode
 
 17 test files hold 152 cases built on real filesystem fixtures, not mocked fs. Vitest coverage thresholds are 92% lines, functions and statements and 85% branches, excluding `src/tui/**`, `src/cli/main.ts`, `src/cli/env.ts` and `src/rules/catalog/**`. The Linux PR job runs `bun run check`: fmt check, oxlint, tsgo, knip, react-doctor, coverage, build, publint and attw package checks, and a smoke test of the built CLI. A weekly workflow runs the same tests, build and smoke test on Windows, macOS and Ubuntu.
 
-The docs site at purgeit.nandan.fyi is built on Fumadocs with Next.js 16 and deployed to Vercel. Its CLI reference, configuration guide, rules catalog and architecture notes are generated from the rule catalog's TypeScript source in `docs/src/generated/*.json`, so docs and rules cannot drift.
+The docs site at purgeit.nandan.fyi is built on Fumadocs with Next.js 16 and deployed to Cloudflare Workers. Its CLI reference, configuration guide, rules catalog and architecture notes are generated from the rule catalog's TypeScript source in `docs/src/generated/*.json`, so docs and rules cannot drift.
 
 The release workflow publishes to npm through OIDC trusted publishing with provenance and attaches the standalone binaries to GitHub Releases.
 
@@ -65,5 +65,5 @@ Full CLI reference, configuration guide, rules list and architecture notes are o
 - Commander and Zod
 - tsdown, oxlint, tsgo and knip
 - Vitest with real filesystem fixtures
-- Fumadocs and Next.js 16 on Vercel
+- Fumadocs and Next.js 16 on Cloudflare Workers
 - GitHub Actions and npm trusted publishing
