@@ -1,31 +1,45 @@
 ---
 title: SwiftAgentKit
-description: "A Swift-native SDK for building autonomous AI agents - protocol-based providers for OpenAI, Anthropic, and Apple Foundation Models, with a structured-concurrency agent loop."
+description: "A Swift SDK for LLM apps and agents: generateText, streamText, structured output through the @Schema macro and a validated tool-loop agent across OpenAI, Anthropic, Apple Foundation Models and OpenAI-compatible local servers."
 date: "2025-10-21"
 repository: nandan-varma/SwiftAgentKit
 published: true
 ---
 
-Every agent SDK I'd used - Vercel's AI SDK, LangChain - was built for JavaScript or Python. Swift's async/await and structured concurrency model is a good fit for this kind of work, and I wanted the same tool-calling agent loop pattern, but built the way Swift actually wants it written, not ported awkwardly from another language's concurrency model.
+Every agent SDK I had used was built for JavaScript or Python, and I wanted the same text generation, streaming, structured output and tool-calling patterns written the way Swift's structured concurrency wants them. SwiftAgentKit 2.0 is a from-scratch rewrite of that idea: a Swift SDK for LLM apps and agents built on Swift 6 strict concurrency, `Codable` values, `Sendable` closures, cancellation, `AsyncSequence` and Observation.
 
-## Providers as a protocol, not a hardcoded choice
+Version 2.0.0 is tagged. The rewrite replaces the v1 `Agent`, `ContextStore` and provider-specific request types with one portable `LanguageModel` contract, and there are no v1 compatibility shims.
 
-`LanguageModelProvider` is the one abstraction everything else builds on - `OpenAIProvider`, `AnthropicProvider`, and `FoundationProvider` (Apple's on-device Foundation Models) all conform to it, so swapping which model an agent talks to is a matter of passing a different provider, not rewriting the agent.
+## One contract, every provider
 
-`Tool` is the other core protocol: any tool an agent can call declares a JSON schema for its inputs, which get validated before the model's tool call is actually executed. The `Agent` type runs the loop itself - select a tool, execute it, feed the result back, continue - with `AgentContext` holding conversation memory behind a pluggable storage interface, so persistence is not hardcoded to one backend. The package has 47 XCTest methods across 8 files, including provider request-shape tests; provider integration tests skip without API keys. It is a Swift Package (SPM) with no tagged release yet.
+`LanguageModel` handles for OpenAI Responses, OpenAI Chat, OpenAI-compatible local servers such as Ollama and LM Studio, Anthropic Messages and Apple Foundation Models expose the same `generateText`, `streamText`, structured output and `ToolLoopAgent` API. Swapping providers is swapping a model handle. Every handle reports its `identity` and `capabilities`, and unsupported combinations fail with `.unsupportedCapability` before any network call. The core, OpenAI, Anthropic and macro products build and test on Linux with only Foundation and FoundationNetworking.
 
-## Fully async, fully structured
+## Text, streaming and structured output
 
-Everything is `async`/`await` with Swift's structured concurrency underneath - no callback-based provider APIs, no unstructured `Task { }` calls scattered through the agent loop. That mirrors the same discipline I ended up using later in [Drift](/projects/drift) for structured concurrency, but here it's the entire point of the package rather than one part of it.
+`generateText` returns text with a finish reason, usage, steps and a portable conversation. `streamText` returns a cold single-consumer `AsyncSequence` of normalized events that ends in exactly one `.finish`; early break and cancellation are explicit. No provider-specific event types leak into application code.
+
+Structured output comes from `Output.object`, `Output.array` or `Output.enumeration`. Schemas are typed `Schema` values or derived from `Codable` types by the `@Schema` macro in `SwiftAgentKitMacros`, which rejects unsupported shapes with compiler diagnostics. The SDK always parses, validates and decodes output locally against the same schema after native schema-constrained generation, with no prompt-only JSON fallback. Doc comments on a `@Schema` type and its properties become schema descriptions, and `Date` lowers to an ISO-8601 string.
+
+## Tools and bounded agents
+
+`tool(_:description:input:schema:execute:)` validates raw JSON against the tool's `Schema` and decodes typed input before the closure runs; invalid input, decoding failures, closure errors and encoding failures become typed `ToolOutcome.failure` results with redacted model-facing messages. `ToolLoopAgent` runs the validated tool loop with a hard default budget of eight model steps and 16 tool proposals, and `stopWhen` can tighten it with `.stepCount(_:)`, `.any([...])` or a custom predicate. Tool batches execute sequentially in model order, and `ToolContext` carries `runID`, `step` and `callID` so applications can enforce idempotency and permissions.
+
+## Tests and CI
+
+The package has 406 tests, all offline: scripted models, injected HTTP transports, checked-in provider fixtures and macro expansion tests need no API keys or live network calls. CI runs `swift test` on macOS and Linux (the Linux job covers the Foundation-based core, provider and macro products), and the macOS job builds the `Examples` package.
 
 ## Key decisions
 
-- **Protocol-based providers over a single hardcoded API client** - the same `Agent`/`Tool` code should work whether the backend is a hosted API or an on-device model; putting the provider behind a protocol means Apple Foundation Models slots in the same way OpenAI or Anthropic do
-- **JSON schema validation on tool inputs** - catching a malformed tool call before it executes is cheaper and safer than letting a tool implementation deal with unexpected input shapes itself
-- **Packaged as a Swift Package with tests per provider** - a mocked provider proves the agent loop logic works, and request-shape tests cover OpenAI and Anthropic responses. There is no tagged release yet, so the package is consumed from the repository
+- **One portable model contract over provider-specific request types** - supported requests behave the same across providers, and capability mismatches fail before a network call
+- **Local validation of a closed schema subset** - outputs and tool inputs are validated and decoded before use, with missing features failing explicitly instead of silently degrading
+- **Bounded tool loops** - a hard default step and tool-proposal budget keeps a run from looping indefinitely, and stop conditions can only tighten it
+- **`@Schema` macro over handwritten JSON schemas** - schemas derive from `Codable` types with doc comments as descriptions, and unsupported shapes fail at compile time
+- **Offline tests by default** - scripted models, fixtures and macro expansion tests cover the package without keys or network access
 
 ## Built with
 
-- Swift 6.2 - `async`/`await`, structured concurrency
-- Swift Package Manager
-- OpenAI API, Anthropic API, Apple Foundation Models - pluggable providers
+- Swift 6.2 in Swift 6 language mode, Swift Package Manager
+- Swift structured concurrency, `AsyncSequence` and Observation
+- OpenAI Responses and Chat, Anthropic Messages, Apple Foundation Models and OpenAI-compatible servers
+- SwiftAgentKitMacros for the `@Schema` macro
+- DocC

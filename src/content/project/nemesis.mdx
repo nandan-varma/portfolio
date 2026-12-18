@@ -1,6 +1,6 @@
 ---
 title: Nemesis
-description: "An AlphaZero-style neural chess engine: a 12.4M-parameter ResNet with a 4,672-move policy head and MCTS, with a training pipeline for Lichess Elite games and self-play. No checkpoint or training metrics are committed."
+description: "An AlphaZero-style neural chess engine: a 12.4M-parameter ResNet with a 4,672-move policy head and MCTS, with a training pipeline for the Lichess Elite dataset and self-play. No full training run is logged, and no checkpoint or training metrics are committed."
 date: "2026-04-05"
 repository: nandan-varma/nemesis
 published: true
@@ -8,7 +8,7 @@ published: true
 
 Chess engines have been solved for decades. Stockfish is better than every human alive. So why build one? Because Stockfish is alpha-beta search with years of hand-crafted heuristics. In 2017, DeepMind's AlphaZero started from nothing, played itself for a few hours, and beat every engine in the world. I wanted to understand how that actually worked, not read the paper but build it.
 
-Nemesis is an AlphaZero-style neural chess engine in Python and PyTorch. The network, MCTS search, training loop, UCI engine mode and TUI are implemented. The repo does not include a trained checkpoint, training data, or ELO results, so it is a working engine framework rather than a verified playing-strength claim.
+Nemesis is an AlphaZero-style neural chess engine in Python and PyTorch. The network, MCTS search, training loop, UCI engine mode and TUI are implemented. No full training run is logged yet, and the repo does not include a checkpoint, training data or ELO results, so it is a working engine framework rather than a verified playing-strength claim.
 
 ## At a glance
 
@@ -25,7 +25,7 @@ The board is encoded as a 19-plane 8x8 tensor: piece occupancy, castling rights,
 
 ## Training pipeline
 
-Training is supervised behavior cloning on human moves followed by a self-play reinforcement learning loop that starts at round 5. The README names the Lichess Elite database and 3.8M games as the data source, but no data or checkpoint is in the repo; `overnight.sh` trains on 3,000 games per round with a rolling 600k-position window. There is no ELO or benchmark artifact in the repo.
+The pipeline is designed as supervised behavior cloning on human moves followed by a self-play reinforcement learning loop that starts at round 5. It targets the Lichess Elite dataset: `nemesis parse` turns PGNs into JSONL positions with one-hot policy labels and game-result value labels, supervised training uses a rolling 600k-position window with early stopping, and `overnight.sh` sequences parse, train and self-play rounds. No full training run is logged yet, and no data or checkpoint is in the repo.
 
 ## Search
 
@@ -34,7 +34,7 @@ Play uses Monte Carlo Tree Search with PUCT selection, mirroring AlphaZero's sea
 ## Tools
 
 - `nemesis engine` runs UCI engine mode for chess GUIs
-- `nemesis elo` estimates ELO by binary-searching Stockfish skill 0 to 20 (about 800 to 3200 ELO) with binomial uncertainty
+- `nemesis elo` estimates ELO by binary-searching Stockfish skill levels 0 to 20 with binomial uncertainty
 - `nemesis info`, `nemesis play` and the Textual TUI handle interactive play and training monitoring
 - The encoder's bitboard to unpackbits path is documented as about 12x faster, and bfloat16 on MPS as about 1.5x throughput, in the code comments and commits
 
@@ -44,7 +44,7 @@ Play uses Monte Carlo Tree Search with PUCT selection, mirroring AlphaZero's sea
 
 ## Key decisions
 
-- **Behavior cloning then self-play over Stockfish distillation**: supervised human games warm-start the network, then self-play generates further positions
+- **Behavior cloning then self-play over Stockfish distillation**: supervised human games come first in the pipeline, then self-play generates further positions
 - **4,672 policy slots including underpromotions**: mapping only the 4,096 from-to moves loses promotion choices, so underpromotion slots are explicit
 - **MCTS with PUCT over greedy policy selection**: the policy is a prior that guides search, and visit counts pick the move
 - **Dirichlet noise at the root during self-play**: noise keeps games varied enough to generate useful training positions

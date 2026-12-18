@@ -1,33 +1,31 @@
 // Project order for /projects and the markdown/llms.txt twins, so every surface lists projects the same way.
-// The first 15 are the lead list from the Notion Projects database (tier T1, verified 2026-12-14), in that order.
-// Remaining T1 rows follow, then T2, then T3, then older pages that are not in the database.
+// Lead order: PushStack, Tallo, SwiftAgentKit, Meadows, crosswind, MarsOS; the rest keep their previous order.
 export const impressivenessRank: Record<string, number> = {
-	// Lead T1 projects
+	// Lead projects
 	"PushStack": 1,
-	"mail": 2,
-	"Tallo": 3,
-	"purgeit": 4,
-	"Platex": 5,
-	"crosswind": 6,
-	"MarsOS": 7,
-	"Meadows": 8,
-	"GitFlow Studio": 9,
-	"Fexer": 10,
-	"Twilight: Warm Display": 11,
-	"ipa-forge": 12,
-	"Calendar SDK": 13,
-	"ponder": 14,
-	"Friday": 15,
-	// Remaining T1
-	"Songs": 16,
-	"Textedit": 17,
-	"JobMatch": 18,
-	"duskrunner": 19,
-	"DSA-prep": 20,
-	// T2
-	"Sigrun": 21,
-	"Nemesis": 22,
-	"SwiftAgentKit": 23,
+	"Tallo": 2,
+	"SwiftAgentKit": 3,
+	"Meadows": 4,
+	"crosswind": 5,
+	"MarsOS": 6,
+	// Remaining projects, in their previous order
+	"mail": 7,
+	"purgeit": 8,
+	"Platex": 9,
+	"GitFlow Studio": 10,
+	"Fexer": 11,
+	"Twilight: Warm Display": 12,
+	"ipa-forge": 13,
+	"Calendar SDK": 14,
+	"ponder": 15,
+	"Friday": 16,
+	"Songs": 17,
+	"Textedit": 18,
+	"JobMatch": 19,
+	"duskrunner": 20,
+	"DSA-prep": 21,
+	"Sigrun": 22,
+	"Nemesis": 23,
 	"RepLog": 24,
 	"Lost & Found": 25,
 	"PipeForge": 26,
@@ -39,7 +37,6 @@ export const impressivenessRank: Record<string, number> = {
 	"CronView": 32,
 	"scout": 33,
 	"space-buds": 34,
-	// T3
 	"Metarics": 35,
 	"Chat": 36,
 	"SwiftLaunch": 37,
@@ -51,7 +48,6 @@ export const impressivenessRank: Record<string, number> = {
 	"OpenBand": 43,
 	"Font Synthesis": 44,
 	"nandan.fyi": 45,
-	// Older pages not in the Projects database
 	"Productivity": 46,
 	"Handwriting": 47,
 	"Podcasts": 48,

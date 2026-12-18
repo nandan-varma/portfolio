@@ -14,13 +14,13 @@ Songs is a music streaming app that started as a web player and was rebuilt in N
 - **Role:** Solo developer (212 commits).
 - **Stack:** Swift 6, SwiftUI, Hono, Next.js 16, React 19, TanStack Query, Zustand, nuqs, Zod, pnpm, Vitest, Biome, GitHub Actions.
 - **By the numbers:** 904 crawled JioSaavn playlists, 17,645 songs and 3,708 audio analyses in the offline recommendation research; learned-stack nDCG@20 of 0.287 ± 0.010 against 0.001 to 0.005 for popularity; 84 Swift tests in ModesCore and 37 Vitest API tests; 212 commits.
-- **Links:** [Live at songs.nandanvarma.com](https://songs.nandanvarma.com), [source on GitHub](https://github.com/nandan-varma/songs). The Hono API runs on Vercel at saavn-api.nandanvarma.com.
+- **Links:** [Live at songs.nandanvarma.com](https://songs.nandanvarma.com), [source on GitHub](https://github.com/nandan-varma/songs). The Hono API runs on Cloudflare Workers at saavn-api.nandanvarma.com.
 
 ## The monorepo
 
 The rewrite landed on November 22, 2026 (PR #26) and has three apps:
 
-- **API:** Hono with Zod validation and Vitest, deployed on Vercel at saavn-api.nandanvarma.com
+- **API:** Hono with Zod validation and Vitest, deployed on Cloudflare Workers at saavn-api.nandanvarma.com
 - **Web:** Next.js 16 App Router with React 19, TanStack Query, Zustand, nuqs URL state, Tailwind CSS 4 and Radix UI, served at songs.nandanvarma.com
 - **iOS:** Swift 6 and SwiftUI for iOS 26 with a foundation-only ModesCore Swift package, XcodeGen and LNPopupUI
 
@@ -46,7 +46,7 @@ ModesCore has 84 Swift Testing `@Test` tests across 15 files. The API has 37 Vit
 
 ## Built with
 
-- Hono, Zod and Vercel
+- Hono, Zod and Cloudflare Workers
 - Next.js 16, React 19, TanStack Query, Zustand, nuqs, Tailwind CSS 4
 - Swift 6, SwiftUI, XcodeGen and ModesCore
 - Vitest, Biome, knip
