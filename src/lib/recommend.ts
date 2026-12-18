@@ -56,7 +56,7 @@ export const sections: { title: string; note?: string; fields: Field[] }[] = [
     {
         title: "Experience",
         fields: [
-            { label: "Job title", value: "Software Engineer Intern" },
+            { label: "Job title", value: "Software Engineering Intern" },
             { label: "Company", value: "Highspot" },
             { label: "Location", value: "Seattle, WA" },
             { label: "Employment type", value: "Internship" },
@@ -112,7 +112,7 @@ export const sections: { title: string; note?: string; fields: Field[] }[] = [
             {
                 label: "Years of professional experience",
                 value: "Entry level",
-                note: "~3-month Software Engineer Internship at Highspot (Jul–Sep 2025); graduating June 2026 — no full year of experience yet.",
+                note: "~3-month Software Engineering Internship at Highspot (Jul–Sep 2025); graduating June 2026 — no full year of experience yet.",
             },
             { label: "Current employer", value: "Seattle University" },
             { label: "Current role", value: "Graduate Student" },
