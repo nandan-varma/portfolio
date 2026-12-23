@@ -1,5 +1,5 @@
 // @ts-check
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
@@ -14,6 +14,29 @@ import prefetchSectionStyles from "./integrations/prefetchSectionStyles.mjs";
 const posthogSourceMaps = process.env.POSTHOG_API_KEY
   ? [posthog({ personalApiKey: process.env.POSTHOG_API_KEY, projectId: "322151", host: "https://us.i.posthog.com" })]
   : [];
+
+// Sitemap <lastmod> from content frontmatter dates (updatedDate, else date).
+const contentDirs = [
+  ["project", "/projects"],
+  ["blog", "/blog"],
+];
+const sitemapLastmod = new Map();
+for (const [collection, section] of contentDirs) {
+  for (const file of readdirSync(`./src/content/${collection}`)) {
+    if (!/\.mdx?$/.test(file)) continue;
+    const frontmatter = readFileSync(`./src/content/${collection}/${file}`, "utf8").split(/^---$/m)[1] ?? "";
+    /** @param {string} key */
+    const field = (key) => frontmatter.match(new RegExp(`^${key}:\\s*["']?([^"'\\n]+)`, "m"))?.[1]?.trim();
+    const lastmod = field("updatedDate") ?? field("date");
+    if (!lastmod) continue;
+    const path = `${section}/${file.replace(/\.mdx?$/, "")}`;
+    sitemapLastmod.set(path, lastmod);
+  }
+}
+for (const [, section] of contentDirs) {
+  const dates = [...sitemapLastmod].filter(([path]) => path.startsWith(`${section}/`)).map(([, date]) => Date.parse(date));
+  if (dates.length) sitemapLastmod.set(section, new Date(Math.max(...dates)).toISOString().slice(0, 10));
+}
 
 // Official Meadows grammar (github.com/nandan-varma/meadows, MIT) for its code samples.
 const meadows = { ...JSON.parse(readFileSync("./src/grammars/meadows.tmLanguage.json", "utf8")), name: "meadows" };
@@ -32,6 +55,10 @@ export default defineConfig({
     mdx(),
     sitemap({
       filter: (page) => !page.includes("/recommend"),
+      serialize: (item) => {
+        const lastmod = sitemapLastmod.get(new URL(item.url).pathname);
+        return lastmod ? { ...item, lastmod } : item;
+      },
     }),
     // compat keeps the React-authored components and MDX widgets working on Preact.
     preact({ compat: true }),

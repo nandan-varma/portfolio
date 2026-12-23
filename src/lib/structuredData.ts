@@ -77,18 +77,18 @@ export const blogPostingGraph = (post: CollectionEntry<"blog">): JsonLd[] => {
 };
 
 export const projectGraph = (project: CollectionEntry<"project">): JsonLd[] => {
-	const url = absolute(`/projects/${project.id}`);
+	const pageUrl = absolute(`/projects/${project.id}`);
 	return [
 		{
 			"@type": "SoftwareSourceCode",
-			"@id": `${url}#project`,
+			"@id": `${pageUrl}#project`,
 			name: project.data.title,
 			description: project.data.description,
-			url,
-			mainEntityOfPage: url,
+			// The creative work lives at the live URL when there is one; the portfolio page is its main entity.
+			url: project.data.url ?? pageUrl,
+			mainEntityOfPage: pageUrl,
 			image: absolute(`/og/project/${project.id}.png`),
 			...(project.data.repository && { codeRepository: `https://github.com/${project.data.repository}` }),
-			...(project.data.url && { sameAs: project.data.url }),
 			dateCreated: isoDate(project.data.date),
 			...(project.data.updatedDate && { dateModified: isoDate(project.data.updatedDate) }),
 			author: { "@id": PERSON_ID },

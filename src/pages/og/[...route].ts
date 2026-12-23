@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { APIRoute, GetStaticPaths } from "astro";
-import { getCollection } from "astro:content";
+import { getBlogPosts, getProjects } from "@/lib/markdown";
 import { render } from "takumi-js";
 
 // Open Graph cards, rendered once at build time with Takumi and served as static files.
@@ -23,7 +23,7 @@ const SECTION_PAGES: Record<string, Card> = {
 };
 
 export const getStaticPaths = (async () => {
-	const [blog, projects] = await Promise.all([getCollection("blog"), getCollection("project")]);
+	const [blog, projects] = await Promise.all([getBlogPosts(), getProjects()]);
 	const cards: Record<string, Card> = {
 		...SECTION_PAGES,
 		...Object.fromEntries(blog.map(({ id, data }) => [`blog/${id}`, { title: data.title, description: data.description, kind: "blog" as const }])),
