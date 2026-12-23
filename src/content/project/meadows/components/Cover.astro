@@ -1,31 +1,46 @@
 ---
-// One program, three implementations that must print the same bytes: the native compiler, the
-// bytecode interpreter and the browser build. Source and output are examples/fibonacci.ms and
-// its .expected file from the repo.
+// One program, three runtimes that must print the same bytes: the browser playground (a real
+// screenshot running examples/fibonacci.ms), the native compiler and the bytecode VM. On hover the
+// other two runtimes print the same lines, in step.
 import Window from "@/components/cover/Window.astro";
+import Shot from "@/components/cover/Shot.astro";
+import light from "../assets/playground-light.jpg";
+import dark from "../assets/playground-dark.jpg";
 
-const source = [
- "<span class=\"t-accent\">func</span> fib(n) {",
- "  <span class=\"t-accent\">if</span> (n &lt; 2) { <span class=\"t-accent\">return</span> n; }",
- "  <span class=\"t-accent\">return</span> fib(n - 1) + fib(n - 2);",
- "}",
- "",
- "<span class=\"t-accent\">for</span> (i <span class=\"t-accent\">in</span> range(0, 15)) {",
- "  print(<span class=\"t-muted\">\"fib(\" + i + \") = \"</span> + fib(i));",
- "}"
-];
-const runners = ["native · LLVM", "bytecode VM", "browser · wasm"];
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+const runners = ["native · LLVM", "bytecode VM"];
 const output = ["fib(12) = 144", "fib(13) = 233", "fib(14) = 377"];
 ---
 
-<Window title="fibonacci.ms" style="left: 6%; top: 10%; width: 50%; height: 96%;">
-	{source.map((line) => <div set:html={line} />)}
+<Window title="meadows.nandanvarma.com · browser · wasm" flush class="cover-drift" style="left: 5%; top: 9%; width: 68%;">
+	<Shot light={light} dark={dark} eager={eager} />
 </Window>
 
 {
-	runners.map((runner, i) => (
-		<Window title={runner} class:list={[i === 1 && "cover-lift"]} style={`left: ${60 + i * 2}%; top: ${10 + i * 29}%; width: 40%;`}>
-			{output.map((line) => <div>{line}</div>)}
+	runners.map((runner, r) => (
+		<Window title={runner} class:list={["cv-in-right", r === 1 && "cover-lift"]} style={`left: ${62 + r * 4}%; top: ${28 + r * 30}%; width: 33%; --d: ${r * 160}`}>
+			{output.map((line, i) => (
+				<div class="cv-in" style={`--d: ${450 + i * 160}`}>{line}</div>
+			))}
 		</Window>
 	))
 }
+
+<p class="same cv-pop" style="--d: 1050"><span class="t-accent">✓</span> same bytes on all three</p>
+
+<style>
+	.same {
+		position: absolute;
+		left: 62%;
+		top: 88%;
+		padding: 0.5em 0.9em;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+		white-space: nowrap;
+	}
+</style>

@@ -1,17 +1,20 @@
 ---
-// What a MarsOS boot looks like from the serial port: UEFI hands off, then the kernel reports each
-// stage (os/kernel/kernel.c, diag.c). CI boots it in QEMU and waits for stage 200.
+// A MarsOS boot from the serial port: UEFI hands off, then the kernel reports each stage
+// (os/kernel/kernel.c, diag.c). CI boots it in QEMU and waits for stage 200. On hover it boots:
+// lines stream in, the counter climbs, and stage 200 lands.
 import Window from "@/components/cover/Window.astro";
 
 const stages: [number, string][] = [[10,"diag"],[20,"interrupts"],[30,"event_bus"],[40,"timer"],[50,"scheduler"],[60,"memory"],[70,"framebuffer"],[80,"vm"],[90,"heap"],[100,"input"],[110,"wm"],[120,"vfs"],[130,"pci"],[200,"services_and_apps"]];
+const step = 85;
+const done = (stages.length + 2) * step;
 ---
 
 <Window title="serial · qemu-system-x86_64" style="left: 6%; top: 10%; width: 58%; height: 96%;">
-	<div class="t-muted">[mars] efi_main:start</div>
-	<div class="t-muted">[mars] efi_main:handoff</div>
+	<div class="t-muted cv-in">[mars] efi_main:start</div>
+	<div class="t-muted cv-in" style={`--d: ${step}`}>[mars] efi_main:handoff</div>
 	{
-		stages.map(([stage, name]) => (
-			<div class:list={[stage === 200 && "t-accent"]}>
+		stages.map(([stage, name], i) => (
+			<div class:list={["cv-in", stage === 200 && "t-accent last"]} style={`--d: ${(i + 2) * step}`}>
 				[stage {String(stage).padStart(3, " ")}]  <span class:list={[stage !== 200 && "t-muted"]}>{name}</span>
 			</div>
 		))
@@ -20,8 +23,8 @@ const stages: [number, string][] = [[10,"diag"],[20,"interrupts"],[30,"event_bus
 
 <div class="cover-lift reached">
 	<p class="t-muted">CI smoke test</p>
-	<p class="stage">200</p>
-	<p>stage reached <span class="t-accent">✓</span></p>
+	<p class="stage cover-reset" style={`--dur: ${done}ms`}></p>
+	<p>stage reached <span class="t-accent cv-pop" style={`--d: ${done + 150}`}>✓</span></p>
 </div>
 
 <style>
@@ -41,10 +44,30 @@ const stages: [number, string][] = [[10,"diag"],[20,"interrupts"],[30,"event_bus
 		font-family: var(--font-sans);
 		font-size: 4.2em;
 		font-weight: 600;
+		font-variant-numeric: tabular-nums;
 		line-height: 1;
 		letter-spacing: -0.04em;
+		counter-reset: stage var(--cv-count);
+	}
+	.stage::after {
+		content: counter(stage);
 	}
 	.reached p:last-child {
 		margin-top: 0.6em;
+	}
+	.last {
+		margin-inline: -0.4em;
+		padding-inline: 0.4em;
+		border-radius: 0.3em;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		:global(.cover[data-play]) .stage {
+			animation: cv-count var(--dur) linear both;
+		}
+		:global(.cover[data-play]) .last {
+			animation:
+				cv-in 520ms var(--ease-out-quart) calc(var(--d) * 1ms) both,
+				cv-flash 1400ms ease calc(var(--d) * 1ms + 300ms) both;
+		}
 	}
 </style>

@@ -1,23 +1,48 @@
 ---
-// git and gh talk to PushStack like any forge; what lands is objects in an R2 bucket and one ref
-// moved in a Durable Object. No git binary, no disk.
+// git and gh talk to PushStack like any forge: the push lands as a pack in R2, main moves, and the
+// repository page (a real screenshot of git.nandan.fyi) shows it. On hover the push replays.
 import Window from "@/components/cover/Window.astro";
+import Shot from "@/components/cover/Shot.astro";
+import repo from "../assets/repo.jpg";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
 ---
 
-<Window title="zsh" style="left: 6%; top: 10%; width: 60%; height: 96%;">
-	<div><span class="t-faint">$</span> git push origin main</div>
-	<div class="t-muted">Writing objects: 100% (7/7), 2.1 KiB</div>
-	<div class="t-muted">To https://git.nandan.fyi/nandan-varma/pushstack</div>
-	<div><span class="t-muted">   41d2c07..9e3a1f8  </span>main -&gt; main</div>
-	<div></div>
-	<div><span class="t-faint">$</span> gh pr create --fill</div>
-	<div class="t-accent">git.nandan.fyi/nandan-varma/pushstack/pull/42</div>
+<Window title="git.nandan.fyi/nandan-varma/pushstack" flush class="cover-drift" style="left: 30%; top: 9%; width: 74%;">
+	<Shot light={repo} eager={eager} />
 </Window>
 
-<Window title="R2 bucket" class="cover-lift" style="left: 42%; top: 60%; width: 64%; height: 60%;">
-	<div class="t-muted">repos/nandan-varma/pushstack/git/</div>
-	<div>  objects/pack/pack-5b0e…c41.pack  <span class="t-accent">+ new</span></div>
-	<div>  objects/pack/pack-5b0e…c41.idx   <span class="t-accent">+ new</span></div>
-	<div class="t-muted">Durable Object · refs</div>
-	<div>  refs/heads/main  41d2c07 → <span class="t-accent">9e3a1f8</span></div>
+<p class="toast cv-pop" style="--d: 1500">main → 9e3a1f8 · just now</p>
+
+<Window title="zsh" style="left: 5%; top: 32%; width: 48%;">
+	<div class="cv-type"><span class="t-faint">$</span> git push origin main</div>
+	<div class="t-muted cv-in" style="--d: 650">Writing objects: 100% (7/7), 2.1 KiB</div>
+	<div class="t-muted cv-in" style="--d: 780">To git.nandan.fyi/nandan-varma/pushstack</div>
+	<div class="cv-in" style="--d: 910"><span class="t-muted">   41d2c07..9e3a1f8  </span>main -&gt; main</div>
+	<div class="cv-type" style="--d: 1250"><span class="t-faint">$</span> gh pr create --fill</div>
+	<div class="t-accent cv-in" style="--d: 1900">…/nandan-varma/pushstack/pull/42</div>
 </Window>
+
+<Window title="R2 bucket" class="cover-lift" style="left: 57%; top: 62%; width: 41%;">
+	<div class="t-muted">git/objects/pack/</div>
+	<div>  pack-5b0e…c41.pack <span class="t-accent cv-pop" style="--d: 1000">+ new</span></div>
+	<div>  pack-5b0e…c41.idx  <span class="t-accent cv-pop" style="--d: 1120">+ new</span></div>
+</Window>
+
+<style>
+	.toast {
+		position: absolute;
+		left: 60%;
+		top: 17%;
+		padding: 0.5em 0.9em;
+		border: 1px solid var(--color-accent);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		color: var(--color-accent-ink);
+		box-shadow: var(--shadow-card);
+		white-space: nowrap;
+	}
+</style>

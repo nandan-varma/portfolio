@@ -1,40 +1,81 @@
 ---
-// Thousands of career sites on dozens of platforms, mapped into one shape behind one search API.
-// The response is a real one from /v1/search (trimmed).
+// Career sites on 32 platforms, mapped into one shape: the public API and the search site on top
+// of it (a real screenshot). While hovered it runs live: a posting arrives from one platform, its
+// wire carries it, a pulse lands at the API and the response shows it, then the next platform.
+// The three postings are real /v1/search results (Dec 2026), trimmed; the last is the resting state.
 import Window from "@/components/cover/Window.astro";
+import Shot from "@/components/cover/Shot.astro";
+import light from "../assets/search-light.jpg";
+import dark from "../assets/search-dark.jpg";
 
-const platforms = ["Greenhouse","Lever","Workday","Ashby","SmartRecruiters","iCIMS"];
-const top = (i: number) => 13 + i * 12;
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+
+const platforms = ["Greenhouse", "Lever", "Workday", "Ashby", "SmartRecruiters", "iCIMS", "+ 26 more"];
+const top = (i: number) => 14 + i * 7.5;
+const endY = (i: number) => 63 + i * 1.6;
+// Wires leave each pill and land spread along the API window's left edge, with room to curve.
+const wire = (i: number) => `M 19 ${top(i)} C 28 ${top(i)}, 27 ${endY(i)}, 37 ${endY(i)}`;
+
+const STEP = 1800;
+const postings = [
+	{ platform: 0, title: "Software Engineer, Payments", company: "Airbnb", workMode: "remote", postedAt: "2026-10-21", applyUrl: "careers.airbnb.com/positions/8274152" },
+	{ platform: 1, title: "Senior Software Engineer", company: "Spotify", workMode: "remote", postedAt: "2026-10-02", applyUrl: "jobs.lever.co/spotify/e04833c0…" },
+	{ platform: 3, title: "Software Engineer, Security", company: "Cohere", workMode: "remote", postedAt: "2026-09-17", applyUrl: "jobs.ashbyhq.com/cohere/a10a96b5…" },
+];
+const step = (platform: number) => postings.findIndex((posting) => posting.platform === platform);
 ---
 
+<i data-play-loop data-play-rest="400" hidden></i>
+
+<Window title="tallo.nandan.fyi" flush class="cover-drift" style="left: 44%; top: 9%; width: 62%;">
+	<Shot light={light} dark={dark} eager={eager} />
+</Window>
+
 <ul class="sources">
-	{platforms.map((name, i) => <li style={`top: ${top(i)}%`}>{name}</li>)}
-	<li class="t-muted" style={`top: ${top(platforms.length)}%`}>+ 26 more</li>
+	{
+		platforms.map((name, i) => (
+			<li class:list={[i === platforms.length - 1 && "t-muted", step(i) >= 0 && "source"]} style={`top: ${top(i)}%; --d: ${step(i) * STEP}`}>
+				{name}
+			</li>
+		))
+	}
 </ul>
 
-<svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none">
-	{[...platforms, ""].map((_, i) => <path d={`M 29 ${top(i)} C 35 ${top(i)}, 35 30, 41 30`} />)}
+<svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+	{platforms.map((_, i) => <path d={wire(i)} />)}
+	{postings.map(({ platform }, i) => <path class="lit" d={wire(platform)} style={`--d: ${i * STEP}`} />)}
 </svg>
 
-<Window title="GET /v1/search?title=backend+engineer" class="cover-lift" style="left: 41%; top: 10%; width: 62%;">
-	<div class="t-muted">{"{"}</div>
-	<div>  <span class="t-muted">"title":</span> "Sr. Backend Engineer",</div>
-	<div>  <span class="t-muted">"company":</span> "Zapier",</div>
-	<div>  <span class="t-muted">"workMode":</span> "remote",</div>
-	<div>  <span class="t-muted">"department":</span> "Engineering",</div>
-	<div>  <span class="t-muted">"employmentType":</span> "FullTime",</div>
-	<div>  <span class="t-muted">"postedAt":</span> "2026-12-02",</div>
-	<div>  <span class="t-muted">"applyUrl":</span> <span class="t-accent">"jobs.ashbyhq.com/zapier/…"</span></div>
-	<div class="t-muted">{"}"}</div>
+<span class="arrival" style={`top: ${endY(1)}%; --step: ${STEP}ms`}></span>
+
+<Window title="GET /v1/search?title=software+engineer" style="left: 37%; top: 54%; width: 46%;">
+	<div class="posts" style={`--step: ${STEP}ms`}>
+		{
+			postings.map((posting, i) => (
+				<div class:list={["post", i === postings.length - 1 ? "resting" : "incoming"]} style={`--d: ${i * STEP + 550}`}>
+					<p class="t-muted">{"{"}</p>
+					<p>  <span class="t-muted">"title":</span> "{posting.title}",</p>
+					<p>  <span class="t-muted">"company":</span> "{posting.company}",</p>
+					<p>  <span class="t-muted">"workMode":</span> "{posting.workMode}",</p>
+					<p>  <span class="t-muted">"postedAt":</span> "{posting.postedAt}",</p>
+					<p>  <span class="t-muted">"applyUrl":</span> <span class="t-accent">"{posting.applyUrl}"</span></p>
+					<p class="t-muted">{"}"}</p>
+				</div>
+			))
+		}
+	</div>
 </Window>
 
 <style>
 	.sources li {
 		position: absolute;
-		left: 6%;
-		width: 23%;
+		left: 4%;
+		width: 15%;
 		translate: 0 -50%;
-		padding: 0.55em 0.9em;
+		padding: 0.35em 0.8em;
 		border: 1px solid var(--color-line);
 		border-radius: 999px;
 		background-color: var(--color-surface);
@@ -53,5 +94,76 @@ const top = (i: number) => 13 + i * 12;
 	}
 	.wires path {
 		vector-effect: non-scaling-stroke;
+	}
+	.wires .lit {
+		stroke: var(--color-accent);
+		stroke-width: 1.75;
+		opacity: 0;
+	}
+	/* Where postings land: a ring that pulses once per arrival. */
+	.arrival {
+		position: absolute;
+		left: 37%;
+		width: 1.2em;
+		height: 1.2em;
+		translate: -50% -50%;
+		border: 2px solid var(--color-accent);
+		border-radius: 999px;
+		opacity: 0;
+	}
+	.posts {
+		display: grid;
+	}
+	.post {
+		grid-area: 1 / 1;
+	}
+	.post p {
+		min-height: 1.75em;
+		white-space: pre;
+	}
+	.incoming {
+		opacity: 0;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		:global(.cover[data-play]) .source {
+			animation: tallo-source 1800ms var(--ease-out-quart) calc(var(--d) * 1ms);
+		}
+		:global(.cover[data-play]) .wires .lit {
+			animation: tallo-wire 1800ms ease-out calc(var(--d) * 1ms);
+		}
+		:global(.cover[data-play]) .arrival {
+			animation: tallo-arrival var(--step) var(--ease-out-quart) 520ms 3;
+		}
+		:global(.cover[data-play]) .incoming {
+			animation: tallo-incoming var(--step) ease calc(var(--d) * 1ms);
+		}
+		:global(.cover[data-play]) .resting {
+			animation: tallo-resting calc(var(--step) * 3) ease both;
+		}
+	}
+	/* One platform's turn: lit while its posting travels, then plain again. */
+	@keyframes tallo-source {
+		0%, 100% { border-color: var(--color-line); color: var(--color-ink); background-color: var(--color-surface); }
+		12%, 60% { border-color: var(--color-accent); color: var(--color-accent-ink); background-color: var(--color-accent-soft); }
+	}
+	@keyframes tallo-wire {
+		0%, 100% { opacity: 0; }
+		12%, 55% { opacity: 1; }
+	}
+	@keyframes tallo-arrival {
+		0% { opacity: 0; transform: scale(0.4); }
+		12% { opacity: 1; }
+		55%, 100% { opacity: 0; transform: scale(2.4); }
+	}
+	/* A response is on screen from its arrival until the next one replaces it. */
+	@keyframes tallo-incoming {
+		0%, 100% { opacity: 0; }
+		10%, 90% { opacity: 1; }
+	}
+	/* The resting response steps aside for the first arrival and returns with the last. */
+	@keyframes tallo-resting {
+		0%, 8% { opacity: 1; }
+		12%, 76% { opacity: 0; }
+		80%, 100% { opacity: 1; }
 	}
 </style>

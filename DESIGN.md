@@ -70,8 +70,21 @@ Every featured project has a cover, and it explains the project at a glance: the
 - Build it from `cover/Window.astro` and plain elements. Place things with `style="left: 6%; top: 10%; width: 60%"` (percent of the cover) and size them in `em`. The frame sets `font-size` from its width (`cqw`), so one drawing works on a phone card, a desktop card and the page header.
 - Compose like a screenshot: panels start near the top left (6%, 10%) and run off the right or bottom edge. Mark the panel that should move on hover with `cover-lift`.
 - Text roles: default ink, `t-muted`, `t-accent` for the one thing that matters, `t-faint` only for punctuation. Tokens only, so both themes work.
-- Everything in it must be real: real commands, real output, real API fields, real code from the repo. Screenshots of what the project itself rendered are fine as `assets/` imports (crosswind uses frames from its compatibility run).
+- Everything in it must be real: real commands, real output, real API fields, real code from the repo. Use real screenshots wherever the product has a screen: show the mechanism as a drawing and the product as a screenshot in the same cover (PushStack's repository page, Tallo's search, the Meadows playground, crosswind's app frames).
 - Keep it static: no scripts, no islands. The frame is `inert` and hidden from assistive tech; `coverAlt` speaks for it.
+
+### Cover motion
+
+Covers are built to be played with. Hover (or focus, or on phones, scrolling one into view) starts its story, told in several coordinated motions, not one: PushStack's terminal types the push, the pack lands in R2 and a toast confirms; MarsOS streams its boot log while the stage counter climbs to 200; crosswind's Dock tiles bounce and the windows open.
+
+- `src/lib/play.ts` drives it. `data-engaged` is set while the reader is on the cover; use it for eased states (`cover-lift` comes forward, `cover-drift` moves back) so they return smoothly on leave. `data-play` is set while a sequence runs.
+- **A sequence always finishes.** Leaving never cuts it off; it plays to the end and ends on the resting picture, so there is never a jump. Before each run the replaying parts fade out briefly (`data-reset`), so a run never starts with a cut either.
+- **Loop only what is live.** Events (a push, a run, an app launch, a boot) play once per visit. Something continuous loops while the reader stays: Tallo's postings arriving platform by platform, SwiftAgentKit cycling providers. Opt in with `<i data-play-loop data-play-rest="<ms>" hidden></i>`. A loop must read as real data: real postings, real calls, one clear event at a time.
+- Shared building blocks in `ui/Cover.astro`: `cv-in`, `cv-in-down`, `cv-in-left`, `cv-in-right`, `cv-type` (typed line), `cv-pop`, `cv-open` (window opening), `cv-bounce` (Dock), `cv-flash`, each delayed by `style="--d: <ms>"`. Drawing-specific keyframes live in the drawing.
+- No infinite CSS animations at rest. Anything ambient is paused until engaged, so idle covers cost nothing.
+- Reduced motion: nothing plays; the resting picture is the whole story.
+- The results band on project pages plays once when it scrolls into view: bars grow to scale, then the change label lands.
+- Rows and cards share one hover language: the title's accent underline draws in (`sweep`), the arrow nudges, the surface tints or lifts.
 
 ### Metrics
 
@@ -106,7 +119,7 @@ Diagrams, interactive demos and animated stats inside posts and project pages.
 
 - Images used by one entry go in its `assets/` folder and are imported (or set as `cover`). They ship as hashed static assets with immutable caching.
 - Site-wide files (favicon, fonts) stay in `public/`. Video and large media go to R2 at `https://files.nandan.fyi` (`helpers files put <file> [key]`).
-- Screenshots are JPEG; other images WebP or AVIF at 2× their display size.
+- Screenshots are JPEG; other images WebP or AVIF at 2× their display size. Capture a live page into an entry with `pnpm screenshot <slug> <url> <name>` (light and dark; keep one if the site has a single theme) and show it in a cover with `cover/Shot.astro`, which follows the reader's theme.
 
 ## Analytics
 
