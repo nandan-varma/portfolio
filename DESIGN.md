@@ -85,6 +85,22 @@ Diagrams, interactive demos and animated stats inside posts and project pages.
 
 Declare events in markup with `clickEvent()` / `pageEvent()` from `src/lib/analyticsEvents.ts` (typed). `src/lib/analytics.ts` also records page views, outbound links, `email_copied` and `article_finished`. Don't call PostHog directly.
 
+## Quirks that break theming (read before changing styles)
+
+Each of these has bitten, or would bite, this setup. Versions: Astro 7, Tailwind CSS 4, Shiki through Astro.
+
+- **Tokens use `@theme static`, never `@theme inline`.** Plain `@theme` makes utilities reference the variable (`color: var(--color-ink)`), which is what lets the dark block in `tokens.css` swap values. `inline` bakes the light value into every utility and dark mode silently stops working. `static` keeps every token in the CSS even when no utility uses it; since Tailwind 4.0.5, unused theme variables are dropped otherwise, which breaks `var(--token)` in inline styles, Preact islands and scoped `<style>` blocks.
+- **Dark mode is `prefers-color-scheme` only.** Tokens switch in a media query and Tailwind's `dark:` variant follows the same media query. Adding a manual theme toggle means redefining the tokens under a `[data-theme="dark"]` selector and declaring `@custom-variant dark` to match. Do both, or half the site ignores the toggle.
+- **Don't hardcode colors in components.** `bg-white`, `text-zinc-500` and hex values look right in one theme only. The one exception is the OG image template (`src/pages/og/[...route].ts`): Takumi can't read CSS variables, so it repeats the light hex values; keep those in sync with `tokens.css` by hand.
+- **Shiki renders inline colors.** Code blocks get the light color inline plus a `--shiki-dark` variable per token (`defaultColor: "light"` in `astro.config.mjs`). The dark swap is a CSS rule with `!important` (`src/styles/prose.css`, and the cover style in `ui/Cover.astro`), because inline styles otherwise win. The `<Code>` component does not inherit `markdown.shikiConfig`; pass `themes` and `defaultColor` to it explicitly.
+- **Astro `<style>` is scoped.** It only reaches elements written in that component's own template. To style markup rendered by a child component (`<Code>`, `<Content />`, a slot), use `:global(...)` inside the selector, as `Cover.astro` does.
+- **Tailwind only sees whole class names.** Classes are found by scanning source files, so build them from complete strings (`class:list={[wide && "lg:p-10"]}`), never by concatenating fragments (`"lg:p-" + size`). MDX and `.tsx` files under `src/` are scanned automatically.
+- **View transition names must be unique per page.** A duplicate `view-transition-name` makes the browser skip the transition entirely. Project titles use `project-<id>` and posts `post-<id>`, so never render the same project as a card and as a list row on one page. Both pages need the `@view-transition` rule, which `global.css` provides for every page. Don't add Astro's `<ClientRouter />`: it replaces native navigation, breaks the per-page analytics and needs `astro:page-load` listeners everywhere.
+- **Scripts run once per page load.** Without a client router, a bundled `<script>` in an `.astro` file runs on every full page load; no `astro:page-load` listener is needed. `is:inline` scripts are not bundled or deduplicated, so they repeat per component instance.
+- **Islands render twice.** A `client:visible` island shows its server HTML until it hydrates when scrolled into view. If the server render starts invisible or at zero (fades, count-ups), readers without JavaScript and crawlers see that state. Reserve the island's size so hydration doesn't shift layout.
+- **Fonts.** The `<link rel="preload">` URLs in `Head.astro` must match the `@font-face` URLs in `global.css` exactly, with `crossorigin`, or the browser downloads each font twice.
+- **Images are not transformed.** The Cloudflare adapter uses the passthrough image service, so `<Image>` and `cover` images ship as captured. Export them at the size they display (2× for retina) yourself.
+- **Prefetch.** Every same-site link prefetches on hover (`prefetch` in `astro.config.mjs`). Add `data-astro-prefetch="false"` to links that shouldn't, such as anything that changes state or redirects to a tracked download.
 ## Checks
 
 `pnpm check` (types and frontmatter), `pnpm build`, `pnpm test:e2e` (analytics, navigation and WCAG 2.2 AA with axe on every page type, in desktop, phone and landscape viewports).

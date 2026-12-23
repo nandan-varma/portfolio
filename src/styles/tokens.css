@@ -5,7 +5,7 @@
   Light is the default; dark overrides the same names, so components never branch on the theme.
   See DESIGN.md before adding or changing one.
 */
-@theme {
+@theme static {
   /* Surfaces */
   --color-bg: oklch(0.985 0.002 85);
   --color-surface: oklch(1 0 0);

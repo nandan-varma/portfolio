@@ -43,7 +43,7 @@ const posts = (await getBlogPosts()).slice(0, 3);
 				See my work
 				<Icon name="arrow-right" class="arrow size-4 rotate-90" />
 			</a>
-			<a href="/resume" target="_blank" rel="noopener" class="btn btn-secondary" {...clickEvent("cta_clicked", { cta: "resume", cta_location: "hero" })}>
+			<a href="/resume" data-astro-prefetch="false" target="_blank" rel="noopener" class="btn btn-secondary" {...clickEvent("cta_clicked", { cta: "resume", cta_location: "hero" })}>
 				Resume
 				<Icon name="arrow-up-right" class="arrow arrow-ne size-4" />
 				<span class="sr-only">(PDF, opens in a new tab)</span>
