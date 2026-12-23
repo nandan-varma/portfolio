@@ -1,34 +1,27 @@
 ---
 title: Notor
-description: A minimal, native markdown note-taking app for macOS - every note is a plain .md file with YAML front matter, no database, with an optional pluggable AI panel.
+description: "A native macOS markdown notes app where every note is a plain .md file on disk, with an optional AI panel and an 8 MB bundle."
+kind: macOS notes app
+stack: [Tauri, Rust, React, TypeScript, CodeMirror]
+metrics:
+  - { value: "~8 MB", label: "app bundle, no bundled Chromium" }
 date: "2026-05-26"
 repository: nandan-varma/notor
 published: true
 ---
 
-Most note apps want to own your notes - a database, a proprietary sync format, an export button as an afterthought. I wanted something where the notes are just files, forever, and the app is a fast, native way to browse and edit them. Notor is that: a Tauri shell around a plain-files vault, with a ~8MB bundle instead of an embedded browser runtime.
+Most note apps want to own your notes. There is a database, a sync format only they read, and an export button added late. I wanted notes to be files, and the app to be a fast way to browse and edit them. If Notor disappears tomorrow, the folder of `.md` files is still there and still readable.
 
-## Files first
+So every note is a markdown file with YAML front matter, sitting in a normal folder. No database to migrate, back up or lose. Editing a note in another editor, or pulling changes with git, just works.
 
-Every note is a `.md` file with YAML front matter, sitting on disk exactly where you can see it. The Rust backend (`vault.rs`) handles parsing, indexing, and front-matter extraction, and a filesystem watcher keeps the UI synced with anything edited outside the app - in a text editor, via git, whatever. There's no database to migrate, back up, or lose.
+## Files change under you
 
-## AI as an optional panel, not a dependency
+"Just files" sounds simple until two things write to the same file. A watcher in the Rust backend picks up outside edits and updates the UI. But the app's own saves would trigger that watcher too, and look like conflicts. So every write goes through one atomic function that registers the path first, and the watcher ignores events on paths the app wrote in the last 600 ms. Saves are debounced 800 ms after you stop typing.
 
-The AI assistant supports Anthropic, OpenAI, Ollama, and OpenRouter - but it's a swappable side panel, not something the note-taking core depends on. The app works fully offline with no AI configured at all; the assistant is there if you want it.
+CodeMirror owns the editor, so keystrokes never cause a React render. The Zustand stores are split by concern (vault, editor, search, AI, UI) behind a command palette, quick-open, full-text search and focus mode. It is meant to be driven from the keyboard.
 
-## A keymap-driven interface
+## AI is a side panel
 
-React 19 and Zustand stores are split per concern - vault, editor, search, AI, UI - backing a command palette, quick-open, full-text search, and a focus mode, instead of a traditional menu bar hierarchy. The interface is built to be driven mostly by keyboard.
+The assistant can talk to Anthropic, OpenAI, Ollama or OpenRouter. It sits in a panel and the note-taking core never depends on it. With no provider configured, you have a fast offline notes app, which was the point.
 
-## Key decisions
-
-- **Plain `.md` files with YAML front matter over a database** - a database means lock-in and a migration path every time the schema changes; files on disk are portable, git-friendly, and readable by literally any other tool without an export step
-- **AI as an optional panel, never a hard dependency** - the note-taking core has to work with zero AI providers configured, since plain-files PKM tools live or die on not requiring any specific vendor to keep working
-- **Tauri over Electron** - a ~8MB native bundle instead of shipping a bundled Chromium was the whole point of choosing a files-first, minimal-overhead app in the first place
-
-## Built with
-
-- [Tauri](https://tauri.app) - Rust backend, native shell (~8MB bundle)
-- React 19 + TypeScript
-- Zustand - scoped stores (vault, editor, search, AI, UI)
-- Anthropic / OpenAI / Ollama / OpenRouter - pluggable AI panel
+Tauri instead of Electron is what keeps the bundle around 8 MB. The README is upfront that this is an early build: the core shell works, and backlinks, a graph view, daily notes and a plugin API are still ahead.

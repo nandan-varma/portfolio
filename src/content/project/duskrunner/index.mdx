@@ -1,51 +1,33 @@
 ---
 title: duskrunner
-description: "An endless 3D canyon glider for iPhone and web, built in Rust on Bevy with meshes and audio generated in code and a dynamic resolution governor. Private and pre-submission."
+description: "An endless 3D canyon glider for iPhone and browser, in Rust and Bevy, with every mesh and sound generated in code."
+kind: Rust game
+stack: [Rust, Bevy, Metal, WebGPU, Cloudflare]
+metrics:
+  - { value: "10 min / 3 s", label: "of simulated play, headless bot" }
+  - { value: "169", label: "Rust tests" }
+  - { value: "21%", label: "faster terrain chunk generation" }
 date: "2026-11-25"
 url: https://game.nandan.fyi
 published: true
 ---
 
-duskrunner is an endless 3D canyon glider for iPhone and the web, written in Rust 2024 on Bevy 0.20.1. Meshes and audio are generated in code, the same codebase targets Metal on iPhone and WebGPU or WebGL2 in the browser, and there is no Xcode project. It is private and pre-submission.
+I wanted to make a small game that I could play on my phone and in a browser from one codebase, with no art pipeline and no Xcode project to maintain. duskrunner is that: you glide down an endless canyon, steer by drag, tilt, keyboard or an Xbox controller, collect coins and skim past rock pillars for bonus ones. Score is metres. You can [play it here](https://game.nandan.fyi). The repo is private and the App Store submission hasn't happened yet.
 
-## At a glance
+It is Rust 2024 on Bevy 0.20. Meshes and audio are generated in code, so the only bundled asset is the UI font.
 
-- **Role:** Solo developer (54 commits).
-- **Stack:** Rust 2024, Bevy 0.20.1, Metal, WebGPU and WebGL2 via Trunk, WebAssembly, a winit fork, gilrs Gamepad API, haptics, motion tilt, Cloudflare Worker and R2.
-- **By the numbers:** 169 Rust tests; 13,290 lines of Rust across 78 files in 54 commits; a headless bot simulates 10 minutes of play in about 3 seconds; terrain samples cut from 3,072 to 833 per 48 m chunk and 128-chunk generation cut from 13.67 ms to 10.84 ms (about 21% faster).
-- **Links:** [Play at game.nandan.fyi](https://game.nandan.fyi). Repository is private.
+## Simulation first
 
-## Game and platform work
+The world, flight, scoring and a bot pilot all run without a window, a GPU or audio. The visuals only react to that state. So `just sim` plays 10 minutes of the game in about 3 seconds, and the 169 tests can check things like "flight doesn't depend on frame rate" instead of hoping. The bot also flies the title screen's attract mode.
 
-The game is an endless 3D canyon glider with haptics, Gamepad API support through gilrs, and motion tilt. Meshes and audio are generated in code; only the UI font is bundled. A fork of winit on branch `duskrunner/0.30` carries one commit fixing the iOS 26 portrait surface and black screen.
+## Making it fast
 
-duskrunner builds for iPhone and the web through Trunk without an Xcode project. The web build is served from a Cloudflare Worker with assets in R2.
+The terrain work is measured. Sharing grid points between neighbouring cells cut height lookups from 3,072 to 833 per 48 m chunk, and generating 128 chunks went from 13.67 ms to 10.84 ms. The docs are careful to say that generation timings don't prove a frame-rate gain by themselves. Clouds are one shared 128×64 texture on a two-triangle quad.
 
-## Measured rendering work
+For frame rate, a dynamic resolution governor trims render scale when frames run late, probes back up when they don't, sheds effects last, and remembers the result per device.
 
-- Terrain samples dropped from 3,072 to 833 per 48 m chunk by sharing grid points. 128-chunk generation went from 13.67 ms to 10.84 ms, about 21% faster
-- The cloud layer uses one shared 128x64 RGBA 32 KiB texture on a two-triangle quad
-- A dynamic resolution governor trims and probes render scale on late frames and remembers the setting per device, shedding effects last
+## Platform trouble
 
-The docs are explicit that frame-generation timings do not prove an FPS gain.
+iOS 26's scene lifecycle makes stock winit 0.30 report a portrait-sized surface, which means a black screen. The project depends on a fork of winit, one commit on top of the upstream tag. The iPhone build is signed and installed from scripts, and the browser build uses Trunk and is served from a Cloudflare Worker with assets in R2.
 
-## Tests, CI and status
-
-169 Rust tests cover the game, and a headless bot simulates 10 minutes of play in about 3 seconds. CI runs on macOS 15 with aarch64-apple-ios and wasm targets through `scripts/check.sh` and was green on December 11, 2026.
-
-The App Store record for Duskrunner exists (ASC ID 6839072858, SKU `duskrunner-ios`), but the TestFlight and App Store checklist has not been run yet and there are no GitHub releases.
-
-## Key decisions
-
-- **Bevy on iPhone and web**: one Rust codebase targets Metal through Bevy for iOS and WebGPU or WebGL2 for the browser
-- **Procedural meshes and audio**: generated in code, so the build has no asset pipeline beyond the UI font
-- **A dynamic resolution governor**: instead of a fixed resolution, the game probes render scale on late frames and remembers what worked per device
-- **A headless bot for simulation tests**: 10 minutes of play can be exercised in about 3 seconds in CI
-
-## Built with
-
-- Rust 2024 and Bevy 0.20.1
-- Metal, WebGPU, WebGL2 and WebAssembly
-- Trunk, winit fork, gilrs and haptics
-- Cloudflare Worker and R2
-- GitHub Actions
+CI runs fmt, clippy for Mac and iOS, and the tests on macOS. TestFlight is next.

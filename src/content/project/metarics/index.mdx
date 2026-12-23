@@ -1,34 +1,22 @@
 ---
 title: Metarics
-description: "The Metarics Data Science Club website, built by extending an MIT-licensed Astro theme with Firebase auth API routes and per-post view counts."
+description: "The website for the Metarics Data Science Club at BVRIT, built on an Astro theme with Firebase sign-in."
+kind: Club website
+stack: [Astro, Svelte, Firebase, Tailwind CSS, Cloudflare Workers]
 date: "2023-09-08"
 url: https://metarics.nandanvarma.com
 repository: Metarics/metarics
 published: true
 ---
 
-The Metarics Data Science Club at BVRIT needed a website that was more than a link dump: posts and projects, auth, and a way to see which posts people read. The site started from an MIT-licensed Astro theme, Copyright 2021 Aftab Alam, and I configured and extended it for the club.
+The Metarics Data Science Club at BVRIT needed a site for posts and projects, with accounts so members could sign in. I started from an MIT-licensed Astro theme (Copyright 2021 Aftab Alam) and bent it to fit the club.
 
-## What I built on top of the theme
+## What I changed
 
-- Configured the theme for the Metarics Data Science Club
-- Added Firebase email/password auth API routes: sign-in, sign-up and sign-out
-- Added a per-post view counts API
-- Added theme and search stores, plus UI and icon tweaks
+I configured the theme for the club, added Firebase email/password sign-in, sign-up and sign-out as Astro API routes, and added theme and search stores plus UI and icon tweaks. Search is a Lunr index built at the end of the build, so it runs entirely in the browser. After the initial theme import, that was 60 files changed (+3,710/-1,271).
 
-60 files changed (+3,710/-1,271) after the initial theme import. The site is built with Astro 7 and `@astrojs/cloudflare` and deployed as a Cloudflare Worker at [metarics.nandanvarma.com](https://metarics.nandanvarma.com). Every page is prerendered except the auth API routes and the sign-in and dashboard pages.
+Content is Astro content collections with MDX and Markdoc, with Svelte and React islands where a page needs interactivity. Everything is prerendered except the auth routes and the sign-in and dashboard pages.
 
-## Stack
+## Later
 
-- Astro with content collections and MDX/Markdoc
-- Svelte and React islands
-- TypeScript
-- Firebase client and admin SDK: email/password auth and per-post view counts
-- Lunr client-side search index built at postbuild
-- Tailwind CSS, sitemap and RSS
-
-The repository has 18 commits from September 8, 2023 to July 20, 2026; the 2026 commit only touched the README. There is no test suite or CI workflow.
-
-## Status
-
-The Metarics row in my Projects database classifies this as a 2023 club site. It is in the repo [Metarics/metarics](https://github.com/Metarics/metarics) and live at [metarics.nandanvarma.com](https://metarics.nandanvarma.com).
+It first deployed on Vercel. In December 2026 I moved it to Astro 7 on a Cloudflare Worker. That change also dropped `firebase-admin` in favour of verifying Firebase ID tokens with `jose`, and removed a service account key that had been committed to the repo.

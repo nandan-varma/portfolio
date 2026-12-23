@@ -1,38 +1,35 @@
 ---
 title: Music
-description: "A cross-platform Rust and GPUI music player for macOS, iOS device builds and web via WebAssembly. Private and a work in progress, with 78 tests."
+description: "A music player written once in Rust and GPUI that runs as a native macOS app, an iPhone app with no Xcode project, and a web app on WebAssembly."
+kind: Rust music player
+stack: [Rust, GPUI, WebAssembly, AVPlayer, Trunk]
+metrics:
+  - { value: "3", label: "targets from one Rust codebase" }
+  - { value: "78", label: "Rust tests, checked in CI" }
 date: "2026-11-24"
 published: true
 ---
 
-Music is a cross-platform music player I rewrote from scratch in Rust on the GPUI UI framework, starting November 24, 2026. One codebase builds a native macOS app, an iOS device build and a web app compiled to WebAssembly. It is a private work in progress with no release yet.
+I wanted one music player that felt the same on my Mac, my phone and in a browser tab, without three codebases drifting apart. So I rewrote it from scratch in Rust on GPUI and made the platforms the thin part.
 
-## At a glance
+The catalogue is the unofficial JioSaavn API. The repo is private and nothing is released yet.
 
-- **Role:** Solo developer (70 commits).
-- **Stack:** Rust 2024, Cargo workspace (`app`, `core`, `player`), GPUI, AVPlayer, HTML audio, WebAssembly, Trunk, wasm-bindgen, Justfile, JioSaavn API.
-- **By the numbers:** 78 Rust `#[test]` tests; 10,697 lines of Rust across 39 files; 70 commits from November 24 to December 11, 2026; 3 target surfaces (macOS, iOS device, web/WASM).
-- **Links:** Repository is private. No release, and the web deploy has not been run.
+## One core, three skins
 
-## What it is
+The workspace has three crates. `core` holds models, API parsing, the queue, library, session and settings. It has no UI and no I/O, so it is the part I can test hard. `player` is one `Player` type with two backends: AVPlayer on macOS and iOS, an HTML audio element on the web. `app` is the GPUI interface on top.
 
-The workspace splits into `app` (the binary and UI), `core` (API, queue, library, session, settings, endpoint and model) and `player` (an AVPlayer backend for macOS and iOS and an HTML audio backend for web). The same code drives a native macOS app, an iOS device build without an Xcode project, and a web build through Trunk and wasm-bindgen.
+`app/src/store.rs` is the single source of truth and `router.rs` owns navigation and sheet state. Every screen reads from the store, which keeps three targets from developing three sets of bugs.
 
-The player has session restore and platform-split audio backends with remote and lock-screen controls. The UI is GPUI with a bundled IBM Plex Sans font, a small design system documented in DESIGN.md with a rose accent and 4-point spacing, spring sheet motion, and documented GPUI touch workarounds.
+The iPhone build skips Xcode entirely. A Justfile recipe builds the bundle, signs it and installs it with `devicectl`. The web build goes through Trunk and wasm-bindgen.
 
-## Tests and CI
+## Touch is the hard part
 
-There are 78 `#[test]` tests: logging, router, UI, store and theme tests in `app`, queue, library, session and settings tests in `core`, API tests in `core`, and a player test. CI runs a macOS job with `just check` (fmt, clippy with warnings as errors, iOS and wasm checks, tests) and an Ubuntu web build with Trunk and wasm-bindgen. The latest run on December 11, 2026 passed.
+GPUI was built for desktop, so most of the 70 commits are about making a finger feel right. The mini player opens into the full-screen player as one spring-driven progress value, not two animations stitched together. I drive that spring from a timer so it cannot stall. Pans follow the gesture at window level so the dragged sheet still gets its release. Taps that land on scroll momentum get re-delivered instead of eaten.
 
-## Status
+None of that is in a manual. Each workaround is written down in the repo so I do not rediscover it.
 
-Private repository, no releases or tags. The README targets Cloudflare Pages at music.nandan.fyi, but the deploy has never been run.
+## Where it stands
 
-## Built with
+It has search, trending, albums, artists, playlists, favourites, a queue, lyrics, lock-screen controls and session restore. `just check` runs fmt, clippy with warnings as errors, iOS and wasm checks and the tests, and CI runs it on macOS plus a web build on Ubuntu.
 
-- Rust 2024 and GPUI
-- AVPlayer and HTML audio
-- Trunk, wasm-bindgen and WebAssembly
-- IBM Plex Sans
-- JioSaavn API
-- Justfile and GitHub Actions
+Still missing: macOS notarisation, small-phone and landscape layouts, accessibility. The Cloudflare Pages deploy exists as a recipe but I have never run it. And an unofficial catalogue API is a real problem before any App Store release.

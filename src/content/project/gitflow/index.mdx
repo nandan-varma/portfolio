@@ -1,59 +1,32 @@
 ---
 title: GitFlow Studio
-description: "A native cross-platform Git client built with Tauri 2 and Rust: commit-graph DAG, interactive rebase, three-pane conflict resolution, and an AI assistant with tool access to the repo."
+description: "A native Git client in Tauri and Rust with a commit graph, interactive rebase, three-pane conflict resolution and a hold-to-approve AI."
+kind: Desktop Git client
+stack: [Tauri 2, Rust, libgit2, React 19, TypeScript]
+metrics:
+  - { value: "85", label: "tests, 54 on real temporary repos" }
+  - { value: "3", label: "OSes, notarized on macOS" }
 date: "2026-05-18"
 repository: nandan-varma/gitflow
 published: true
 ---
 
-I use `git rebase -i` and three-way conflict resolution constantly, and I have never loved doing either from a terminal diff or a bloated Electron client. I wanted a Git client that felt fast and native, went past the basic stage-and-commit UI most GUIs stop at, and could talk to GitHub without reimplementing its API. So I built one on Tauri 2, with Rust doing the actual git work.
+I run `git rebase -i` and resolve three-way conflicts constantly, and I've never enjoyed doing either in a terminal diff or a heavy Electron client. I wanted a Git client that felt native, went past stage-and-commit, and talked to GitHub without me reimplementing GitHub. So I built one on Tauri 2, with Rust doing the git work.
 
-## At a glance
+## Where the work happens
 
-- **Role:** Solo developer (49 commits).
-- **Stack:** Tauri 2, Rust with git2 (libgit2), React 19, TypeScript, Vite, Tailwind CSS 4, Zustand, TanStack Query, TanStack Virtual, Shiki, `gh` CLI, OpenAI SDK, Vitest, GitHub Actions.
-- **By the numbers:** 85 tests, with 54 Rust tests on real temporary Git repositories and 31 Vitest tests for the frontend; 5 releases, latest v0.1.6 on July 30, 2026; CI green with cargo clippy warnings as errors, cargo test, cargo audit and pnpm audit; notarized macOS universal DMG with updater-signed Windows and Linux assets.
-- **Links:** [Source on GitHub](https://github.com/nandan-varma/gitflow), [releases](https://github.com/nandan-varma/gitflow/releases). It is a desktop app, so there is no hosted live site.
+The core is a commit-graph DAG with topological and time sort, hunk- and line-level staging, and merge, rebase, reset and tags. Then the things that usually send people back to the shell: interactive rebase (reorder, fixup, drop), cherry-pick with continue and abort, and stash including untracked files.
 
-## Beyond stage-and-commit
+Merge, rebase and cherry-pick all produce the same shape of conflict, so they share one three-pane editor (ours, theirs, result) instead of three half-built resolvers. Blame and file history go through libgit2 via the `git2` crate. Only fetch, pull and push shell out to `git`, with validated arguments.
 
-The core is a commit-graph DAG view with topological and time sort and infinite scroll, hunk- and line-level staging, and branches with merge, rebase, reset and tags. Past that baseline it handles the tasks that usually send people back to the terminal: interactive rebase (reorder, fixup, drop), cherry-pick with conflict detection and continue or abort, and stash push, apply, pop and drop including untracked files.
+GitHub support goes through the `gh` CLI: list, view, create, check out and merge PRs, plus PR badges on branches. It reuses `gh`'s auth, so there's no OAuth flow and no parallel API client to maintain.
 
-Conflict resolution uses one shared three-pane editor (ours, theirs, result) across merge, rebase and cherry-pick instead of three half-built resolvers.
+## An assistant that has to ask
 
-## Blame and history through libgit2
+An in-panel assistant on any OpenAI-compatible API can read the open repo's history, diffs and branches to answer questions or propose a rebase plan. Anything destructive (discard, force-delete, push, merge) needs a hold-to-approve gesture first. Giving a model repo access is easy. Making it ask before it hurts you is the actual feature.
 
-Line-by-line blame and per-file history go through libgit2 via the `git2` crate (`repo.blame_file`), not through a shelled-out process per line. Fetch, pull and push shell out to `git` with argument validation.
+## Testing and shipping
 
-## GitHub without reimplementing GitHub
+The 54 Rust tests build real temporary repositories instead of mocking git, since detached HEADs, conflicted merges and empty repos are far easier to reproduce for real. 31 Vitest tests cover commands, the diff parser, graph layout and the key store. CI runs clippy with warnings as errors, `cargo test`, `cargo audit` and a production audit of the frontend.
 
-PR and issue support goes through the `gh` CLI: list, view, create, checkout and merge PRs, plus branch badges showing open PR status. It inherits `gh`'s own auth instead of needing a separate OAuth flow, and avoids maintaining a parallel GitHub API client.
-
-## An AI assistant with actual tool access
-
-An in-panel assistant using an OpenAI-compatible API has full tool access to the open repository, so it can inspect history, diffs and branches to answer questions or suggest a rebase plan. Destructive actions (discard, force-delete, push, merge) require an explicit hold-to-approve gesture before executing.
-
-## Shipping it
-
-Release builds ship for macOS (Apple Silicon and Intel), Windows and Linux. macOS builds are Developer ID signed and notarized. Windows and Linux assets are updater-signed, not Authenticode or distro-signed. The latest release is v0.1.6 (July 30, 2026) with `GitFlow.Studio_0.1.6_universal.dmg`, `x64-setup.exe`, `amd64.AppImage`, `.deb`, signatures and `latest.json` for the Tauri updater. Five releases exist in all.
-
-The 54 Rust tests spin up real temporary git repos rather than mocking git, and the 31 Vitest tests cover commands, the diff parser, graph layout and the AI key store. CI runs the frontend build, tests and production audit, plus Rust clippy with warnings as errors, cargo test and cargo audit. Audits are clean and CI is green.
-
-## Key decisions
-
-- **Shelling out to `gh` for GitHub integration**: reusing an existing CLI's auth and API surface is less risk than maintaining a parallel GitHub API client
-- **libgit2 for local git operations**: high-level operations such as blame and conflicts use a maintained library, while only fetch, pull and push call the `git` binary
-- **One shared conflict-resolution UI across merge, rebase and cherry-pick**: all three produce the same three-way conflict shape, so one resolver keeps behavior consistent
-- **Hold-to-approve on destructive AI actions**: an assistant with repo tool access needs a hard gate before force-push, discard or merge
-- **Real temporary repos in tests**: detached HEAD, conflicted merges and empty repos are easier to reproduce with actual repositories than with mocks
-
-## Built with
-
-- [Tauri 2](https://v2.tauri.app)
-- Rust with [git2 / libgit2](https://docs.rs/git2)
-- React 19, TypeScript, Vite, Tailwind CSS 4
-- Zustand, TanStack Query and TanStack Virtual
-- Shiki and DOMPurify
-- [`gh` CLI](https://cli.github.com)
-- OpenAI JavaScript SDK
-- GitHub Actions
+There are five releases for macOS (Apple Silicon and Intel), Windows and Linux. macOS builds are Developer ID signed and notarized. Windows and Linux assets are updater-signed only, not Authenticode or distro-signed.

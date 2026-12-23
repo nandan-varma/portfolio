@@ -1,62 +1,66 @@
 ---
 title: Meadows
-description: "A C++17 language toolchain with a custom front end and three backends held to one spec: LLVM 17 native code, a bytecode stack VM, and WebAssembly for a browser playground."
+description: "A small programming language with a hand-written front end, and a native compiler, a bytecode interpreter and a browser playground that must behave identically."
+kind: Compiled language
+stack: [C++17, LLVM 17, WebAssembly, CMake, TypeScript]
+metrics:
+  - { value: "3", label: "ways to run it, one specification" }
+  - { value: "66", label: "conformance programs on every runner" }
+  - { value: "78", label: "Catch2 unit tests" }
 date: "2025-08-22"
 repository: nandan-varma/meadows
 url: https://meadows.nandanvarma.com
 published: true
 ---
 
-I wanted to understand how programming languages actually work: not just "a compiler turns code into machine code" but every step, from raw text to tokens, from tokens to a tree, and from that tree to something a CPU can run. So I built Meadows, a compiled language with C-style syntax. You write `.ms` files, run the compiler, and get a native binary, or you run the same program in the browser playground.
+I wanted to understand how a language actually works, all of it: text to tokens, tokens to a tree, a tree to something a CPU runs. Reading about it wasn't enough, so I built Meadows. It is small, dynamically typed and C-like.
 
-## At a glance
+```meadows
+func fib(n) {
+  if (n < 2) { return n; }
+  return fib(n - 1) + fib(n - 2);
+}
 
-- **Role:** Solo developer (128 commits).
-- **Stack:** C++17, CMake, LLVM 17, clang, Emscripten and Embind, WebAssembly, Catch2, CodeMirror 6, esbuild, TypeScript LSP and VS Code extension, Python differential fuzzer, libFuzzer, GitHub Actions.
-- **By the numbers:** 78 Catch2 unit tests across 7 test files; 66 conformance programs run against the interpreter, native compiler, diagnostics and WebAssembly; 14 Node tests for the playground; 3 backends held to one output spec.
-- **Links:** [Live playground at meadows.nandanvarma.com](https://meadows.nandanvarma.com), [source on GitHub](https://github.com/nandan-varma/meadows), [release 2.0.0](https://github.com/nandan-varma/meadows/releases).
+for (i in range(0, 10)) {
+  print("fib(" + i + ") = " + fib(i));
+}
+```
 
-## One front end, three backends
+You can compile that to a native executable, interpret it, or [run it in the browser](https://meadows.nandanvarma.com). The interesting constraint is that all three have to agree, down to the bytes of stdout and the text of the error messages.
 
-The front end is one pipeline: a lexer that tracks line and column for every token, a hand-written recursive-descent parser with a 9-level operator precedence table, statement-level error recovery and a 256-level nesting cap, a module loader that inlines imports, and a semantic analyzer. From there the program can run through three backends:
+## One front end, two back ends
 
-- **LLVM 17 IR**: the compiler walks the AST, emits typed LLVM IR and hands it to clang++ for optimization and native compilation. An embedded C runtime, `meadows_rt.c`, provides reference counting and exact reclamation
-- **Bytecode stack-machine VM**: a bytecode compiler and stack machine with an explicit frame stack and no host recursion, plus a disassembler behind `--dump-bytecode`
-- **WebAssembly**: an Emscripten and Embind bridge exposing `analyze` and `execute` with an in-memory filesystem so `import` works in the browser
+```
+source > Lexer > Parser > ModuleLoader > SemanticAnalyzer > BytecodeCompiler > Interpreter   (CLI, browser)
+                                                          > CodeGen > LLVM IR > clang       (native)
+```
 
-The conformance suite enforces byte-identical stdout and error text across the interpreter, native compiler, diagnostics and WebAssembly. A differential fuzzer compares the interpreter and compiled output on random programs. All backends share a 10,000-call depth limit, diagnostics are capped at 100 with source spans across imported files, and functions are first-class values with closed functions.
+The front end is hand-written. The parser is recursive descent with statement-level error recovery, so one run reports many syntax errors instead of one. Nesting is capped at 256, which bounds the recursion of every later pass. The module loader splices an imported file's statements in place of its `import` and keeps each diagnostic attached to the file it came from. A lexical error stops the pipeline before parsing, so a stray character doesn't cascade into fifty fake errors.
 
-The language covers variables, functions with recursion, conditionals, for and while loops, arrays, objects, string escape sequences, and a print statement.
+The native back end emits LLVM IR that calls `meadows_rt.c`, a small C runtime that defines the value representation, reference counting and every operation. The runtime is embedded in the compiler at build time, written out next to the IR, and both go through `clang`. Every expression yields an owned value that its consumer releases, and locals are released on every path out of a scope.
 
-## The playground
+The interpreter is a bytecode stack machine with an explicit frame stack. Calls never recurse on the host stack, which matters for the browser: WebAssembly's own stack is small, so recursing natively would put the call-depth limit wherever the engine felt like. With an explicit frame stack, the limit is exactly 10,000 calls, on every runner. The native build runs the program on a 256 MiB thread to match.
 
-The live playground at [meadows.nandanvarma.com](https://meadows.nandanvarma.com) runs the WASM backend with no install or server. It has a CodeMirror 6 editor with multi-file projects, a command palette, completion and hover, go-to-definition, formatting, Vim keys, clickable errors, AST and bytecode views, share links, offline support, and runs in a fresh Web Worker. 14 Node tests cover the playground.
+## Keeping them honest
 
-## Language server and editor support
+Three implementations drift. Floats print differently, an off-by-one in bounds checking shows up in one of them, an error says "index 5" in one and "index 5 out of bounds" in another. Two things stop that.
 
-The repo includes an LSP server (TypeScript, `vscode-languageserver`) and a VS Code extension with syntax highlighting, completions, hover information and compiler-backed diagnostics for `.ms` files. Both build in CI, and neither is published to the VS Code Marketplace or OpenVSX.
+First, `tests/conformance` holds 66 programs with their exact expected stdout and, for failing ones, exact stderr and exit status. The same suite runs under the interpreter, the native compiler, the diagnostics checker and the WebAssembly build. The expected files are the specification, so updating one means reading the diff by hand.
 
-## Tests and CI
+Second, a differential fuzzer in Python generates random programs and requires the interpreter and the compiled binary to agree. Two independent implementations are a cheap oracle: I don't need to know the right answer, only that they disagree. There are also libFuzzer harnesses for the lexer and parser.
 
-The test suite has 78 Catch2 unit tests across lexer, parser, semantic analysis, interpreter, code generation, diagnostics and loader tests, plus 66 conformance programs run against four runners, an examples suite, the differential fuzzer, 14 playground tests, and libFuzzer harnesses for the lexer and parser.
+CI runs the native matrix on Ubuntu and macOS with warnings as errors, an ASan and UBSan job, a clang-format check, the WebAssembly build with its tests, and CodeQL.
 
-CI runs a native matrix on Ubuntu and macOS with LLVM 17 and warnings as errors, an ASan and UBSan job for the compiler, interpreter and compiled programs, a clang-format check, a WebAssembly build with conformance and playground tests and build, LSP and VS Code extension typecheck and `npm audit`, and CodeQL. All jobs were green on December 11, 2026. A deploy workflow publishes the playground to GitHub Pages on the custom domain, and the release workflow shipped 2.0.0 on November 20, 2026.
+## The browser and the editor
 
-## Key decisions
+The playground runs the interpreter compiled to WebAssembly through Emscripten and Embind, exposing `analyze` and `execute`. Project files go into an in-memory filesystem so `import` works like it does on disk, and output comes back as raw bytes so an embedded NUL survives. Every run gets a fresh Web Worker, so an infinite loop can be killed and never freezes the page. A second long-lived worker does analysis for inline diagnostics.
 
-- **Recursive descent over a parser generator**: a hand-written parser gives exact control over error recovery and source spans, and the precedence levels stay explicit in code
-- **LLVM IR over direct assembly**: LLVM handles register allocation, instruction selection and ABI, so the compiler works on any target LLVM supports
-- **Three backends held to one spec**: the bytecode VM serves the browser and the LLVM backend serves native executables, and the conformance suite keeps their output and error text identical
-- **A differential fuzzer over interpreter and compiled code**: two independent backends are a cheap oracle for catching semantic drift
-- **An LSP server alongside the compiler**: editor diagnostics use the same parser and semantic analysis as the compiler
+The editor is CodeMirror 6, with multi-file projects, a command palette, completion, hover, go-to-definition, formatting, Vim keys, AST and bytecode views, share links and offline support. The same `Meadows --lsp-diagnostics` mode that powers the playground's checks also feeds a language server and a VS Code extension, so editor errors come from the compiler's own parser and analyzer. Neither is published to a marketplace.
 
-## Built with
+## What was hard
 
-- C++17 and CMake
-- [LLVM](https://llvm.org) 17 and clang
-- [Emscripten](https://emscripten.org) and Embind
-- [Catch2](https://github.com/catchorg/Catch2) and libFuzzer
-- CodeMirror 6 and esbuild
-- TypeScript and `vscode-languageserver`
-- Python differential fuzzer
-- GitHub Actions, ASan and UBSan, CodeQL
+Deciding what the language is not. Functions are closed: they see their parameters, their locals and other functions, never top-level variables. A name has exactly one meaning. That is restrictive, and it is the reason name resolution and the native backend stayed simple enough to match the interpreter.
+
+Memory was the other one. Compiled programs use reference counting, so acyclic data is reclaimed exactly, and a self-referencing array is not freed before the program exits. The language reference says so and a conformance program tests it. Fixing it means a cycle collector, which would be a project of its own.
+
+`2.0.0` was a rewrite of the front end and interpreter from one spec, with native code gaining the language's full semantics. 128 commits, solo.

@@ -1,34 +1,29 @@
 ---
 title: Calendar
-description: "A native macOS calendar app built directly on EventKit - reads and writes your real system calendars, with drag-and-drop rescheduling and a small in-house design-token system."
+description: "A native macOS calendar app that reads and writes your real system calendars through EventKit, so there is nothing to sync."
+kind: macOS app
+stack: [Swift, SwiftUI, EventKit, Combine, AppKit]
 date: "2026-03-04"
 repository: nandan-varma/cal
 published: true
 ---
 
-Apple's own Calendar app is fine, but I wanted to see what building a calendar app actually on top of EventKit looked like - not a toy app with its own separate event store, but one that reads and writes the same calendars macOS itself uses. Everything you do in this app shows up in your real calendar, immediately.
+Apple's Calendar app is fine. I wanted to know what it takes to build one on the same foundation, not a toy with its own private event store, but an app where an event you create shows up in your real calendar right away.
 
-## Built directly on the system's own data
+## No second database
 
-An `@MainActor`, `ObservableObject`-based `CalendarService`, using Combine, mediates `EKEventStore` authorization state, calendar lists, and events out to SwiftUI views. There's no shadow data model duplicating what EventKit already tracks - the app's state *is* the system's calendar state, which means there's nothing to sync and nothing that can drift out of consistency with Calendar.app or any other calendar client.
+The usual way to build a calendar is to keep your own copy of the events and sync it with something. Sync is where calendar apps go to die. So I skipped it.
 
-Events support drag-and-drop rescheduling directly against the EventKit store, so moving an event in this app's UI is the same underlying write as dragging it in Apple's own Calendar.
+A `CalendarService`, an `@MainActor` `ObservableObject` using Combine, sits between `EKEventStore` and the SwiftUI views. It publishes the authorization state, the calendar list and the events. That's all. The app's state is the system's calendar state, so it can't drift from Calendar.app or any other client.
 
-## First-run permission, and a proper design system
+Drag-and-drop rescheduling works the same way. Moving an event in the Day, Week or Month view is the same EventKit write as dragging it in Apple's app.
 
-An `OnboardingCoordinator` handles the first-run flow of requesting calendar access - EventKit permissions are the kind of thing that need clear framing the first time, not a bare system dialog with no context. And rather than styling views ad hoc, there's a small in-house design-token system - `DesignTokens`, `ColorPalette`, `Typography`, `Spacing` - so the app has one consistent source for color, type, and spacing decisions instead of magic numbers scattered across views.
+## Asking for access without a cold prompt
 
-The app has both unit and UI test targets; the unit target currently has 5 test cases, and there are 2 UI test functions. Any bug in the EventKit integration touches the user's actual calendar data, not a disposable test fixture, so the targets exist even though the suite is still small.
+EventKit permission is a bare system dialog with no context. An `OnboardingCoordinator` runs the first-launch flow and explains why the app wants calendar access before the system asks.
 
-## Key decisions
+Styling goes through a small token system (`DesignTokens`, `ColorPalette`, `Typography`, `Spacing`), so changing a spacing value happens in one place instead of across every view.
 
-- **EventKit as the only data model, no separate store** - a calendar app with its own database would need a sync layer to stay consistent with the system calendars, and could drift out of sync; reading and writing `EKEventStore` directly means there's nothing to keep in sync
-- **A dedicated onboarding flow for calendar permissions** - EventKit's permission dialog alone doesn't explain why access is needed; a coordinated first-run flow sets that context before the system prompt appears
-- **An in-house design-token system over ad hoc SwiftUI styling** - hardcoding colors and spacing per-view means every visual tweak touches N files; centralizing them means changing a spacing value once actually changes it everywhere
+## Testing
 
-## Built with
-
-- Swift 5.9+ + SwiftUI + AppKit
-- EventKit (`EKEventStore`) - reads/writes real system calendars
-- Combine - `CalendarService` state
-- Unit + UI test targets
+Bugs here touch someone's real calendar, which makes testing matter more. There are unit and UI test targets, but the suite is small: a handful of unit cases and a couple of UI tests.

@@ -1,44 +1,29 @@
 ---
 title: Font Synthesis
-description: "A PyTorch reimplementation, from an upstream TensorFlow codebase, of Alex Graves' 2013 handwriting-synthesis RNN: a 3-layer LSTM with windowed attention and a mixture-density output head."
+description: "A PyTorch port of Alex Graves' 2013 handwriting network that draws pen strokes from text, trained and run on Apple Silicon."
+kind: Handwriting neural net
+stack: [PyTorch, Python, LSTM, Apple MPS, SVG]
 date: "2026-06-06"
 repository: nandan-varma/font-synthesis
 published: true
 ---
 
-I already had a project ([Handwriting](/projects/handwriting)) that renders typed text as a handwritten-looking PDF using a fixed font. This is a different problem: generate actual pen strokes from a neural network that learned handwriting the way Alex Graves' 2013 paper "Generating Sequences With Recurrent Neural Networks" describes.
+My [Handwriting](/projects/handwriting) project turns typed text into a handwritten-looking PDF, but it does it with a font. Every "a" is the same "a". This one is the real thing: a neural network that decides where the pen goes, one point at a time, so no two letters match.
 
-The project descends from an existing open-source TensorFlow implementation, otuva/handwriting-synthesis. I reimplemented its training and inference pipeline in PyTorch for Apple Silicon, adding a desktop GUI.
+The idea is Alex Graves' 2013 paper, "Generating Sequences With Recurrent Neural Networks". The code descends from an open-source TensorFlow implementation (otuva/handwriting-synthesis). That one was TensorFlow 1 in compatibility mode with no way onto an Apple GPU, so I rewrote the training and inference in PyTorch for my M-series Mac and added a desktop GUI.
 
-## What changed
+## How the pen moves
 
-Commit `fc1ff17f` replaced all the upstream TensorFlow modules (+1,071/-1,969 lines) with a PyTorch implementation. The project has 13 Python files and 839 code lines in all. There is no test suite and no CI workflow.
+The model never sees an image. It sees a sequence of pen points and predicts the next one. Three stacked LSTMs (512 units each, with LayerNorm) do the remembering. The part I like is the attention window: while the network draws, it keeps a soft pointer into the text you asked for, so it knows which letter it is currently on and when to move to the next one. Without that, you get plausible scribble that says nothing.
 
-## Architecture
+The output is not a coordinate. It is a mixture of 30 Gaussians over where the pen goes next, plus a separate pen-up probability. Sampling from the mixture is what gives you human-looking wobble.
 
-Three stacked LSTM layers with 512 hidden units and LayerNorm process pen-stroke sequences. A window-based soft attention mechanism with 10 mixture components aligns the strokes being generated to the input characters, so the network knows which letter it is drawing. A mixture-density network head with 30 components models the (x, y) pen position at each timestep, and a separate Bernoulli head predicts pen-up events. The vocabulary has 65 symbols.
+There is one knob at generation time, `bias`. It sharpens the mixture, so low values give loose, varied writing and high values give neat, uniform strokes. You can also prime the network with a reference sequence, and 13 IAM style vectors ship in the repo, so it continues in that writer's hand.
 
-At inference a `bias` parameter scales the mixture weights for legibility: low bias produces more varied handwriting, high bias produces cleaner and more uniform strokes. The model can be primed on reference style vectors: 13 IAM style vectors ship in `model/style/style-0..12-*.npy`.
+Output is SVG paths, because the model predicts continuous positions and vectors keep that precision at any size. The GUI (tkinter, CairoSVG) lets you type, pick a style and bias, and export to PDF.
 
-## GUI and output
+## Honest notes
 
-The tkinter desktop GUI uses CairoSVG and Pillow for interactive generation, with style priming, a bias control, and optional PDF export through svglib and reportlab. Output is SVG vector strokes with configurable color and width per line.
+No pretrained checkpoint is committed. Generation raises an error telling you to train first. The default config is 60,000 steps, which the repo estimates at 8 to 10 hours on an M4 Air, so the repo includes an `overnight.sh` that prepares data, trains and writes a proof SVG while you sleep.
 
-No pretrained checkpoint is committed. `handwriting/generate.py` raises `FileNotFoundError("No checkpoint found... Train first")` when no model exists, so training has to run before generation.
-
-## Rewriting it for Apple Silicon
-
-The upstream code was TensorFlow 1 in TF2 compatibility mode with no path to Apple Silicon's GPU. The PyTorch rewrite targets MPS instead, uses PyTorch 2.3 or newer, and adds a `font-synth` CLI alongside the GUI. The README is stale from the TensorFlow era; the code is the source of truth.
-
-## Key decisions
-
-- **Full PyTorch rewrite over patching TF1**: TF1 compatibility mode is a dead end for Apple Silicon; a clean rewrite with native MPS support was less total effort
-- **SVG stroke output over rasterized images**: the model predicts continuous pen positions, and vector paths preserve that precision at any scale
-- **Reimplementation from the upstream codebase, stated plainly**: the architecture is Graves 2013 as implemented upstream, and the work here is the PyTorch port, GUI and MPS support
-
-## Built with
-
-- Python 3.10+ and PyTorch 2.3+ (MPS)
-- NumPy and SciPy
-- svgwrite, Pillow and CairoSVG
-- tkinter, optional svglib and reportlab for PDF export
+The README is still from the TensorFlow era and quotes old layer sizes. The code is the source of truth. The port is mine; the architecture is Graves' and the upstream author's.

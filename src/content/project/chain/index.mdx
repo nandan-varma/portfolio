@@ -1,44 +1,26 @@
 ---
 title: Chain Reaction
-description: "A browser Chain Reaction game with 3D rendering through React Three Fiber and Three.js, and real-time state via Firebase Realtime Database."
+description: "A 3D, multiplayer take on the Android game Chain Reaction, where orbs explode into their neighbours and one move can flip the whole board."
+kind: Browser game
+stack: [React Three Fiber, Three.js, React, Firebase, TypeScript]
 date: "2023-11-03"
 repository: nandan-varma/chain
 url: https://chain.nandanvarma.com
 published: true
 ---
 
-Chain Reaction is a turn-based strategy game where you place orbs in cells and trigger chain explosions across the board. I played it constantly on Android as a kid, but the app got abandoned. So I rebuilt it myself, this time in 3D.
+I played Chain Reaction on Android constantly as a kid, until the app got abandoned. So I rebuilt it for the browser, this time in 3D.
 
-## Features
+The rules fit in one line: put an orb in a cell, and when a cell holds as many orbs as it has neighbours, it explodes and pushes one orb into each of them. Corners explode at 2, edges at 3, everything else at 4. Explosions capture the neighbouring cells, which can push those over their limit too. That cascade is the whole game.
 
-- 3D rendered board using Three.js and React Three Fiber
-- Two-player turn-based play with cell capacity by board position: corner 2, edge 3, center 4
-- Explosion and chain processing through game logic in `lib/game-logic.ts`
-- Real-time game state through Firebase Realtime Database
-- Next.js 16 App Router with React 19 and TypeScript
-- Error boundary around the game UI
+## How it works
 
-## Stack
+The game logic is a handful of pure functions in `src/lib/game-logic.ts`. `applyMove` clones the board, drops the orb, then resolves explosions in rounds until nothing is over its limit. Each round is recorded, so the UI gets the board and the exact list of explosions that produced it.
 
-- Next.js 16, React 19, TypeScript
-- Three.js, @react-three/fiber and @react-three/drei
-- Firebase Realtime Database
-- Tailwind CSS 4
-- oxlint and Prettier
+That list is what makes the 3D part easy. The renderer never has to work out what happened. It replays the rounds and flies orbs from the exploding cell to each neighbour, then settles on the final board. Game state lives in Firebase Realtime Database, so a second player joins the same game and sees the same board without me running a server.
 
-The repo has 40 commits from November 2023 to December 2026, no test suite, and no CI workflows. The game types define two players (`Player = 1 | 2`), despite an older README line about three.
+The board is drawn with React Three Fiber, which keeps the scene as plain React components instead of imperative Three.js setup code.
 
-## Key decisions
+## Notes
 
-- **React Three Fiber over raw Three.js**: the scene stays declarative and component-driven, mapping board state to React renders
-- **Immutable state per turn**: each move produces a new board snapshot, and the explosion chain is a sequence of derived states, which keeps animation replay simple
-- **Firebase Realtime Database for game state**: real-time sync comes without managing a custom WebSocket server
-- **Cell capacity derived from board position**: corners, edges and interior cells hold different amounts, which drives the chain reaction logic
-
-## Built with
-
-- [Next.js](https://nextjs.org) 16 and React 19
-- [Three.js](https://threejs.org) and [React Three Fiber](https://docs.pmnd.rs/react-three-fiber)
-- [Firebase](https://firebase.google.com)
-- [Tailwind CSS](https://tailwindcss.com)
-- oxlint and Prettier
+The page and the README used to say three players. The types say `Player = 1 | 2`, so it is two. The app started on Next.js and is now a Vite and React Router SPA served as a static Cloudflare Worker.

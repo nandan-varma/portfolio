@@ -1,13 +1,15 @@
 ---
 title: RepLog
-description: "A local-first strength-training tracker in Expo and React Native with on-device SQLite and an AI coach backed by a Cloudflare Worker."
+description: "A local-first workout tracker for iOS and Android where an AI coach runs its tools on your phone, against your own SQLite data."
+kind: Mobile app
+stack: [Expo, React Native, SQLite, Cloudflare Workers, AI SDK]
 date: "2025-05-25"
 repository: nandan-varma/RepLog
 url: https://replog.nandan.fyi
 published: true
 ---
 
-Most fitness apps want an account, an internet connection, and your data. I wanted something that works offline, stores everything on-device, and does not require signing in to log a set of squats. So I built RepLog.
+Most fitness apps want an account, a connection and your data before you can log a set of squats. I wanted the opposite: open the app, tap, done. Everything stays on the phone, and Apple Health holds workouts and body weight. There are no accounts and no ads.
 
 <br/>
 
@@ -15,41 +17,18 @@ Most fitness apps want an account, an internet connection, and your data. I want
   <source src="https://files.nandan.fyi/media/c50a0b53d55d-fitness-demo.mov" type="video/mp4"/>
 </video>
 
-## What it does
+## A coach with no database
 
-- Local-first workout tracker in Expo and React Native where all workout data lives on-device in SQLite through `expo-sqlite`, with no accounts and no server-side workout data
-- Schema with WAL mode, foreign keys and cascades for workouts, workout_exercises and sets
-- Exercise library and search
-- An AI coach and quick-log through a Cloudflare Worker: the app runs the coach's tools on-device against local SQLite and streams the results back, and the model runs on Workers AI
-- Shared Zod schemas keep the app and server in sync
+I wanted an AI coach that can plan a week, log a workout and fix a typo in last Tuesday's bench press. The usual design puts the user's data on a server so the model can reach it. I didn't want a server holding workout data.
 
-## AI coach
+So the tools run on the phone. The Cloudflare Worker only does inference: `POST /api/chat` streams the model's reply (Workers AI, rate-limited per IP) and contains no tool code at all. When the model asks to call a tool, the app executes it against local SQLite and streams the result back. The coach uses the same write functions as the UI, so it can't do anything you couldn't do by hand.
 
-The Worker exposes two API routes: `POST /api/chat`, which streams the coach's replies with the AI SDK and is rate-limited per IP, and `POST /api/report`, which stores reports of coach replies in Workers KV for 90 days. The model runs through the Workers AI binding using `AI_LARGE_MODEL`, with `COACH_ENABLED` as a kill switch, so there is no API key to manage. The coach's tools have no server-side code; the app executes them on-device and sends the results back. The shared `replog-shared` package holds the exercise type and the coach's tool schemas, validated with Zod, so app and server can't drift.
+A small shared package holds the exercise type and the tool schemas, validated with Zod. App and server import the same definitions, so they can't drift apart. There's a `COACH_ENABLED` kill switch on the Worker, and no API key to leak because the model is a Workers AI binding. Users can report a bad coach reply; reports go to Workers KV and expire after 90 days.
+
+## Data on the device
+
+Everything lives in SQLite through `expo-sqlite` and Drizzle, with generated migrations applied at launch. Writes go through one `actions.ts`, reads through one `queries.ts`, and a small live-query layer re-runs a query after any write, so screens stay current without a state library. Settings are a single Zod-validated JSON row. Strong and Hevy CSV imports and JSON backups mean you can leave, or arrive, with your history.
 
 ## Status
 
-Sole developer: designed and built the app and configured EAS Build and submit profiles. The repo has an app test suite (`pnpm --filter replog-app test`) and no over-the-air update setup (`expo-updates` is not included).
-
-## Stack
-
-- Expo SDK 58, React Native 0.88, React 19, Expo Router 58
-- expo-sqlite 58, TypeScript 6, Zod 4
-- Cloudflare Workers, Workers AI and the AI SDK 7
-- EAS Build and Submit, pnpm workspace, fuse.js, ESLint
-
-## Key decisions
-
-- **Local-first over cloud-first**: all workout data lives in SQLite on device, so no account or network is needed to log a set
-- **Cloudflare Worker as the AI proxy**: model calls go through the Worker, which holds the coach model on Workers AI and rate-limits requests while the app runs every tool on-device
-- **Shared Zod schemas**: one package defines the request and response contracts for both app and server
-- **Expo with EAS build profiles**: managed builds without maintaining native toolchains locally
-
-## Built with
-
-- [Expo](https://expo.dev) and [React Native](https://reactnative.dev)
-- [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/)
-- TypeScript, Zod
-- Cloudflare Workers, Workers AI and the AI SDK
-- Drizzle ORM
-- EAS Build
+It's in the App Store, and the repo is open source. The latest release added a rest-timer Live Activity, Apple Health integration and an overhaul of the launch flow after 1.0 showed a blank screen on fresh installs. I'd rather say that than hide it: shipping to real devices found a bug my simulator never did.

@@ -1,53 +1,54 @@
 ---
 title: Tallo
-description: "A job-search data pipeline and public read-only API for live job postings on Cloudflare Workers, with an Astro 7 site, a Node CLI and a SwiftUI macOS sweep controller."
+description: "A public job-search API over millions of live postings collected straight from employers' own career sites, with no key and no account."
+kind: Job data platform
+stack: [Cloudflare Workers, Hono, D1 + R2, TypeScript, Astro, Swift]
+metrics:
+  - { value: "3.44M", label: "postings collected, all time" }
+  - { value: "11,054", label: "company boards across 32 platforms" }
+  - { value: "988", label: "Vitest tests in CI" }
 date: "2026-10-23"
 repository: nandan-varma/tallo
 url: https://tallo.nandan.fyi
 published: true
 ---
 
-tallo collects job postings from employer career sites and exposes them through a public read-only API and website at [tallo.nandan.fyi](https://tallo.nandan.fyi). It started as a source list and a fetcher for my own job search, then grew into a pipeline, API, web app, CLI and native macOS controller.
+When I started job hunting, I wanted one place to search every posting at the companies I cared about, filtered the way I wanted. Aggregators bury results under ads and reposts. Each employer's own site is accurate but there are thousands of them, and they all work differently.
 
-## At a glance
+So I wrote a fetcher for a few applicant tracking systems. Five weeks and a few hundred commits later it is a pipeline, a public API, a website, a CLI and a macOS menu-bar app. It has collected 3.44M postings from 11,054 boards on 32 platforms, from Greenhouse and Lever to Workday and Walmart's own site. Every result links to the employer's application page. It stores nothing about people.
 
-- **Role:** Solo developer (337 commits over five and a half weeks).
-- **Stack:** Cloudflare Workers, Hono, Cloudflare D1, Cloudflare R2, Drizzle ORM, Zod, Astro 7, React 19, TypeScript, Swift, SwiftUI, Node CLI, Vitest.
-- **By the numbers:** 3,441,563 postings collected all time, 10,649 employers and 11,054 boards tracked in the Dec 10, 2026 status snapshot (810,355 open jobs at that time); 32 platform source definitions; 159 test files and 988 Vitest tests in CI; 337 commits in five and a half weeks.
-- **Links:** [Live at tallo.nandan.fyi](https://tallo.nandan.fyi), [API schema](https://tallo.nandan.fyi/v1/openapi.json), [source on GitHub](https://github.com/nandan-varma/tallo).
+Try it: `curl "https://tallo.nandan.fyi/v1/search?title=backend+engineer&location=remote&limit=5"`. No key. The [OpenAPI schema](https://tallo.nandan.fyi/v1/openapi.json) is generated from the same Zod schemas as the validation, and `/llms.txt` describes the API for AI readers. I wrote about the other half of my search, the AI that read the postings, in [the job-search post](/blog/job-search). Tallo is the part that stayed after I stopped needing it.
 
-One caveat on freshness: the last collection run was November 29, 2026, and postings hide after 14 days without a sweep, so live freshness is currently degraded even though the Dec 10 snapshot counted 810,355 open jobs.
+## One folder per platform
 
-## How collection works
+Every platform is a folder with four things: `list` streams the board's postings, optional `detail` fetches extra data, `map` is a pure function into one shared shape, and `fingerprint` says which part of a listing signals a real change. Adding a platform touches one folder and one registry line.
 
-32 platform source definitions in JSON feed either a Mac runner (`tallo sync`) or a cloud collector. The collector ingests postings into Cloudflare D1 through Drizzle ORM for facts such as title, company, location and dates, and stores descriptions and raw packs in R2. Golden-ranking tests check search ordering, and D1 migrations are versioned with the schema.
+The fingerprint is what keeps daily runs cheap. Workday, for example, prints "Posted 3 days ago", which changes every day and means nothing. The fingerprint drops it. A hash of the fingerprint plus the platform version goes to the server, which says which postings are new or changed, and only those get detail fetches. An unchanged board costs two calls.
 
-## Public API
+Platforms fight back, so the HTTP layer is the only network code and it is strict: HTTPS only, a host allowlist per platform, private addresses blocked, response size caps, and a per-host concurrency and delay. Workday caps every query at 2,000 results, so the collector splits a capped slice by facet (state, job family) recursively and dedupes. A slice it can't split reports the listing incomplete.
 
-The Workers API is built with Hono and Zod. It exposes:
+## Never close a job you didn't see go
 
-- `/v1/search` with filters for title, company, location, country, postedWithin and sort, cursor pagination, and `excludedNoCountry` warnings
-- `/v1/jobs/:id` and `/v1/jobs/:id/description`
-- `/v1/companies` and `/v1/titles`
-- `/v1/openapi.json` and a generated `/llms.txt`
+The nasty bug in this kind of system is a false closure: a fetch half-fails, the listing looks short, and a hundred live jobs get marked gone. The rule is strict. A posting closes only when it is missing from a complete, non-empty listing on two consecutive runs. Failed and partial runs close nothing. Runs are idempotent on a run ID and sharded by board hash, so an interrupted sweep resumes where it stopped.
 
-There is no auth key and no rate-limit account to create.
+I also refused to guess. If a source states no country, the field is null. It is never parsed out of the description. That has a cost: filtering by `country=US` skips about a fifth of postings whose source gives free text only. So the API says so, with an `excludedNoCountry` count on the last page, instead of quietly returning less.
 
-## Web, CLI and macOS clients
+## Storage and the API
 
-- **Web:** an Astro 7 site on Cloudflare Workers at tallo.nandan.fyi
-- **CLI:** a Node CLI built on commander, ky, p-queue, pino, undici and zod
-- **macOS:** a Swift and SwiftUI menu-bar controller (TalloSweepKit) with cooldowns, a stale horizon, and pausing on battery, thermal or offline state
+Facts like title, company, location and dates go in D1 through Drizzle, with SQLite FTS5 for search. Descriptions and raw source payloads go in R2, content-addressed so a repeated description costs nothing. I skipped per-job "last seen" timestamps because they would rewrite every row every day. Presence comes from set difference against each complete listing instead.
 
-## Testing and operations
+The API is Hono and Zod on Workers. Search takes filters, sort modes and cursors that are checksummed against their query, so a cursor can't be replayed against a different search. Errors are written for a model to read and correct, since the main callers are people's own AI assistants.
 
-The repo has 159 test files and 988 Vitest tests, all run in CI. Operations are scripted too: a sharded sweep workflow resumes by board hash, and one release command runs check, D1 migrate, deploy API, deploy web and a smoke test. AGPL-3.0 docs cover the research, runbook, architecture and platform guides.
+## A warehouse and an AWS pipeline
 
-## Built with
+Later I added the data-engineering half. A daily AWS sample (EventBridge, SQS, Lambda, DynamoDB, all in Terraform, with CloudWatch alarms into SNS) collects postings and compacts them into Parquet on R2. dbt and DuckDB model that into marts for current postings, employer activity and platform freshness, guarded by data-quality tests. Lambda concurrency is capped, and I kept the sample small on purpose, so the bill stays boring.
 
-- Cloudflare Workers, D1 and R2
-- Hono, Drizzle ORM, Zod
-- Astro 7 and React 19
-- TypeScript, Swift and SwiftUI
-- Node CLI and Vitest
-- GitHub Actions
+## Clients
+
+The web app is Astro on a Worker. The CLI (`tallo sync`, `verify`, `sweep`) runs the same collection engine as the cloud collector. The macOS app, Tallo Sweep, is a SwiftUI menu-bar controller that runs sweeps with cooldowns and pauses on battery, thermal pressure or no network. Collection runs from my Mac partly for a dull reason: some sites only answer from a home IP.
+
+## Where it stands
+
+The last collection run was November 29, and postings hide after 14 days without a fresh listing, so live freshness is degraded right now. The cloud collector is built and switched off while I sort out the cost, with a hard $1 spend cap on the Workers families. That is a deliberate trade: a stale catalog is cheaper than a surprise bill. Some limits are accepted and documented: search lists at most 300 results per query, and a few sites, like Uber and Eightfold tenants, are not scraped because their robots.txt or access rules say no.
+
+The part I'm happiest with is how little there is in the database that wasn't stated by an employer. The reader judges fit, and the data stays honest.

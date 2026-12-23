@@ -1,53 +1,31 @@
 ---
 title: Sigrun
-description: "A capability-based microkernel OS in Rust, modeled on seL4's security model. It boots end-to-end in QEMU and enters a ring-3 init function over SYSCALL/SYSRET."
+description: "A microkernel in Rust modelled on seL4, where every resource is an unforgeable capability, booting through to ring 3 in QEMU."
+kind: Microkernel in Rust
+stack: [Rust, x86_64, no_std, QEMU]
+metrics:
+  - { value: "59", label: "unit tests, plus a QEMU boot test in CI" }
 date: "2026-02-19"
 repository: nandan-varma/sigrun
 published: true
 ---
 
-MarsOS taught me what a monolithic kernel looks like from the inside. Sigrun is the opposite question: what if the kernel itself barely does anything, and every resource (memory, IPC endpoints, interrupts) is just an unforgeable capability a process either holds or does not?
+MarsOS taught me what a monolithic kernel looks like from inside. Sigrun asks the opposite question: what if the kernel barely does anything, and every resource (memory, IPC endpoints, interrupts) is a capability a process either holds or does not?
 
-That is the seL4 model. I wanted to build one, not just read about object capabilities.
+That is the seL4 model. I wanted to build it, not just read about it.
 
-## At a glance
+## From GRUB to ring 3
 
-- **Role:** Solo developer (18 commits).
-- **Stack:** Rust nightly, `#![no_std]`, GRUB2 multiboot2, x86_64, QEMU, GitHub Actions.
-- **By the numbers:** 59 Rust unit tests across capability, IPC, memory, scheduler and timer modules; CI green including a QEMU boot test; 11,481 lines of Rust across 82 files.
-- **Links:** [Source on GitHub](https://github.com/nandan-varma/sigrun). No hosted demo; it boots in QEMU.
+GRUB2 hands off in 32-bit protected mode. A hand-written transition enters long mode, then the kernel brings up the frame allocator, page tables, GDT and TSS, all 256 IDT vectors, the APIC, and a LAPIC timer calibrated against the PIT. The round-robin scheduler takes over from there.
 
-## Boot to ring 3
+`SYSCALL` and `SYSRET` are wired through the `LSTAR` and `STAR` MSRs with a ring-3 context-switch trampoline. An init function linked into the kernel binary, `user_init_process`, runs in ring 3 and calls `sys_write`, `sys_getpid` and `sys_exit`. It is not yet a separate userspace binary, and page permissions currently cover the whole first 4 GB. I would rather say that here than have you find it.
 
-GRUB2's multiboot2 loader hands off in 32-bit protected mode. From there a hand-written transition enters 64-bit long mode, then brings up the frame allocator, page tables, GDT/TSS, a full IDT with all 256 vectors, the APIC, and a PIT-calibrated LAPIC timer before the round-robin scheduler takes over. The kernel lands in an interrupt-driven idle loop.
+## Capabilities, not permissions
 
-`SYSCALL` and `SYSRET` entry is set up through the `LSTAR` and `STAR` MSRs, plus a ring-3 context-switch trampoline. The init function, `user_init_process`, is linked into the kernel binary and calls `sys_write`, `sys_getpid` and `sys_exit` through that path. A separate userspace init binary is not yet spawned as a real process, and page permissions currently cover the whole first 4GB.
+Every kernel resource is reached through a `CapabilitySlot` in a per-process `CapabilityTable`. If you do not hold the slot, the thing does not exist for you. Capabilities can be moved, copied or loaned, with bitflag rights that can only be narrowed on the way down.
 
-## Capabilities instead of permissions
+IPC follows the same rule. Channels, endpoints, wait sets and shared memory regions are gated by capabilities, so a process can only talk to an endpoint it was given. The design puts drivers, filesystems and the network stack in userspace behind this IPC, which keeps the trusted kernel small and lets a service crash without taking the system with it. Those services are still scaffolds.
 
-The object-capability security model is inspired by seL4: every kernel resource is reached through a `CapabilitySlot`, an unforgeable reference a process either has in its `CapabilityTable` or does not. Per-process `CapabilityTable` and global `CapabilityRegistry` structures support move, copy and loan transfer modes, with bitflag `CapRights` for fine-grained permission derivation.
+## Checks
 
-IPC is built on the same rule. `Channel` and `Endpoint` types, async `WaitSet` notifications, message queues and `SharedMemoryRegion`s are capability-gated at the addressing level, so a process can only reach an endpoint it holds a capability to. The capability and IPC modules are tested in isolation; userspace services are still scaffolds.
-
-## Why a microkernel
-
-Drivers, filesystems and the network stack are designed to live in userspace as services over capability IPC, not in the kernel. That keeps the trusted computing base small on purpose: the kernel only needs scheduling, memory, capabilities and IPC, and other services can crash without taking the system down. The design targets cloud-native virtualized workloads on KVM, Xen and VMware.
-
-## Tests and CI
-
-59 Rust unit tests cover capability tables and rights, IPC channels and endpoints, memory and heap, the scheduler and the timer. CI runs fmt checks, cargo check for the bare-metal kernel and boot crates and the userspace host crates, host tests, clippy with warnings as errors on userspace, report-only clippy on the kernel, and a QEMU boot-test job that waits for a serial ready marker. CI is green, including the QEMU boot test.
-
-## Key decisions
-
-- **Object capabilities over ACLs**: an unforgeable reference can be checked at the point of use and passed to another process as a value
-- **`#![forbid(unsafe_op_in_unsafe_fn)]`**: every unsafe operation inside an unsafe fn still needs its own unsafe block, so each one carries a local justification
-- **Microkernel over monolithic**: MarsOS explored the monolithic side; Sigrun exists to minimize the trusted computing base even though it costs more IPC round trips
-- **x86_64 first, ARM64 planned but not started**: get one boot path, capability model and IPC design correct before generalizing
-
-## Built with
-
-- Rust nightly, `#![no_std]`
-- GRUB2 multiboot2
-- x86_64 with `extern "x86-interrupt"` handlers and `global_asm!`
-- QEMU
-- Cargo workspaces and GitHub Actions
+CI runs fmt, clippy (as errors on userspace), host tests, and a QEMU job that boots the kernel and waits for a serial ready marker. `#![forbid(unsafe_op_in_unsafe_fn)]` makes each unsafe operation carry its own block and its own justification. ARM64 is planned, not started.

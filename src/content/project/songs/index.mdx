@@ -1,53 +1,38 @@
 ---
 title: Songs
-description: "A music streaming app rebuilt as a pnpm monorepo with a Hono API, a Next.js 16 web app and a SwiftUI iOS app with an on-device recommender."
+description: "A music app with a Hono API on Cloudflare Workers, a React web player and an iOS app whose recommender runs on the phone and was tuned offline."
+kind: Music streaming app
+stack: [Swift 6, SwiftUI, Hono, React 19, Cloudflare Workers]
+metrics:
+  - { value: "0.287", label: "nDCG@20 vs 0.001 to 0.005 for popularity" }
+  - { value: "17,645", label: "songs in the offline research set" }
 date: "2023-05-24"
 repository: nandan-varma/songs
 url: https://songs.nandanvarma.com
 published: true
 ---
 
-Songs is a music streaming app that started as a web player and was rebuilt in November 2026 as a pnpm monorepo: a Hono API, a Next.js 16 web app, and a Swift 6 SwiftUI iOS app with an on-device recommender. The web app is live at [songs.nandanvarma.com](https://songs.nandanvarma.com).
+Songs started in 2023 as a web player. In November 2026 I rebuilt it as a pnpm monorepo with three apps: a Hono API on Cloudflare Workers, a React web app at [songs.nandanvarma.com](https://songs.nandanvarma.com), and a SwiftUI iOS app. The catalogue is the unofficial JioSaavn API, and the API derives from [sumitkolhe/jiosaavn-api](https://github.com/sumitkolhe/jiosaavn-api).
 
-## At a glance
+The part I cared about most was the recommender. I did not want to ship a guess, so I measured first.
 
-- **Role:** Solo developer (212 commits).
-- **Stack:** Swift 6, SwiftUI, Hono, Next.js 16, React 19, TanStack Query, Zustand, nuqs, Zod, pnpm, Vitest, Biome, GitHub Actions.
-- **By the numbers:** 904 crawled JioSaavn playlists, 17,645 songs and 3,708 audio analyses in the offline recommendation research; learned-stack nDCG@20 of 0.287 ± 0.010 against 0.001 to 0.005 for popularity; 84 Swift tests in ModesCore and 37 Vitest API tests; 212 commits.
-- **Links:** [Live at songs.nandanvarma.com](https://songs.nandanvarma.com), [source on GitHub](https://github.com/nandan-varma/songs). The Hono API runs on Cloudflare Workers at saavn-api.nandanvarma.com.
+## Measuring before building
 
-## The monorepo
+I crawled 904 JioSaavn playlists (17,645 songs, 3,708 with audio analysis) and treated each playlist as one listener's taste. Reveal five songs as likes, ask a method to find the rest, score with nDCG@20. The write-up is in `research/docs/RESULTS.md`, and it says plainly that playlists are a proxy, not real listening.
 
-The rewrite landed on November 22, 2026 (PR #26) and has three apps:
+What came out:
 
-- **API:** Hono with Zod validation and Vitest, deployed on Cloudflare Workers at saavn-api.nandanvarma.com
-- **Web:** Next.js 16 App Router with React 19, TanStack Query, Zustand, nuqs URL state, Tailwind CSS 4 and Radix UI, served at songs.nandanvarma.com
-- **iOS:** Swift 6 and SwiftUI for iOS 26 with a foundation-only ModesCore Swift package, XcodeGen and LNPopupUI
+- Popularity is useless as a ranker: 0.001 to 0.005. Any "trending" default fails.
+- Metadata TF-IDF (artist, album, label, language, year) scores 0.265. A stack of signals with weights learned on held-out playlists scores 0.287 ± 0.010.
+- Audio alone is weak (0.104), but half a dose on top of metadata lifts 0.315 to 0.376. A full dose makes it worse.
+- One shared model across two moods scored 0.045. One model per mood scored 0.198. Mixing tastes costs about 4x.
 
-It uses the unofficial JioSaavn API, with the API derived from sumitkolhe/jiosaavn-api.
+The study also caught two of its own benchmark leaks: a same-album shortcut, and collaborative filtering trained on the evaluation playlists. An earlier run looked far better because of the second one.
 
-## On-device recommender
+## The recommender on the phone
 
-The recommender lives in pure Swift in `ModesCore/Recommendation`:
+It is plain Swift in a `ModesCore` package with no UI dependencies. An `ItemEncoder` holds a learned fp16 embedding table. A `SparseLearner` combines hashed metadata features with 64 dense dimensions. `PlaybackLedger` turns behaviour into signed feedback: a finish counts +1, a skip is weighted by how far in it happened, and "suggest less" is -1. Nothing about your taste leaves the device.
 
-- `ItemEncoder` with a learned fp16 embedding table (`table_fp16.bin`, vocab.json)
-- `SparseLearner` with hashed sparse metadata features plus 64 dense dimensions
-- `PersonalizedRanker` with a rank prior for suggestions
-- `PlaybackLedger` signed feedback: finish +1, skip 2f - 1, and "suggest less" -1
-- `ListenerQueue` and `SuggestionPrior`
+## Checks
 
-## Offline recommendation research
-
-`research/docs/RESULTS.md` reports offline results on 904 crawled JioSaavn playlists, 17,645 songs and 3,708 audio analyses. Playlist-continuation nDCG@20 was 0.001 to 0.005 for popularity, 0.265 for metadata TF-IDF and 0.287 ± 0.010 for the learned stack. Adding 0.5x audio to metadata lifted 0.315 to 0.376. A per-mode Bayesian-ridge learner scored 0.198 against 0.045 for a shared model, about 4x. The research also caught two benchmark leaks (a same-album shortcut and collaborative filtering trained on eval playlists).
-
-## Tests and CI
-
-ModesCore has 84 Swift Testing `@Test` tests across 15 files. The API has 37 Vitest tests (31 route, 4 lib, 2 rpc). `tools/dev/check.sh` runs Swift tests, Biome, typecheck, pnpm tests and a device-SDK iOS build. CI runs Node 26 lint, typecheck, tests and the web build and was green on December 11, 2026; iOS tests are not in CI. There is no App Store listing.
-
-## Built with
-
-- Hono, Zod and Cloudflare Workers
-- Next.js 16, React 19, TanStack Query, Zustand, nuqs, Tailwind CSS 4
-- Swift 6, SwiftUI, XcodeGen and ModesCore
-- Vitest, Biome, knip
-- GitHub Actions
+ModesCore has 84 Swift Testing tests and the API has 37 Vitest tests. `tools/dev/check.sh` runs Swift tests, Biome, typecheck, the JS tests and a device-SDK iOS build. CI covers the JS side only; the iOS tests are not in CI. There is no App Store listing.

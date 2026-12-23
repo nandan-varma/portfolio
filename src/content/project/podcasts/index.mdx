@@ -1,31 +1,20 @@
 ---
 title: Podcasts
-description: A podcast app built at a hackathon with friends, then evolved into a full-stack application with uploads, streaming, and user accounts.
+description: "A podcast player built over a hackathon weekend with two friends, with accounts, a persistent audio player and search."
+kind: Podcast app
+stack: [React, Chakra UI, Firebase Auth, Vite, Cloudflare Workers]
 date: "2022-09-24"
 repository: TheBrosProj/podcasts
 url: https://pod.nandanvarma.com
 published: true
 ---
 
-This started as a hackathon project with two of my friends. We had a weekend to build something, decided on a podcast player, and split the work across frontend, backend, and database. After the hackathon we kept going - adding proper authentication, a playback system, and the ability to upload and store audio.
+This started as a hackathon project with two friends. We had a weekend, picked a podcast player, and split it three ways: frontend, backend and database. We agreed the interfaces between them before writing code, which is why we barely hit merge conflicts. After the hackathon we kept going and shipped a v1.0.0.
 
-## Features
+## How it works
 
-- Upload and store podcast audio in the database
-- Stream or download episodes directly
-- Player controls with progress tracking
-- Favourites with login system
+The one piece of real design is the player. Audio has to keep playing while you move between pages, so the player is a single shared instance held in React Context at the root, and routes come and go around it. It is a global singleton, so Context fits and a state library would be extra weight.
 
-## Key decisions
+Accounts use Firebase Auth, and a separate context holds the signed-in user. Search state has its own context too, so the navbar and the results page stay in sync.
 
-- **React Context for the audio player** — the player is a single shared instance that persists across route changes; Context is the right scope for exactly this pattern without pulling in a state management library for what is genuinely a global singleton
-- **MongoDB for audio metadata** — the metadata schema from different podcast feeds varies enough that a document model fits better than forcing it into fixed columns; flexible documents let us store whatever a feed provides without schema migrations
-- **Explicit ownership over pair programming** — splitting frontend, backend, and database across three people with clear interfaces let us work in parallel without merge conflicts; the boundary between layers was defined before any code was written
-
-## Built with
-
-- [Next.js](https://nextjs.org)
-- [Chakra UI](https://chakra-ui.com)
-- [MongoDB](https://www.mongodb.com) - audio metadata and user data
-- [Firebase](https://firebase.google.com) - authentication
-- Deployed on [Cloudflare Workers](https://workers.cloudflare.com)
+The first version stored uploaded audio and its metadata in MongoDB, where a document model suited feeds that disagree about fields. Later I removed MongoDB and rewrote the app as a Vite SPA on Cloudflare Workers.

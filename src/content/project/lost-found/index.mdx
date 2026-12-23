@@ -1,50 +1,29 @@
 ---
 title: Lost & Found
-description: "A multi-tenant lost-and-found SaaS for organizations with per-org roles, an invitation-based access model, and a closed org-creation auth bypass from an audit pass."
+description: "A multi-tenant lost-and-found app where each organization manages its own members, roles and items behind invitation-only access."
+kind: Multi-tenant SaaS
+stack: [Next.js, Better Auth, Neon Postgres, Drizzle, Cloudflare Workers]
 date: "2026-05-08"
 repository: nandan-varma/lost-found
 published: true
 ---
 
-Every campus or office building I have been in has some version of a lost-and-found, usually a shelf and a spreadsheet nobody checks. I wanted to build the multi-tenant version: any organization can sign up, manage its own members and permissions, and log lost and found items behind proper access control instead of one shared instance for everyone.
+Every campus or office I have been in has a lost-and-found. It is usually a shelf and a spreadsheet nobody checks. I wanted the version where any organization can sign up, invite its own people, and log lost and found items without sharing a database view with everyone else.
 
-## Multi-tenancy on top of Better Auth
+The live app is at [lost.nandan.fyi](https://lost.nandan.fyi).
 
-Better Auth's organizations plugin handles the tenant boundary: per-org membership, a role-based permission model (admin, member, owner), and an invitation flow where an admin sends an email invite through Resend, the recipient accepts, and only then gets scoped access to that organization's data.
+## Tenants and invitations
 
-The app has per-org item lists, a claim form, image gallery, item status badges, an organization switcher, email-domain auto-join on signup, an invitation acceptance page, member tables, a session manager, privacy and terms pages, sitemap and robots, OpenGraph images, and a PWA manifest. Item images go to S3-compatible storage through `@aws-sdk/client-s3`.
+I didn't build the tenant model by hand. Better Auth's organizations plugin gives each org its own members and roles (owner, admin, member). The flow that matters is the invitation: an admin sends an email through Resend, the recipient accepts, and only then can they see that organization's items. There is also email-domain auto-join for orgs that want it.
 
-## Audit fixes and hardening
+Inside an org there are item lists, status badges, a claim form, an image gallery and a member table. Photos go to object storage.
 
-An audit pass found an org-creation bypass, which was closed in commit `2026-07-16`. Other hardening work: Better Auth's built-in rate limiting, tightened database indices in May 2026, and React `cache()` request memoization in `getSession` and `getOrganizationBySlug` to cut redundant database calls within a request.
+## Invites need to be all or nothing
 
-## Making multi-step writes atomic
+Accepting an invite is three steps: check the token, mark the invitation used, add the membership. If step three fails after step two, a person is locked out with a burned invite. Neon's plain HTTP driver can't run a transaction across statements, so I moved to its pooled serverless driver (`drizzle-orm/neon-serverless`) and wrapped those writes in a real one.
 
-Invite-and-accept is inherently multi-step: create the invitation record, verify the token, add the membership. All of it has to happen or none of it. That drove a migration to Neon's transaction-capable serverless driver (`drizzle-orm/neon-serverless` with a `Pool`) in May 2026 so those writes are atomic instead of racy.
+## The audit
 
-## Stack
+I ran an audit pass on my own code and found a hole: a path that let org creation bypass the auth checks. I closed it before touching any feature work, and added rate limiting and tighter database indexes in the same sweep. Smaller fix: React's `cache()` now memoizes session and organization lookups, so one request hits the database once instead of several times.
 
-- Next.js 16 and React 19, TypeScript, Tailwind CSS 4
-- shadcn and Radix UI, react-hook-form and Zod, TanStack Query
-- Better Auth 1.6.27 organizations plugin with custom access-control roles
-- Neon Postgres with Drizzle ORM and transactions
-- Resend and React Email
-- S3-compatible object storage for item images
-- next-themes, sonner, Biome and ultracite
-
-The repo has 59 commits from May to October 2026, no test suite, and only a CodeQL workflow.
-
-## Key decisions
-
-- **Better Auth's organizations plugin over a hand-rolled tenant model**: it provides membership, invite tokens, session scoping and role checks
-- **Neon's transaction-capable driver for invite flows**: multi-step writes need atomicity at the driver level rather than manual rollback logic per endpoint
-- **Closing the org-creation bypass once the audit found it**: an unauthenticated org-creation path is a trust-boundary failure and took priority over feature work
-- **React cache() for duplicate reads**: per-request memoization cuts repeated session and organization lookups without adding an HTTP cache layer
-
-## Built with
-
-- Next.js 16, React 19, TypeScript, Tailwind CSS 4
-- Better Auth, Drizzle ORM, Neon Postgres
-- Resend and React Email
-- TanStack Query, Zod, radix-ui
-- Biome
+The repo has since moved from Vercel to Cloudflare Workers, with Hyperdrive in front of Postgres and R2 for images.

@@ -1,50 +1,32 @@
 ---
 title: Friday
-description: "An AI calendar app that schedules Google Calendar events in natural language, using a Vercel AI SDK ToolLoopAgent scoped to the signed-in user."
+description: "An AI calendar on Google Calendar where you type what you want, like two hours on Thursday for deep work, and an agent edits your schedule."
+kind: AI calendar app
+stack: [Next.js, Vercel AI SDK, Google Calendar, Better Auth, Cloudflare Workers]
 date: "2024-07-07"
 repository: nandan-varma/friday
-emoji: 📅
 url: https://friday.nandanvarma.com
 published: true
 ---
 
-Calendar apps make you do all the work: figure out when you are free, type the right fields, remember to add things. I wanted something where I could just say "block two hours Thursday afternoon for deep work" and have it done. So I led a 3-person team to build Friday, an AI calendar app on Google Calendar.
+Calendar apps make you do all the work. You work out when you're free, fill in the fields and remember to add things. I wanted to type "block two hours Thursday afternoon for deep work" and have it done.
 
-## At a glance
+I led a 3-person team as technical lead on Friday: I scoped the features, split the work across three engineers and shipped it. The repository holds my side of that work, not the whole team's.
 
-- **Role:** Led a 3-person team as technical lead: scoped features, assigned work across 3 engineers, and shipped to production. The repository has 136 commits; teammates' work lived outside it.
-- **Stack:** Next.js 16, React 19, TypeScript, Vercel AI SDK ToolLoopAgent, OpenAI, Google Calendar API (googleapis), Neon Postgres with Drizzle ORM, Better Auth with WebAuthn passkeys, Playwright, node:test, Biome.
-- **By the numbers:** 97 tests across 17 test and spec files, including 3 Playwright e2e specs; 136 commits since July 2024; 4 calendar tools (listEvents, createEvent, updateEvent, deleteEvent); a 10-step cap on the ToolLoopAgent loop.
-- **Links:** [Live at friday.nandanvarma.com](https://friday.nandanvarma.com), [source on GitHub](https://github.com/nandan-varma/friday).
+## An agent with four tools
 
-## How the AI layer works
+The model doesn't parse dates out of prose. It calls structured functions: `listEvents`, `createEvent`, `updateEvent` and `deleteEvent`, run by a Vercel AI SDK `ToolLoopAgent`.
 
-The AI layer uses a Vercel AI SDK ToolLoopAgent with four calendar tools: `listEvents`, `createEvent`, `updateEvent` and `deleteEvent`, scoped to the authenticated user through a per-request context schema. Ambiguous scheduling language such as "sometime next week" or "after my morning meetings" is resolved by reading existing calendar events before creating or updating an event. The agent loop is capped at 10 steps.
+"Sometime next week" and "after my morning meetings" are vague, so the agent reads your existing events first and then writes. That's the list, reason, mutate loop, and it's capped at 10 steps to bound cost and latency.
 
-Chat history is stored in Postgres and streamed resumably. OAuth tokens are stored in the Better Auth `account` table and encrypted with `encryptOAuthTokens`. A calendar preference table stores per-user settings. The app validates request origins, caps requests with rate limiting that degrades gracefully, and includes privacy, terms and support pages.
+The part I care about most is scoping. The agent's tools don't take a user id from the model. A per-request context injects the authenticated user's id server-side, so the model has no way to ask for someone else's calendar.
 
-## Auth and data
+## Where it runs
 
-Authentication is Better Auth with WebAuthn passkey support through `@better-auth/passkey`. Google Calendar access uses the Google Calendar API via googleapis, and persistence uses Neon serverless Postgres through Drizzle ORM. Zod 4 validates requests and schemas.
+Friday runs as a Cloudflare Worker. Chat history is stored per user and streamed with resumable streams, using a Durable Object per chat, so a dropped connection picks up where it left off. Chat requests are rate limited with a Workers binding.
 
-## Testing
+Sign-in is Better Auth with passkeys, which suits an app that can write to your calendar: there's no password to leak. Google Calendar access goes through [Calendar SDK](/projects/calendar-sdk), which I wrote for exactly this. OAuth tokens are encrypted before they're stored.
 
-97 tests live across 17 test and spec files. Unit and integration tests use Node's built-in `node:test` through `tsx --experimental-test-module-mocks` and cover API routes, chat and streaming, calendars, events, integrations, layout, timezone handling, rate limiting and schemas. Three Playwright e2e specs cover auth, compliance and the landing page. The Playwright suite runs against the real development Neon database, as documented in the repo.
+## Tests
 
-## Key decisions
-
-- **Tool use over parsing free-form text**: the model chooses a structured calendar function call, which is more reliable than extracting date and time strings from prose
-- **Tools scoped to the authenticated user**: every calendar tool takes the user id from the request context, so the model cannot act on another user's calendar
-- **OAuth tokens encrypted at rest**: tokens live in the Better Auth account table and are encrypted before storage
-- **Passkeys through Better Auth**: WebAuthn passkeys remove password storage and credential stuffing risk for an app with calendar write access
-- **A capped tool loop**: a 10-step limit bounds cost and latency while still allowing list, reason and mutate sequences
-
-## Built with
-
-- [Next.js](https://nextjs.org) 16 and React 19
-- [Vercel AI SDK](https://sdk.vercel.ai) ToolLoopAgent and OpenAI
-- [Google Calendar API](https://developers.google.com/calendar)
-- [Better Auth](https://www.better-auth.com/) with passkeys
-- [Drizzle ORM](https://orm.drizzle.team/) and [Neon](https://neon.tech/)
-- [Playwright](https://playwright.dev) and Node's test runner
-- [Cloudflare Workers](https://workers.cloudflare.com)
+Unit and integration tests run on Node's built-in test runner and cover API routes, streaming, timezones, rate limiting and schemas. Playwright specs cover auth, compliance and the landing page.

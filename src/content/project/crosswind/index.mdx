@@ -1,51 +1,58 @@
 ---
 title: crosswind
-description: "A macOS app that runs Linux GUI apps as native Mac windows, using Virtualization.framework for an Alpine Linux guest and a Rust Wayland compositor for per-window streaming."
+description: "Runs Linux GUI apps from Flathub as native Mac windows, each with its own Dock icon, using a tiny Alpine VM and a Wayland compositor written in Rust."
+kind: "macOS app"
+stack: [Swift, Rust, Virtualization.framework, Wayland, Protobuf, Alpine Linux]
+metrics:
+  - { value: "1.6 ms", label: "median typing latency (M4 baseline)" }
+  - { value: "4,898 ms", label: "cold VM boot on an M4" }
+  - { value: "10 + 10", label: "apps that work, and work with caveats" }
 date: "2026-10-31"
 repository: nandan-varma/crosswind
 url: https://crosswind.nandan.fyi
 published: true
 ---
 
-crosswind runs Linux GUI apps from Flathub as native Mac windows, with their own Dock icons, menus, clipboard and notifications. It is a Swift, SwiftUI and AppKit app backed by a Rust Wayland compositor and an Alpine Linux aarch64 guest under Virtualization.framework.
+I wanted Kate, GIMP and VSCodium on my Mac without opening a Linux desktop in a box. Every existing option gives you one big window with a second operating system inside it. I wanted Kate to be a Mac app: its own Dock tile, its own Cmd-Tab entry, my clipboard, my notifications.
 
-## At a glance
+So crosswind is a store app. You pick something from Flathub, it installs inside a small hidden Linux VM, and when you launch it the window shows up on the Mac like any other. The VM is an implementation detail you should never have to think about.
 
-- **Role:** Solo developer (85 commits).
-- **Stack:** Swift, SwiftUI, AppKit, Virtualization.framework, Rust, Wayland, XWayland-satellite, Flatpak and Flathub, protobuf, Alpine Linux aarch64, XcodeGen, SwiftLint, AGPL-3.0.
-- **By the numbers:** 26,658 code lines across 199 files, including 20,427 Swift lines in 152 files and 4,834 Rust lines in 25 files; about 254 Swift test declarations and 67 Rust tests; a compatibility matrix of 10 working apps, 10 with caveats, 1 issue and 3 that do not run on ARM; an M4 baseline of 4,898 ms boot, 1.6 ms p50 and p95 typing latency, 57 MB host RSS and 304 MB guest RSS.
-- **Links:** [Live at crosswind.nandan.fyi](https://crosswind.nandan.fyi), [source on GitHub](https://github.com/nandan-varma/crosswind), [releases](https://github.com/nandan-varma/crosswind/releases).
+It is pre-release (v0.1.0-beta.2), Apple silicon only, macOS 27 or newer. The code is AGPL-3.0 and the site at [crosswind.nandan.fyi](https://crosswind.nandan.fyi) has the download.
 
-## How it works
+## The compositor lives in the guest
 
-The architecture has three processes connected with protobuf. A Swift, SwiftUI and AppKit store app handles the Mac side, a CrosswindKit SwiftPM package provides shared models and services, and a CrosswindHost agent owns the VM and a per-app dock stub. Inside the VM, a Rust Wayland compositor called `crosswindd` streams per-window damage out to the host so each Linux app appears as its own Mac window.
+The obvious way to get per-window output is to forward Wayland to a compositor on the Mac. I looked at that first. The best candidate was a 67k-line project with a vendored patched Smithay, no vsock and a single maintainer, and I did not want to build on it. The design that won is the one Chromebooks (Crostini) and WSLg use: keep all the Wayland and X11 weirdness inside Linux, where the tooling is mature, and send the host something simple.
 
-The guest is Alpine Linux aarch64 running under Virtualization.framework (`VZVirtualMachine`). Rosetta runs x86_64 apps through `VZLinuxRosettaDirectoryShare`; Intel support was verified with Zoom.
+`crosswindd` is a Wayland compositor in Rust, built on Smithay with the software pixman renderer. It tracks each window's lifecycle and damage rectangles, compresses the changed pixels with LZ4 and sends them over vsock. The Mac side decodes them into an IOSurface behind a real `NSWindow`. Input goes the other way. The wire format is length-prefixed protobuf with one schema in `proto/`, used by both the Rust and Swift sides, over two vsock connections so a big pixel frame never blocks a Flatpak install.
 
-## Desktop integration
+The VM itself is raw Virtualization.framework, about 110 lines in one class. No Lima, no libkrun. It boots a kernel directly, with no firmware and no bootloader: an Alpine `linux-virt` image, a read-only erofs system disk under a tmpfs overlay, and a separate sparse data disk. Resetting the VM is deleting one file.
 
-Linux apps get Mac desktop behavior: clipboard, audio output and opt-in microphone, notifications, dark mode, link opening, shared folders with native file dialogs, X11 through XWayland-satellite, keyboard layouts and input methods with the candidate window at the caret, window management, tray icons over dbusmenu, and drag-and-drop between macOS and Linux. The app also reads the Flatpak and Flathub catalog so apps can be installed from the Mac side.
+## One process per Linux app
 
-## Measured compatibility and performance
+macOS gives you one Dock tile and one Cmd-Tab slot per process. To make every Linux app look like its own Mac app, crosswind has three kinds of process:
 
-A scripted headless guest produced a compatibility matrix of 10 working apps, 10 with caveats, 1 issue and 3 that do not run on ARM, with screenshots and a `results.json` in the repo. An M4 performance baseline measured 4,898 ms boot, 1.6 ms p50 and p95 typing latency, 57 MB host RSS and 304 MB guest RSS. The docs are explicit about what these numbers do and do not prove.
+- the store (SwiftUI), which you browse
+- a background agent that owns the VM and routes everything
+- a generated stub per installed app, signed ad hoc and dropped into `~/Applications/Crosswind`, which owns that app's windows, icon and menu bar identity
 
-## Release status
+Because the stubs are real apps, Spotlight and Launchpad find them, and apps keep running if you quit the store. The agent hands each stub its end of a socketpair after an XPC handshake, and a stub can only launch its own app and only send input to windows it owns.
 
-The latest beta is v0.1.0-beta.2 from November 28, 2026, with Crosswind-0.1.0.dmg (10.4 MB), appcast.xml, system.erofs (264 MB), initramfs, Image and SHA256SUMS. This is pre-release software: Apple silicon only, macOS 27 or newer, CPU rendering, no GPU acceleration. CI is red at the head commit on November 28, 2026, because of the guest's glib-sys build.
+## The long tail of integration
 
-## Key decisions
+Getting a window on screen took a few days. Making it feel like a Mac app is most of the project. Clipboard sync is lazy from Mac to Linux: the agent announces the pasteboard types, and data crosses only when a Linux app pastes. Shared folders are explicit grants, and the native Open and Save panels come from a portal backend that shows `NSOpenPanel`. There is also audio with an opt-in microphone, notifications, dark mode, X11 apps through xwayland-satellite, tray icons with their dbusmenu menus shown as native menus, drag and drop in both directions, and input methods whose candidate window opens at the text caret. That last one needed crosswindd to implement its own `text-input-v3`, because Smithay keeps the cursor rectangle private.
 
-- **Virtualization.framework instead of a custom hypervisor**: the Linux VM uses Apple's framework directly, with Rosetta for Intel binaries through a directory share
-- **A Wayland compositor in Rust inside the guest**: per-window damage can stream to the host so each app becomes a native Mac window instead of one remote desktop rectangle
-- **Compatibility and performance measured from a scripted guest**: a matrix and baseline numbers beat anecdotes about which apps work and how fast it feels
-- **Pre-release labeling and honest status**: the beta DMG, appcast and known CI failure are documented instead of hidden
+Intel-only apps run too. The host exports Rosetta as a virtiofs share, the guest registers it in binfmt_misc, and the store lists apps with no arm64 build. Zoom opens and shows its sign-in. Slack's renderer still crashes under Rosetta.
 
-## Built with
+## What I measured
 
-- Swift, SwiftUI and AppKit
-- Virtualization.framework
-- Rust, Wayland, XWayland-satellite and protobuf
-- Alpine Linux aarch64, Flatpak and Flathub
-- XcodeGen and SwiftLint
-- AGPL-3.0
+I did not want to tell you which apps work from memory, so a scripted harness installs each app from Flathub in a headless guest, launches it, reads frames back, injects input and asks it to close. The result is a committed matrix with screenshots: 10 apps work, 10 work with caveats (mostly an app that ignores a close request for 10 seconds), 1 has a known issue and 3 do not exist for ARM. On an M4 the baseline is 4,898 ms to boot, 1.6 ms median typing latency, 57 MB of host memory and 304 MB in the guest. A script compares new runs against that baseline, so a regression fails loudly. The docs spell out what those numbers do and do not prove. They come from one machine and say nothing about a heavy app.
+
+## What was hard
+
+The guest renders on the CPU. Apple gives Linux guests no GPU path, and the only experiment I found was ten days old and tore frames, so I wrote that down as an ADR and kept one rendering path. OpenGL, Vulkan and WebGL apps are slow or unsupported.
+
+The best bug was VSCodium. Electron apps would start, then hang forever. The cause, found with `strace` through a debug-only exec tool, was that Flatpak's portal launches nested sandboxes with a plain `flatpak run`, which also opens the system installation. That directory was a bind mount of an empty data disk, so the call failed in 8 ms and Chromium's zygote died waiting on a socket. The fix was one line at boot: create an empty system repo. VSCodium still lands under known issues in the matrix, so the story has not ended there.
+
+CI at the head commit is red because of the guest's glib-sys build. The host side and the guest crate's tests are where I spent the time.
+
+Every decision has an ADR in the repo, ten of them, including the ones I rejected.
