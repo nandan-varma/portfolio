@@ -64,21 +64,6 @@
 /og/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
-/blog/*.png
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-/blog/*.webp
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-/blog/*.jpg
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-/blog/*.jpeg
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-/blog/*.avif
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
 /*.md
   Vary: Accept
   Content-Type: text/markdown; charset=utf-8
