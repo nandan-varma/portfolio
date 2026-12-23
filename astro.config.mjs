@@ -1,5 +1,5 @@
 // @ts-check
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
@@ -21,14 +21,16 @@ const contentDirs = [
 ];
 const sitemapLastmod = new Map();
 for (const [collection, section] of contentDirs) {
-  for (const file of readdirSync(`./src/content/${collection}`)) {
-    if (!/\.mdx?$/.test(file)) continue;
-    const frontmatter = readFileSync(`./src/content/${collection}/${file}`, "utf8").split(/^---$/m)[1] ?? "";
+  // Each entry is a folder: src/content/<collection>/<slug>/index.mdx.
+  for (const slug of readdirSync(`./src/content/${collection}`)) {
+    const file = [`./src/content/${collection}/${slug}/index.mdx`, `./src/content/${collection}/${slug}/index.md`].find(existsSync);
+    if (!file) continue;
+    const frontmatter = readFileSync(file, "utf8").split(/^---$/m)[1] ?? "";
     /** @param {string} key */
     const field = (key) => frontmatter.match(new RegExp(`^${key}:\\s*["']?([^"'\\n]+)`, "m"))?.[1]?.trim();
     const lastmod = field("updatedDate") ?? field("date");
     if (!lastmod) continue;
-    const path = `${section}/${file.replace(/\.mdx?$/, "")}`;
+    const path = `${section}/${slug}`;
     sitemapLastmod.set(path, lastmod);
   }
 }
