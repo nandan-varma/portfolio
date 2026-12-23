@@ -42,6 +42,8 @@
     display: flex;
     flex-direction: column;
     overflow-x: clip;
+    /* Long identifiers and URLs wrap instead of pushing past the edge (clipped, unseen). */
+    overflow-wrap: break-word;
   }
 
   ::selection {

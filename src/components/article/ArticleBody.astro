@@ -11,7 +11,8 @@ const showToc = toc.length >= 3;
 ---
 
 <div class="container-page grid gap-12 xl:grid-cols-[1fr_minmax(0,42rem)_1fr]">
-	<div class="prose mx-auto w-full max-w-[42rem] xl:col-start-2">
+	<!-- min-w-0: a grid item otherwise grows to its widest child (a long code line) and clips the page. -->
+	<div class="prose mx-auto w-full max-w-[42rem] min-w-0 xl:col-start-2">
 		<slot />
 		<div data-analytics-read-end aria-hidden="true"></div>
 	</div>
