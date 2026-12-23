@@ -2,28 +2,15 @@
 title: SwiftAgentKit
 description: "One Swift API for text, streaming, structured output and tool-calling agents across OpenAI, Anthropic, local models and Apple's on-device models."
 kind: Swift SDK
+tagline: "One Swift API for every model, cloud or on-device."
 stack: [Swift 6.2, Swift macros, Structured concurrency, SwiftUI, DocC]
 metrics:
-  - { value: "406", label: "offline tests, no API keys needed" }
-  - { value: "5", label: "provider backends behind one contract" }
-  - { value: "8 steps", label: "hard default budget for any agent run" }
+  - { value: "5", label: "Model backends" }
+  - { value: "406", label: "Tests, no API keys" }
+  - { value: "8", label: "Default agent step limit" }
 date: "2025-10-21"
 repository: nandan-varma/SwiftAgentKit
-coverCode:
-  lang: swift
-  file: README.md
-  code: |
-    import SwiftAgentKit
-    import SwiftAgentKitOpenAI
-
-    let openAI = OpenAIProvider(apiKey: serverAPIKey)
-    let model = openAI.responses("gpt-4.1")
-
-    let answer = try await generateText(
-        model: model,
-        prompt: "Summarize why the sky is blue in two sentences."
-    )
-    print(answer.text)
+coverAlt: "Swift code calling generateText with a model from OpenAI, Anthropic, Ollama or Apple's on-device provider, beside the five supported backends."
 published: true
 ---
 

@@ -4,9 +4,9 @@ description: "An endless 3D canyon glider for iPhone and browser, in Rust and Be
 kind: Rust game
 stack: [Rust, Bevy, Metal, WebGPU, Cloudflare]
 metrics:
-  - { value: "10 min / 3 s", label: "of simulated play, headless bot" }
-  - { value: "169", label: "Rust tests" }
-  - { value: "21%", label: "faster terrain chunk generation" }
+  - { value: "10.84 ms", before: "13.67 ms", label: "128 terrain chunks" }
+  - { value: "833", before: "3,072", label: "Height lookups per chunk" }
+  - { value: "3 s", label: "10 min of play, simulated" }
 date: "2026-11-25"
 url: https://game.nandan.fyi
 published: true

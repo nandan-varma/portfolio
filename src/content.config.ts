@@ -6,7 +6,7 @@ import { z } from 'astro/zod';
 // The folder name is the entry id and URL slug.
 const entryFolder = ({ entry }: { entry: string }) => entry.split('/')[0];
 
-const projectSchema = ({ image }: SchemaContext) => z.object({
+const projectSchema = (_: SchemaContext) => z.object({
 	title: z.string(),
 	// One plain sentence for cards, search results and share images.
 	description: z.string(),
@@ -17,13 +17,19 @@ const projectSchema = ({ image }: SchemaContext) => z.object({
 	updatedDate: z.coerce.date().optional(),
 	// The few technologies that define it, most important first.
 	stack: z.array(z.string()).max(6).optional(),
-	// Up to three proof points shown on featured cards and the page header.
-	metrics: z.array(z.object({ value: z.string().max(12), label: z.string().max(48) })).max(3).optional(),
-	// The visual on cards and the page header: a screenshot in ./assets (`pnpm cover` captures one),
-	// or a short code sample for projects without a screen. A cover is required for featured projects.
-	cover: image().optional(),
+	// Featured cards show this instead of the description: what it is, in a few words.
+	tagline: z.string().max(60).optional(),
+	// Up to three real, checkable numbers for the results band on the project page. Labels are a few
+	// words, never a sentence. Give `before` to show a measured change as a comparison (see DESIGN.md).
+	metrics: z.array(z.object({
+		value: z.string().max(10),
+		label: z.string().max(28),
+		before: z.string().max(10).optional(),
+		beforeLabel: z.string().max(12).optional(),
+		afterLabel: z.string().max(12).optional(),
+	})).max(3).optional(),
+	// Describes the entry's components/Cover.astro for screen readers. Required when it has one.
 	coverAlt: z.string().optional(),
-	coverCode: z.object({ lang: z.string(), code: z.string(), file: z.string().optional() }).optional(),
 	repository: z.string().optional(),
 	url: z.string().optional(),
 	published: z.boolean(),

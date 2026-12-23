@@ -4,8 +4,8 @@ description: "A music app with a Hono API on Cloudflare Workers, a React web pla
 kind: Music streaming app
 stack: [Swift 6, SwiftUI, Hono, React 19, Cloudflare Workers]
 metrics:
-  - { value: "0.287", label: "nDCG@20 vs 0.001 to 0.005 for popularity" }
-  - { value: "17,645", label: "songs in the offline research set" }
+  - { value: "0.287", before: "0.005", beforeLabel: "popularity", afterLabel: "learned", label: "Playlist nDCG@20" }
+  - { value: "17,645", label: "Songs in the research set" }
 date: "2023-05-24"
 repository: nandan-varma/songs
 url: https://songs.nandanvarma.com

@@ -2,30 +2,15 @@
 title: MarsOS
 description: "A desktop operating system written from scratch in freestanding C: it boots from UEFI, schedules its own tasks and draws a windowed GUI with no libc."
 kind: "Hobby OS in C"
+tagline: "An operating system from scratch, UEFI to desktop."
 stack: [C, UEFI, x86_64, QEMU, Docker, GitHub Actions]
 metrics:
-  - { value: "~16k", label: "lines of freestanding C, no libc" }
-  - { value: "82", label: "host tests that run in under a second" }
-  - { value: "6", label: "built-in apps in a windowed desktop" }
+  - { value: "~16k", label: "Lines of C, no libc" }
+  - { value: "82", label: "Tests, under a second" }
+  - { value: "6", label: "Built-in apps" }
 date: "2026-05-17"
 repository: nandan-varma/mars
-coverCode:
-  lang: c
-  file: os/kernel/kernel.c
-  code: |
-    static const kernel_stage_step_t post_sys_steps[] = {
-        { 100, stage_input_init },
-        { 110, stage_wm_init },
-        { 120, stage_vfs_init },
-        { 130, stage_pci_init },
-        { 200, stage_services_and_apps }
-    };
-
-    if (!run_stage_steps(platform, post_sys_steps, 5)) {
-        return;
-    }
-
-    scheduler_run();
+coverAlt: "MarsOS serial output during boot: UEFI handoff, then kernel stages 10 to 200, the stage CI waits for."
 published: true
 ---
 

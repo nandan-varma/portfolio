@@ -1,0 +1,104 @@
+---
+// Linux apps as Mac apps: each window is a real Mac window with its own Dock tile. The two app
+// frames are real ones crosswind rendered in its compatibility run (docs/compat/screenshots).
+import Window from "@/components/cover/Window.astro";
+import vscodium from "../assets/vscodium.jpg";
+import calculator from "../assets/calculator.jpg";
+import icon from "../assets/crosswind-icon.png";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+const loading = eager ? "eager" : "lazy";
+const dock = ["VS", "Ca", "Ka", "GI"];
+---
+
+<div class="menubar">
+	<span class="apple" />
+	<b>VSCodium</b>
+	<span>File</span><span>Edit</span><span>Selection</span><span>View</span>
+</div>
+
+<Window chrome="mac" title="VSCodium" style="left: 7%; top: 15%; width: 58%;">
+	<img src={vscodium.src} width={vscodium.width} height={vscodium.height} alt="" loading={loading} decoding="async" />
+</Window>
+
+<Window chrome="mac" title="Calculator" class="cover-lift" style="left: 57%; top: 31%; width: 33%;">
+	<img src={calculator.src} width={calculator.width} height={calculator.height} alt="" loading={loading} decoding="async" />
+</Window>
+
+<div class="dock">
+	<img src={icon.src} width={icon.width} height={icon.height} alt="" loading={loading} decoding="async" />
+	{dock.map((name, i) => <span class:list={["tile", i < 2 && "running"]}>{name}</span>)}
+</div>
+
+<style>
+	img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	:global(.cv-body):has(> img) {
+		padding: 0;
+	}
+	.menubar {
+		position: absolute;
+		inset: 0 0 auto;
+		display: flex;
+		align-items: center;
+		gap: 1.4em;
+		height: 2.2em;
+		padding: 0 1.6em;
+		border-bottom: 1px solid var(--color-line);
+		background-color: color-mix(in oklch, var(--color-surface) 80%, transparent);
+		font-family: var(--font-sans);
+		white-space: nowrap;
+	}
+	.apple {
+		width: 0.85em;
+		height: 0.85em;
+		border-radius: 999px;
+		background-color: var(--color-ink);
+	}
+	.dock {
+		position: absolute;
+		left: 50%;
+		bottom: 4%;
+		display: flex;
+		align-items: center;
+		gap: 0.6em;
+		padding: 0.6em;
+		translate: -50% 0;
+		border: 1px solid var(--color-line);
+		border-radius: 1.2em;
+		background-color: color-mix(in oklch, var(--color-surface) 85%, transparent);
+		box-shadow: var(--shadow-card);
+		backdrop-filter: blur(8px);
+	}
+	.dock img,
+	.tile {
+		width: 3.6em;
+		height: 3.6em;
+	}
+	.tile {
+		position: relative;
+		display: grid;
+		place-items: center;
+		border-radius: 0.9em;
+		background-color: var(--color-subtle);
+		border: 1px solid var(--color-line);
+		font-family: var(--font-sans);
+		font-weight: 600;
+		color: var(--color-muted);
+	}
+	.running::after {
+		content: "";
+		position: absolute;
+		bottom: -0.45em;
+		width: 0.3em;
+		height: 0.3em;
+		border-radius: 999px;
+		background-color: var(--color-ink);
+	}
+</style>

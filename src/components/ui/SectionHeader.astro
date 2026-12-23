@@ -4,14 +4,16 @@ export interface Props {
 	title: string;
 	eyebrow?: string;
 	link?: { href: string; label: string };
+	/** A small label-sized heading, for pages where the content itself carries the section (home). */
+	quiet?: boolean;
 }
-const { id, title, eyebrow, link } = Astro.props;
+const { id, title, eyebrow, link, quiet = false } = Astro.props;
 ---
 
-<div class="mb-8 flex items-end justify-between gap-6">
+<div class:list={["flex items-end justify-between gap-6", quiet ? "mb-5" : "mb-8"]}>
 	<div>
 		{eyebrow && <p class="eyebrow">{eyebrow}</p>}
-		<h2 id={id} class="mt-2 text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{title}</h2>
+		<h2 id={id} class:list={quiet ? "text-[0.9375rem] font-medium" : "mt-2 text-2xl font-semibold tracking-tight sm:text-[1.75rem]"}>{title}</h2>
 	</div>
 	{
 		link && (

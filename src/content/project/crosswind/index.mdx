@@ -2,16 +2,16 @@
 title: crosswind
 description: "Runs Linux GUI apps from Flathub as native Mac windows, each with its own Dock icon, using a tiny Alpine VM and a Wayland compositor written in Rust."
 kind: "macOS app"
+tagline: "Linux apps from Flathub, as real Mac windows."
 stack: [Swift, Rust, Virtualization.framework, Wayland, Protobuf, Alpine Linux]
 metrics:
-  - { value: "1.6 ms", label: "median typing latency (M4 baseline)" }
-  - { value: "4,898 ms", label: "cold VM boot on an M4" }
-  - { value: "10 + 10", label: "apps that work, and work with caveats" }
+  - { value: "1.6 ms", label: "Typing latency" }
+  - { value: "4.9 s", label: "Cold VM boot" }
+  - { value: "20 of 24", label: "Tested apps that run" }
 date: "2026-10-31"
 repository: nandan-varma/crosswind
 url: https://crosswind.nandan.fyi
-cover: ./assets/cover.jpg
-coverAlt: "The crosswind home page: Linux apps, as Mac apps, above the app's Flathub catalog window."
+coverAlt: "VSCodium and GNOME Calculator running as separate Mac windows, with their own Dock tiles next to crosswind's."
 published: true
 ---
 

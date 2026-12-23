@@ -1,0 +1,51 @@
+---
+// One contract, five backends: the same generateText call, whichever provider makes the model.
+// Calls are from the README's provider table.
+import Window from "@/components/cover/Window.astro";
+
+const lines = [
+	"<span class=\"t-accent\">let</span> model = openAI.responses(<span class=\"t-muted\">\"gpt-4.1\"</span>)",
+	"<span class=\"t-muted\">// or AnthropicProvider(apiKey: key).model(\"claude-sonnet-4-5\")</span>",
+	"<span class=\"t-muted\">// or OpenAICompatibleProvider(baseURL: ollama).chat(\"llama3.2\")</span>",
+	"<span class=\"t-muted\">// or try AppleFoundationModelsProvider().onDevice()</span>",
+	"",
+	"<span class=\"t-accent\">let</span> answer = <span class=\"t-accent\">try await</span> generateText(",
+	"    model: model,",
+	"    prompt: <span class=\"t-muted\">\"Why is the sky blue?\"</span>",
+	")",
+	"print(answer.text)"
+];
+const providers = ["OpenAI Responses", "OpenAI Chat", "Ollama · LM Studio", "Anthropic", "Apple on-device"];
+---
+
+<Window title="Sources/App/Ask.swift" style="left: 6%; top: 10%; width: 74%;">
+	{lines.map((line) => <div set:html={line} />)}
+</Window>
+
+<ul class="cover-lift providers">
+	{providers.map((name, i) => <li class:list={[i === 0 && "active"]}>{name}</li>)}
+</ul>
+
+<style>
+	.providers {
+		position: absolute;
+		right: 4%;
+		top: 18%;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.7em;
+	}
+	.providers li {
+		padding: 0.55em 1em;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+		white-space: nowrap;
+	}
+	.providers .active {
+		border-color: var(--color-accent);
+		color: var(--color-accent-ink);
+	}
+</style>

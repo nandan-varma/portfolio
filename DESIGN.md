@@ -4,7 +4,7 @@ How nandan.fyi looks, moves and is built. Read this before adding a page, an ent
 
 ## Principles
 
-1. **Show, don't tell.** Visuals and numbers carry a page; text supports them. Cards show a cover, a title and one line. Lists show names. Detail lives one click deeper.
+1. **Show, don't tell.** Visuals and numbers carry a page; text supports them. A cover shows how the project works, not what its home page looks like. Numbers tell a story (before and after) instead of sitting under sentences. Cards show a cover, a title and one short line; lists show names. Detail lives one click deeper.
 2. **One accent, used sparingly.** Ink on paper, with the orange accent only for marks: focus, the current page, a hover underline, the status dot.
 3. **Quiet motion with meaning.** Things move to show where they came from (a project title travels from its card into the page header) or that something happened (copied). Nothing moves for decoration, and with reduced motion nothing moves at all.
 4. **Every page is a document.** Static HTML, no client-side router, JavaScript only where a page needs it.
@@ -15,6 +15,7 @@ How nandan.fyi looks, moves and is built. Read this before adding a page, an ent
 - Width: `container-page` (72rem with 1.25rem / 2rem gutters) for page sections. Reading text is a 42rem column. List pages use `max-w-4xl`.
 - Vertical rhythm: section gaps of `mt-24 sm:mt-32`; page intros `pt-16 sm:pt-24`.
 - Page intro pattern: `eyebrow` (mono, muted) → `text-title` or `text-display` heading → one short muted line.
+- The home page is the shortest page: one headline, one line of facts and links, then the work. Section headings there are `quiet` labels, because the cards and lists carry the sections.
 
 ## Tokens
 
@@ -36,10 +37,12 @@ Use a token wherever one fits. Need a new shared value? Add it to `tokens.css` a
 
 Shared building blocks live in `src/components/`:
 
-- `ui/ProjectCard.astro`: cover, kind · year, title, one line. `wide` puts the cover beside the text.
-- `ui/Cover.astro`: a project's screenshot or code sample, inset in a dotted frame that shifts on hover.
+- `ui/ProjectCard.astro`: cover, kind · year, title, tagline. `wide` puts the cover beside the text and leads with the project's headline number.
+- `ui/Cover.astro`: the dotted frame around a project's cover drawing; a size container, so drawings scale with it.
+- `cover/Window.astro`: a window or panel for cover drawings (`chrome="mac"` for macOS traffic lights).
+- The results band on project pages (`src/pages/projects/[...slug].astro`, math in `src/lib/metrics.ts`).
 - `ui/ProjectList.astro`, `ui/PostList.astro`: dense lists grouped or dated; `compact` hides descriptions.
-- `ui/SectionHeader.astro`, `ui/CopyEmail.astro`, `ui/Icon.astro` (Lucide geometry; add icons there).
+- `ui/SectionHeader.astro` (`quiet` for label-sized headings on the home page), `ui/CopyEmail.astro`, `ui/Icon.astro` (Lucide geometry; add icons there).
 - `article/ArticleBody.astro`: the prose column, a contents list on wide screens for pages with 3+ sections, and the end-of-article analytics marker.
 - Global classes in `src/styles/global.css`: `btn btn-primary`, `btn btn-secondary`, `link`, `eyebrow`, `arrow` / `arrow-ne` (nudge on hover inside `a`, `button` or `.group`), `rise` (entrance, stagger with `style="--i: n"`). Long-form styles are `.prose` in `src/styles/prose.css`.
 
@@ -57,8 +60,32 @@ src/content/project/<slug>/        src/content/blog/<slug>/
 - The folder name is the URL. Renaming a folder changes a public URL.
 - `pnpm new project <slug>` / `pnpm new blog <slug>` scaffolds one (projects start unpublished, posts as drafts).
 - An entry imports only from its own folder and from the shared layer (`@/components`, `@/lib`, `@/styles`), never from another entry. When a second entry needs a component, move it to `src/components/`.
-- Project frontmatter: `description` is one sentence (≤ 160 characters); `kind` is two or three words; `stack` lists up to six technologies; `metrics` holds up to three real, checkable numbers.
-- **Covers.** Every featured project needs one. A product with a screen gets `cover: ./assets/cover.jpg` and a `coverAlt`; capture it from the live site with `pnpm cover <slug> <url> [--press <key>] [--wait <ms>]`. A project without a screen gets `coverCode` with a short, real snippet from its repo and the file it came from.
+- Project frontmatter: `description` is one sentence (≤ 160 characters) for the page header, search and share images; `tagline` is the few words a featured card shows (≤ 60); `kind` is two or three words; `stack` lists up to six technologies.
+
+### Covers
+
+Every featured project has a cover, and it explains the project at a glance: the mechanism, not the marketing page. PushStack shows `git push` landing as packs in an R2 bucket; Tallo shows 32 platforms flowing into one JSON result; Meadows shows one program printing the same bytes on three runtimes. A screenshot of a home page says nothing a reader can't guess.
+
+- A cover is `components/Cover.astro` in the entry's folder. `src/lib/covers.ts` finds it by path, so there is nothing to register. Set `coverAlt` to describe what it shows; the build fails without it.
+- Build it from `cover/Window.astro` and plain elements. Place things with `style="left: 6%; top: 10%; width: 60%"` (percent of the cover) and size them in `em`. The frame sets `font-size` from its width (`cqw`), so one drawing works on a phone card, a desktop card and the page header.
+- Compose like a screenshot: panels start near the top left (6%, 10%) and run off the right or bottom edge. Mark the panel that should move on hover with `cover-lift`.
+- Text roles: default ink, `t-muted`, `t-accent` for the one thing that matters, `t-faint` only for punctuation. Tokens only, so both themes work.
+- Everything in it must be real: real commands, real output, real API fields, real code from the repo. Screenshots of what the project itself rendered are fine as `assets/` imports (crosswind uses frames from its compatibility run).
+- Keep it static: no scripts, no islands. The frame is `inert` and hidden from assistive tech; `coverAlt` speaks for it.
+
+### Metrics
+
+Up to three numbers, shown under the cover as a results band. Each has a `value` (≤ 10 characters) and a `label` of a few words (≤ 28): "Cold VM boot", not "cold VM boot measured on an M4 baseline".
+
+When the number is the result of real work, give the starting point too, and it renders as a comparison: the result, how much it changed ("13× faster", "21% faster", "20× fewer", "57× higher"), and two bars on one scale.
+
+```yaml
+metrics:
+  - { value: "~3 s", before: "39 s", label: "Cold repository page" }
+  - { value: "0.287", before: "0.005", beforeLabel: "popularity", afterLabel: "learned", label: "Playlist nDCG@20" }
+```
+
+Compared values must be a number with an optional `ms`, `s` or `min` (the build fails otherwise). Prefer outcomes (speed, scale, use) over test counts. Wide featured cards show the first comparison, or the first number, beside the cover.
 - Featured projects and their order: `FEATURED_PROJECTS` in `src/lib/projectOrder.ts`. The rest sort newest first.
 
 ## Writing
@@ -79,7 +106,7 @@ Diagrams, interactive demos and animated stats inside posts and project pages.
 
 - Images used by one entry go in its `assets/` folder and are imported (or set as `cover`). They ship as hashed static assets with immutable caching.
 - Site-wide files (favicon, fonts) stay in `public/`. Video and large media go to R2 at `https://files.nandan.fyi` (`helpers files put <file> [key]`).
-- Screenshots are JPEG from `pnpm cover`; other images WebP or AVIF at 2× their display size.
+- Screenshots are JPEG; other images WebP or AVIF at 2× their display size.
 
 ## Analytics
 
@@ -92,13 +119,14 @@ Each of these has bitten, or would bite, this setup. Versions: Astro 7, Tailwind
 - **Tokens use `@theme static`, never `@theme inline`.** Plain `@theme` makes utilities reference the variable (`color: var(--color-ink)`), which is what lets the dark block in `tokens.css` swap values. `inline` bakes the light value into every utility and dark mode silently stops working. `static` keeps every token in the CSS even when no utility uses it; since Tailwind 4.0.5, unused theme variables are dropped otherwise, which breaks `var(--token)` in inline styles, Preact islands and scoped `<style>` blocks.
 - **Dark mode is `prefers-color-scheme` only.** Tokens switch in a media query and Tailwind's `dark:` variant follows the same media query. Adding a manual theme toggle means redefining the tokens under a `[data-theme="dark"]` selector and declaring `@custom-variant dark` to match. Do both, or half the site ignores the toggle.
 - **Don't hardcode colors in components.** `bg-white`, `text-zinc-500` and hex values look right in one theme only. The one exception is the OG image template (`src/pages/og/[...route].ts`): Takumi can't read CSS variables, so it repeats the light hex values; keep those in sync with `tokens.css` by hand.
-- **Shiki renders inline colors.** Code blocks get the light color inline plus a `--shiki-dark` variable per token (`defaultColor: "light"` in `astro.config.mjs`). The dark swap is a CSS rule with `!important` (`src/styles/prose.css`, and the cover style in `ui/Cover.astro`), because inline styles otherwise win. The `<Code>` component does not inherit `markdown.shikiConfig`; pass `themes` and `defaultColor` to it explicitly.
+- **Shiki renders inline colors.** Code blocks get the light color inline plus a `--shiki-dark` variable per token (`defaultColor: "light"` in `astro.config.mjs`). The dark swap is a CSS rule with `!important` (`src/styles/prose.css`). Cover drawings don't use Shiki: its theme colors fail contrast in dark mode and its `<pre>` takes focus; color code there with the `t-*` roles, because inline styles otherwise win. The `<Code>` component does not inherit `markdown.shikiConfig`; pass `themes` and `defaultColor` to it explicitly.
 - **Astro `<style>` is scoped.** It only reaches elements written in that component's own template. To style markup rendered by a child component (`<Code>`, `<Content />`, a slot), use `:global(...)` inside the selector, as `Cover.astro` does.
 - **Tailwind only sees whole class names.** Classes are found by scanning source files, so build them from complete strings (`class:list={[wide && "lg:p-10"]}`), never by concatenating fragments (`"lg:p-" + size`). MDX and `.tsx` files under `src/` are scanned automatically.
 - **View transition names must be unique per page.** A duplicate `view-transition-name` makes the browser skip the transition entirely. Project titles use `project-<id>` and posts `post-<id>`, so never render the same project as a card and as a list row on one page. Both pages need the `@view-transition` rule, which `global.css` provides for every page. Don't add Astro's `<ClientRouter />`: it replaces native navigation, breaks the per-page analytics and needs `astro:page-load` listeners everywhere.
 - **Scripts run once per page load.** Without a client router, a bundled `<script>` in an `.astro` file runs on every full page load; no `astro:page-load` listener is needed. `is:inline` scripts are not bundled or deduplicated, so they repeat per component instance.
 - **Islands render twice.** A `client:visible` island shows its server HTML until it hydrates when scrolled into view. If the server render starts invisible or at zero (fades, count-ups), readers without JavaScript and crawlers see that state. Reserve the island's size so hydration doesn't shift layout.
 - **Fonts.** The `<link rel="preload">` URLs in `Head.astro` must match the `@font-face` URLs in `global.css` exactly, with `crossorigin`, or the browser downloads each font twice.
+- **Container units need a container.** Cover drawings size text in `em` off a `cqw` font size set on `.cover-stage`; `cqw` resolves against the nearest `container-type` ancestor (`.cover`). Moved outside that frame, a drawing falls back to the viewport and blows up.
 - **Images are not transformed.** The Cloudflare adapter uses the passthrough image service, so `<Image>` and `cover` images ship as captured. Export them at the size they display (2× for retina) yourself.
 - **Prefetch.** Every same-site link prefetches on hover (`prefetch` in `astro.config.mjs`). Add `data-astro-prefetch="false"` to links that shouldn't, such as anything that changes state or redirects to a tracked download.
 ## Checks
