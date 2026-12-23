@@ -9,33 +9,47 @@ export interface Props {
 const { location, class: className } = Astro.props;
 ---
 
-<button type="button" class:list={["btn btn-secondary copy-email", className]} data-copy-email={profile.email} data-location={location}>
-	<span class="copy-email__icons relative size-4" aria-hidden="true">
-		<Icon name="copy" class="copy-email__copy absolute inset-0 size-4" />
-		<Icon name="check" class="copy-email__check absolute inset-0 size-4 text-accent-ink" />
-	</span>
-	<span class="font-mono text-sm" data-copy-label>{profile.email}</span>
+<span class="contents">
+	<button
+		type="button"
+		class:list={["btn btn-secondary copy-email", className]}
+		data-copy-email={profile.email}
+		data-location={location}
+		aria-label={`Copy email address ${profile.email}`}
+	>
+		<span class="copy-email__icons relative size-4" aria-hidden="true">
+			<Icon name="copy" class="copy-email__copy absolute inset-0 size-4" />
+			<Icon name="check" class="copy-email__check absolute inset-0 size-4 text-accent-ink" />
+		</span>
+		<span class="font-mono text-sm">{profile.email}</span>
+	</button>
 	<span class="sr-only" aria-live="polite" data-copy-status></span>
-</button>
+</span>
 
 <style>
-	.copy-email__check,
-	.copy-email__copy {
+	/* The icons are rendered by Icon.astro, so scoped selectors need :global() to reach them. */
+	.copy-email__icons :global(.copy-email__check),
+	.copy-email__icons :global(.copy-email__copy) {
 		transition:
 			opacity var(--duration-fast) var(--ease-out-quart),
 			transform var(--duration-base) var(--ease-out-quart);
 	}
-	.copy-email__check {
+	.copy-email__icons :global(.copy-email__check) {
 		opacity: 0;
 		transform: scale(0.6);
 	}
-	.copy-email[data-copied] .copy-email__check {
+	.copy-email[data-copied] :global(.copy-email__check) {
 		opacity: 1;
 		transform: none;
 	}
-	.copy-email[data-copied] .copy-email__copy {
+	.copy-email[data-copied] :global(.copy-email__copy) {
 		opacity: 0;
 		transform: scale(0.6);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.copy-email__icons :global(svg) {
+			transform: none !important;
+		}
 	}
 </style>
 
@@ -46,7 +60,7 @@ const { location, class: className } = Astro.props;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		button.addEventListener("click", async () => {
 			const email = button.dataset.copyEmail ?? "";
-			const status = button.querySelector<HTMLElement>("[data-copy-status]");
+			const status = button.nextElementSibling as HTMLElement | null;
 			try {
 				await navigator.clipboard.writeText(email);
 			} catch {

@@ -37,7 +37,7 @@ const repoUrl = repository && `https://github.com/${repository}`;
 		<header class="container-page pt-10 pb-12 sm:pt-14 sm:pb-16">
 			<div class="mx-auto max-w-[42rem]">
 				<a href="/projects" class="group -ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm text-muted transition-colors hover:text-ink">
-					<Icon name="arrow-left" class="size-4 transition-transform duration-(--duration-base) group-hover:-translate-x-0.5" />
+					<Icon name="arrow-left" class="size-4 transition-transform duration-(--duration-base) motion-safe:group-hover:-translate-x-0.5" />
 					All work
 				</a>
 				<p class="eyebrow rise mt-6" style="--i: 0">{kind ?? "Project"} <span aria-hidden="true">&middot;</span> {year(date)}</p>

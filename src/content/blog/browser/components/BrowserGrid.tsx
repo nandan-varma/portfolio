@@ -111,7 +111,7 @@ function RotatingLabel({ items, offset }: { items: string[]; offset: number }) {
 
   return (
     <span
-      className={`block text-sm font-semibold leading-5 text-ink transition-[opacity,transform] duration-(--duration-base) ease-out-quart ${
+      className={`block text-xs font-semibold leading-5 text-ink sm:text-sm transition-[opacity,transform] duration-(--duration-base) ease-out-quart ${
         visible ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
       }`}
     >
@@ -137,25 +137,25 @@ export default function BrowserGrid() {
   }, []);
 
   return (
-    <div className="my-8 rounded-xl border border-line bg-surface p-5 shadow-card sm:p-7">
+    <div className="my-8 rounded-xl border border-line bg-surface p-4 shadow-card sm:p-7">
       <div className="mb-6 font-mono text-xs text-muted">
         The 2x2
       </div>
 
-      <div className="grid grid-cols-[auto_1fr_1fr] gap-x-2 gap-y-2 sm:gap-x-3 sm:gap-y-3">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] gap-x-1.5 gap-y-2 sm:gap-x-3 sm:gap-y-3">
         <div />
-        <div className="flex items-center justify-center gap-1.5 font-mono text-xs text-muted">
+        <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-1.5 text-center font-mono text-xs text-muted">
           <Icon path="lock" className="h-3.5 w-3.5 shrink-0" />
           Logged in
         </div>
-        <div className="flex items-center justify-center gap-1.5 font-mono text-xs text-muted">
+        <div className="flex min-w-0 flex-wrap items-center justify-center gap-x-1.5 text-center font-mono text-xs text-muted">
           <Icon path="lockOpen" className="h-3.5 w-3.5 shrink-0" />
           Logged out
         </div>
 
         {[0, 1].map((row) => (
           <Fragment key={row}>
-            <div className="flex items-center justify-end pr-2 text-right font-mono text-xs text-muted">
+            <div className="flex items-center justify-end pr-1 text-right sm:pr-2 font-mono text-xs text-muted">
               {row === 0 ? "Ongoing" : "One-off"}
             </div>
             {CELLS.filter((c) => c.row === row).map((cell) => {
@@ -164,7 +164,7 @@ export default function BrowserGrid() {
               return (
                 <div
                   key={`${cell.row}-${cell.col}`}
-                  className={`group rounded-lg border border-line bg-surface p-3.5 transition-[opacity,transform,border-color] duration-(--duration-slow) ease-out-quart hover:border-line-strong motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none sm:p-4 ${
+                  className={`group rounded-lg border border-line bg-surface min-w-0 p-2.5 transition-[opacity,transform,border-color] duration-(--duration-slow) ease-out-quart hover:border-line-strong motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none sm:p-4 ${
                     isVisible
                       ? "translate-y-0 opacity-100"
                       : "translate-y-2 opacity-0"
@@ -176,7 +176,7 @@ export default function BrowserGrid() {
                   <div className="h-10 overflow-hidden sm:h-5 motion-reduce:hidden">
                     <RotatingLabel items={cell.examples} offset={index * 500} />
                   </div>
-                  <ul className="hidden text-sm font-semibold leading-5 text-ink motion-reduce:block">
+                  <ul className="hidden text-xs font-semibold leading-5 text-ink motion-reduce:block sm:text-sm">
                     {cell.examples.map((e) => (
                       <li key={e}>{e}</li>
                     ))}
