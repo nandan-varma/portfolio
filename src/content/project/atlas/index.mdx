@@ -1,36 +1,23 @@
 ---
 title: Atlas
-description: "A local desktop app for editing video file metadata and chapters: drag-and-drop chapter reordering, cover art, and export across six first-class formats via Tauri v2, Rust, React 19 and ffmpeg."
+description: "A local desktop app for editing video metadata and chapters, with drag-and-drop reordering, cover art and no network calls, built on Tauri, Rust and ffmpeg."
+kind: Desktop app
+stack: [Tauri v2, Rust, React 19, TypeScript, ffmpeg]
 date: "2026-05-16"
 repository: nandan-varma/atlas
 published: true
 ---
 
-I had a folder of video files with chapter markers I wanted to clean up - retitle a few, reorder others, fix a cover image - and every tool I found either wanted a subscription or an internet connection for something entirely local. So I built a small local desktop app: open a video, edit its metadata and chapters, export, done. The Rust backend shells out to ffmpeg and ffprobe, so they need to be on PATH; nothing in the app calls the network.
+I had a folder of video files whose chapters needed cleaning up: retitle a few, reorder others, swap a cover image. Every tool I found wanted a subscription or an upload for a job that's entirely local.
 
-## Rust for the file, React for the UI
+So Atlas is a small desktop app. Open a video, edit its metadata and chapters, export. The Rust backend shells out to ffmpeg and ffprobe, which need to be on your PATH, and nothing in the app talks to the network.
 
-The Tauri v2 Rust backend owns everything that touches the filesystem or a subprocess: native file dialogs (`tauri-plugin-dialog`), filesystem access (`tauri-plugin-fs`), and shelling out to ffmpeg (`tauri-plugin-shell`) for the actual metadata writes. Format-compatibility checks run on the backend too. Six formats get first-class handling (MP4, MKV, MOV, AVI, WebM, M4V), and a loaded file with editing limitations for its container format surfaces a toast right after load, before the user gets deep into editing something that will not export cleanly.
+## Rust touches files, React draws things
 
-The React 19 frontend never touches ffmpeg directly - it calls typed `invoke` commands and renders whatever comes back. Chapters are reorderable via `@dnd-kit/sortable`, video preview runs through `@vidstack/react`, and the export dialog handles format selection.
+The Tauri v2 backend owns the file dialogs, filesystem access and every ffmpeg call. The React frontend only calls typed `invoke` commands and renders what comes back. It never builds a shell command, which keeps the risky part in one small place.
 
-## State that survives mistakes
+Containers differ a lot in what metadata they can hold, and finding out at export time is rude. So the backend checks compatibility right after a file loads. Open a WebM and a toast tells you up front that metadata support is limited and cover art can't be embedded. MP4, MKV, MOV, AVI, WebM and M4V get explicit handling.
 
-Metadata edits go through Zustand stores split per domain - video, chapters, metadata - with Immer for immutable updates, which makes undo and redo on metadata edits a matter of storing snapshots instead of writing inverse operations by hand. A dirty-state guard checks for unsaved changes before letting you open a new file, so a chapter reorder you forgot to export doesn't just vanish.
+## Undo that doesn't fall apart
 
-## Key decisions
-
-- **Rust owns the filesystem and ffmpeg, React owns nothing but presentation** - keeping subprocess and file I/O entirely in the Tauri backend means the frontend can't accidentally shell out unsafely, and typed `invoke` calls give a clear contract at the boundary
-- **Immer-backed Zustand over plain reducers** - metadata edits needed real undo/redo; Immer's structural sharing makes that a matter of storing snapshots rather than hand-writing inverse operations for every edit type
-- **Format-compatibility warnings surfaced immediately on load** - telling a user their file has limitations right after opening it is far more useful than letting them discover it after they've already made edits and tried to export
-
-## Built with
-
-- [Tauri v2](https://v2.tauri.app) - Rust backend, native shell
-- React 19 + TypeScript + Vite
-- Tailwind CSS + Radix UI
-- [dnd-kit](https://dndkit.com) - chapter drag-and-drop
-- Zustand + Immer - state management with undo/redo
-- [@vidstack/react](https://www.vidstack.io) - video preview
-- ffmpeg - metadata reads/writes (shelled out via Tauri)
-- Sonner - toast notifications
+State lives in Zustand stores split by domain (video, chapters, metadata), updated with Immer. Immer gives cheap immutable snapshots, so undo and redo on metadata edits is "restore a snapshot" instead of writing an inverse for every kind of edit. Chapters reorder with dnd-kit, and a dirty-state guard stops you opening another file over unsaved changes.

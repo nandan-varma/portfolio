@@ -1,44 +1,29 @@
 ---
 title: JobMatch
-description: "An AI job-search and resume tailoring app on Astro 7 and Cloudflare Workers: live Tallo job search, PDF profile import, tailored resumes and cover letters, and an ATS-safe PDF editor."
+description: "A job search that writes a tailored resume and cover letter for the posting you pick, and exports a one-page ATS-safe PDF."
+kind: AI resume app
+stack: [Astro 7, Cloudflare Workers, D1, Vercel AI SDK, Better Auth]
+metrics:
+  - { value: "~20 s", label: "to a tailored resume and letter" }
+  - { value: "87", label: "tests, many against hostile fake models" }
 date: "2026-05-13"
 repository: nandan-varma/resume
 url: https://job.nandan.fyi
 published: true
 ---
 
-JobMatch is an AI job-search and resume tailoring app at [job.nandan.fyi](https://job.nandan.fyi). Live job search calls the Tallo API, profile import reads a PDF or pasted text, tailored resumes and cover letters generate through the Vercel AI SDK with OpenAI, and an in-place editor exports ATS-safe PDFs.
+Writing a resume per job is the part of job hunting I hated most, and most "AI resume" tools I tried invented things. JobMatch at [job.nandan.fyi](https://job.nandan.fyi) starts from a master profile you import from a PDF or pasted text, searches live openings through [Tallo](/projects/tallo), and writes a resume and cover letter for the one you pick. Everything it writes comes from your profile.
 
-## What it does
+## Making a page fit
 
-- **Live job search:** calls the Tallo API through `openapi-fetch` with generated types, local skill-match scoring and filters
-- **Profile import:** parses PDFs or pasted text with `unpdf`
-- **Resume tailoring:** generates tailored resumes and cover letters in about 20 seconds through the Vercel AI SDK with OpenAI
-- **Editor and export:** measures the real DOM and outputs A4 or US-Letter one- or two-page ATS-safe PDFs: single column, Arial 10pt, real headings, ordered text
-- **Tracking:** every job moves through submitted, waiting, rejected, interview, offer, accepted and withdrawn with timestamps
+A resume that spills two lines onto page two is a failed resume. The model can't see pixels, so `src/lib/layout.ts` simulates Arial glyph widths, calibrated in a test to stay within 0.4 line of Chrome, and uses that to budget the model's output and trim to fit. The editor then measures the real DOM for the final layout and exports A4 or US Letter, one or two pages. The PDF is single column, Arial 10pt, with real headings and text in reading order, because ATS parsers are not forgiving.
 
-## Page fit and output
+## Models misbehave, so the pipeline expects it
 
-`src/lib/layout.ts` simulates Arial glyph widths within 0.4 line of Chrome, calibrated in `layout.test.ts`, to budget model output and drive `trimToFit`. The editor measures the real DOM for final layout.
+The pipeline in `src/lib/pipeline/` wraps every model call with guards, fallbacks and JSON repair. The tests don't use a friendly mock. They use fake models that are dead, sloppy, lying and hostile, so output quality doesn't depend on which provider is plugged in. `src/lib/ai.ts` is the only file that talks to a provider.
 
-## Limits and security
+AI costs money, so each account gets 25 actions per UTC day, enforced atomically in a single SQL statement rather than a read-then-write race. AI actions are single-flight. Uploaded PDFs are read once and never stored, and settings offer a full data export and account deletion.
 
-A daily quota of 25 AI actions per account per UTC day is enforced atomically in one SQL statement in `src/lib/credits.ts`. AI actions run single-flight, and the pipeline in `src/lib/pipeline/` adds guards, fallback and JSON repair around model output. Data export and account deletion are implemented. Uploaded PDFs are read once and never stored.
+## Stack notes
 
-Auth is Better Auth 1.7.28 with GitHub OAuth in production and email/password locally. Persistence is Cloudflare D1 SQLite through Drizzle ORM with `profile`, `application` and `aiUsage` tables.
-
-## Deployment and tests
-
-The app is Astro 7 SSR (Astro Actions and React 19 islands) deployed to Cloudflare Workers with `@astrojs/cloudflare` 14 via `wrangler deploy`, D1 database `jobmatch`, observability and custom domain job.nandan.fyi. The November 2026 rewrite landed 115 commits.
-
-14 test files hold 87 Vitest tests using hostile fake models, covering pure logic without network calls. Local quality gates run Biome, `astro check` and Vitest through a Husky pre-commit hook. There are no CI workflows yet.
-
-## Built with
-
-- Astro 7, React 19, TypeScript, Zod 4
-- Cloudflare Workers and Cloudflare D1
-- Drizzle ORM and Better Auth
-- Vercel AI SDK and OpenAI
-- `unpdf`, `openapi-fetch` and the Tallo API
-- TanStack Query, Tailwind CSS 4, Biome, Vitest
-- Wrangler and Husky
+Astro 7 server-rendered on Cloudflare Workers, React islands only where something is interactive, D1 through Drizzle, and Better Auth with GitHub sign-in in production. 87 Vitest tests run in a pre-commit hook alongside Biome and `astro check`. There's no CI workflow yet; the hook is the gate.

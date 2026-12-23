@@ -1,33 +1,24 @@
 ---
 title: Handwriting
-description: A web app that generates PDFs that look handwritten - typed text rendered in a handwritten style, with properly structured output you can still select and copy.
+description: "A web app that turns typed text into a PDF that looks handwritten, while keeping the text selectable."
+kind: PDF generator
+stack: [React, pdf-lib, Tailwind CSS, TypeScript, Cloudflare Workers]
 date: "2023-06-16"
 repository: nandan-varma/handwriting
 url: https://writing.nandanvarma.com
 published: true
 ---
 
-Assignments at college sometimes had to be handwritten. I kept forgetting. So I built a tool that takes typed text and generates a PDF that looks handwritten - with configurable fonts, spacing, and margins. The PDFs are properly structured too, not just image screenshots, so you can still select and copy the text.
+College assignments sometimes had to be handwritten, and I kept forgetting. So I built something that takes typed text and gives back a PDF that looks like I wrote it.
 
-## Features
+## How it works
 
-- Converts typed text to a handwritten-style PDF
-- Properly structured PDFs via pdf-lib - text is selectable and copyable
-- Configurable margin, font size, and line spacing
-- Minimal UI
+The PDF is built with pdf-lib, not by screenshotting a canvas. Handwriting-style fonts are embedded in the document and the text is drawn as real text, so you can still select and copy it.
 
-## Neural handwriting generation
+A single font looks fake fast, so the generator embeds five handwriting fonts and picks between them with a seeded random number generator. The seed is hashed from a string (FNV-1a) and fed into a small PRNG, which means the same input gives the same page every time. Letter gap, font size, line height, margin and ink colour are all parameters, so the output can match whatever ruled paper the assignment expects. Characters the handwriting fonts don't cover fall back to a plain font.
 
-I also built a second version using TensorFlow and a recurrent neural network (Flask + Docker) that generates much more realistic handwriting by learning stroke patterns from a dataset. It works locally - the RNN learns to vary character spacing and slant in ways that look more natural than a static font mapping. Deployment is blocked by the Docker/ML model hosting cost, so the live site runs the font-based version.
+pdf-lib and the fonts load on demand, and the preview updates as soon as the PDF is ready.
 
-## Key decisions
+## The neural version
 
-- **pdf-lib over canvas-to-image export** — a properly structured PDF keeps the text selectable and copyable; exporting a canvas screenshot produces an image that looks the same but throws away the semantic content
-- **Configurable spacing and margins** — different page sizes and line rulings have different requirements; making these parameters rather than constants lets the output match the actual assignment format
-
-## Built with
-
-- [Next.js](https://nextjs.org)
-- [pdf-lib](https://pdf-lib.js.org/) - PDF generation
-- [tailwindcss](https://tailwindcss.com)
-- Deployed on [Cloudflare Workers](https://workers.cloudflare.com)
+I also built a second version with TensorFlow and a recurrent neural network behind Flask and Docker. It learns stroke patterns from a dataset and varies spacing and slant more naturally than fonts can. It works locally, but hosting the model costs money, so the live site runs the font version.

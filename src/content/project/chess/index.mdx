@@ -1,45 +1,26 @@
 ---
 title: Chess Online
-description: "A web chess app with real-time multiplayer, an AI opponent, and a drag-and-drop board, built on TanStack Router, React 19, Vite and Firebase."
+description: "A chess site with no ads, trackers or required setup: real-time multiplayer on Firebase, an AI opponent and a hand-built drag-and-drop board."
+kind: Web chess app
+stack: [React 19, TanStack Router, Firebase, Vite, chess.js]
 date: "2023-04-25"
 repository: nandan-varma/chess-online
 url: https://chess.nandanvarma.com
 published: true
 ---
 
-I wanted a place to play chess online without ads, trackers, or accounts, and I wanted to be able to drop in my own chess AI. So I built the board and the platform myself.
+I wanted to play chess online without ads or trackers, and I wanted somewhere to drop in a chess AI of my own. So I built the board and the site around it.
 
-## Features
+You can play a friend in real time, play the computer, or share one screen for two players. Pieces move by drag and drop.
 
-- Play against a friend in real time: game state syncs through Firebase Realtime Database across devices
-- Play against an AI opponent using js-chess-engine
-- Local two-player mode
-- Drag-and-drop piece movement using native HTML5 drag events
-- Firebase Auth for login and signup
-- A client-side SPA with TanStack Router and React 19 on Vite
+## How it works
 
-## Stack
+There is no game server. A game is a node in Firebase Realtime Database at `games/<slug>`. The first player writes it, the second claims the `opponent` slot, and both clients subscribe with `onValue`. A move updates the stored FEN string and the other side re-renders. Firebase handles auth and sync, so I never wrote connection handling.
 
-- TanStack Router, React 19, Vite, TypeScript
-- Firebase Realtime Database and Firebase Auth
-- chess.js for move validation and js-chess-engine for the AI opponent
-- Radix UI and Tailwind CSS 4
-- Biome for linting and formatting
+The rules are not mine. chess.js validates moves, which saves me from pins, en passant, castling and check detection. js-chess-engine plays the AI side. The part I wrote is the board: it uses native HTML5 `draggable` and drag events directly, with no drag-and-drop library.
 
-The repo has 37 commits from April 2023 to November 2026, no test suite, and no CI workflows.
+The whole app is a client-side Vite SPA on TanStack Router, now served from Cloudflare Workers.
 
-## Key decisions
+## Limits
 
-- **Firebase Realtime Database over raw WebSockets**: real-time sync and auth come bundled without managing connection state or writing a game server
-- **chess.js for move validation and js-chess-engine for the AI**: validating pins, en passant, castling and check detection is a lot of edge cases, so the board delegates rules to a tested library
-- **Native HTML5 drag events over react-dnd**: the board uses the browser's `draggable` attribute and drag events directly, with no drag-and-drop dependency
-- **TanStack Router SPA over server rendering**: the whole game runs client-side against Firebase, so a Vite SPA keeps deployment simple
-
-## Built with
-
-- [TanStack Router](https://tanstack.com/router)
-- [React 19](https://react.dev) and [Vite](https://vite.dev)
-- [Firebase](https://firebase.google.com) Realtime Database and Auth
-- chess.js and js-chess-engine
-- [Tailwind CSS](https://tailwindcss.com) and Radix UI
-- Biome
+It has no test suite and no CI. Game state sits in the client's hands, so it suits friendly games and not anything with stakes.

@@ -1,53 +1,35 @@
 ---
 title: ipa-forge
-description: "A generic, data-driven iOS IPA patcher framework: extract an IPA, apply version-aware patches from external YAML, and re-sign it for AltStore Classic."
+description: "A code-signing-safe IPA patcher that applies YAML-defined patches and re-signs the app for AltStore, with no app-specific code in the engine."
+kind: Patching engine
+stack: [Python, LIEF, Typer, FastAPI, pydantic, pytest]
+metrics:
+  - { value: "17", label: "stage patch-and-sign pipeline" }
+  - { value: "319", label: "pytest tests, 80% coverage gate" }
 date: "2026-08-12"
 repository: nandan-varma/ipa-forge
 url: https://ipa-forge.nandan.fyi
 published: true
 ---
 
-Patching an iOS app for sideloading usually means a bespoke, throwaway script per app: hardcoded byte offsets, a hand-rolled re-signing step, and no way to tell if a patch still applies after an update. ipa-forge is the actual engine separated from any one app's specifics. Take a user-supplied `.ipa`, apply patches described in plain YAML, and get back a correctly re-signed IPA that AltStore Classic can install and refresh on an iPhone, with app-specific knowledge living outside the core.
+Patching an iOS app for sideloading usually means a throwaway script per app. Hardcoded byte offsets, a hand-rolled re-sign step, and no way to tell whether the patch still applies after the app updates. I wrote the script three times and got tired of it.
 
-## At a glance
+ipa-forge is what is left when you remove the app. You give it an `.ipa` and a YAML patch definition. It gives back a re-signed IPA that AltStore Classic can install and refresh. The engine ships no patches for any app. Those live in directories you bring yourself.
 
-- **Role:** Solo developer (180 commits).
-- **Stack:** Python 3.11+, LIEF, pydantic, PyYAML, Typer, FastAPI, Uvicorn, pytest, ruff, mypy, pyright, PyPI, Fumadocs and Next.js docs, GPL-3.0.
-- **By the numbers:** 319 pytest tests across 38 test files; 4 PyPI releases, latest v0.3.0; a coverage gate that fails under 80%; 180 commits.
-- **Links:** [Docs at ipa-forge.nandan.fyi](https://ipa-forge.nandan.fyi), [PyPI](https://pypi.org/project/ipa-forge/), [source on GitHub](https://github.com/nandan-varma/ipa-forge).
+## Patches are data
 
-## What it does
+A definition names a bundle id and a version range, then lists operations: `binary_replace` (with wildcards and an `expected_matches` count), `resource_replace`, resource add and remove, dylib injection, plist edits. The count matters. A pattern that suddenly matches zero or five places is the app telling you it changed, and the engine fails instead of guessing.
 
-`pipx install ipa-forge` exposes the `forge` CLI. It covers a Python 3.11+ CLI and a local FastAPI GUI for patching and re-signing iOS IPA files.
+Every operation has to pass a dry run before any of them runs for real. Dylib injection goes last, because LIEF rewrites a Mach-O binary and can shift the very offsets the byte patches depend on.
 
-The patch engine reads YAML definitions with bundle and version target ranges. Operation types include `binary_replace` with wildcards and `expected_matches`, `resource_replace`, resource add and remove, dylib injection, and plist edits. On the Mach-O side, LIEF handling covers architecture and fat binaries, plus Objective-C class-dump, symbols, security and il2cpp analysis, and hook verification.
+## Signing without reimplementing signing
 
-## A 17-stage pipeline
+Apple's signature format (CodeDirectory, CMS, resource sealing) is internal and has changed under people before. So the engine never writes one. After patching it reconciles entitlements, embeds the provisioning profile, signs bottom-up (frameworks and extensions before the app) by shelling out to `codesign` and `security`, then extracts its own output again and validates that.
 
-The pipeline has 17 stages, including a signing identity and profile pool and AltStore Classic re-signing. Every patch operation must report `dry_run_ok` before anything mutates, and dylib injection runs last because LIEF rewrites can shift the byte offsets that binary patches depend on. After mutation the bundle is re-validated before signing: entitlement reconciliation, profile embedding, recursive bottom-up signing with `codesign` and `security`, verification, repackaging, and a final re-extract validation.
+## Hooks instead of version pins
 
-Other commands and tools include `forge doctor`, `forge demo` for an offline synthetic patch-and-verify, JSON output, and schema export. The local web GUI runs on `127.0.0.1:8765`.
+Pinning a patch to an exact app version is brittle in both directions. Instead, hook verification checks that the Objective-C classes and selectors a tweak relies on still exist in the new binary. That answers "will this hook still work" better than a version string does.
 
-## Testing, releases and CI
+## What I learned
 
-The repo has 38 test files with 319 pytest test functions. The Makefile has a coverage gate that fails under 80%, and ruff, mypy and pyright are configured. CI and release workflows were green on December 11, 2026.
-
-There have been 4 PyPI releases (0.1.0, 0.1.1, 0.2.0 and 0.3.0, latest) and GitHub releases v0.2.0 and v0.3.0. The docs site at [ipa-forge.nandan.fyi](https://ipa-forge.nandan.fyi) is built with Fumadocs and Next.js. The project is GPL-3.0.
-
-## Key decisions
-
-- **Patch definitions as external YAML, not code**: the engine ships no app-specific patches, so byte patches, resource swaps and dylib injection live in shareable per-app directories
-- **A hard dry-run gate before any mutation**: every operation proves it will succeed before any of them runs for real
-- **Never reimplementing Apple's signature format**: signing shells out to `codesign` and `security` instead of tracking internal CodeDirectory and CMS changes
-- **Hook verification instead of a strict app-version pin**: checking the classes and selectors a tweak relies on is closer to "will this hook still work" than a version string
-
-## Built with
-
-- Python 3.11+ and Typer
-- [LIEF](https://lief.re) for Mach-O parsing, architecture selection and dylib injection
-- Pydantic and PyYAML
-- FastAPI and Uvicorn
-- `codesign` and `security`
-- pytest, ruff, mypy, pyright
-- Fumadocs and Next.js
-- GitHub Actions, PyPI
+Most of the 17 stages exist because of a failure I hit on a real device. The architecture docs at [ipa-forge.nandan.fyi](https://ipa-forge.nandan.fyi) record two of those bugs, found empirically. There is also a `forge demo` command that runs a synthetic patch-and-verify offline, so you can see the whole thing work without an IPA or an Apple account.

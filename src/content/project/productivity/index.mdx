@@ -1,34 +1,22 @@
 ---
 title: Productivity
-description: A workspace for focused work - Pomodoro timer, notes, and a todo list, all in one place with a clean UI.
+description: "A focus app that keeps a Pomodoro timer, natural-language tasks and autosaving notes on one screen, with an AI assistant for summaries."
+kind: Productivity app
+stack: [vinext, React, Prisma, Neon Postgres, Cloudflare Workers]
 date: "2023-08-24"
 repository: TheBrosProj/notes
 url: https://prod.nandanvarma.com
 published: true
 ---
 
-I kept switching between a Pomodoro timer in one tab, notes in another, and a todo list somewhere else. I wanted them all in one place with a UI that didn't get in the way - so I built it.
+I kept switching between a Pomodoro timer in one tab, notes in another and a todo list somewhere else. I wanted all three in one place, with a UI that stays out of the way. This is the second version, rewritten in December 2026.
 
-## Features
+## How it works
 
-- Pomodoro timer with configurable work/break intervals
-- Todo list
-- Notes editor
-- Persistent across sessions via PostgreSQL
+Tasks take plain language. Type `tomorrow 5pm`, `next friday` or `in 3 days`, plus `!high`, `#Work` and `@errand`, and the parser fills in due date, priority, project and tags. It has its own unit tests in `lib/natural-date.test.ts`.
 
-## Key decisions
+The timer keeps running as you move between pages. Notes are markdown and autosave. The assistant streams summaries of a note or pulls tasks out of it, rate limited to 10 requests per 60 seconds per user using a Workers Rate Limiting binding, with input capped at 12,000 characters.
 
-- **Single-page layout over tabs or separate routes** — the timer, notes, and tasks are meant to be visible simultaneously during a work session, not navigated between; the whole point is reducing context switches
-- **Schema-first design with explicit migrations** — each feature's table is versioned from the start; adding fields later doesn't require ad-hoc column additions in production
-- **Independent API endpoints per feature** — timer, notes, and tasks can evolve without coupling; adding AI features to notes later doesn't require touching the timer or task routes
+The backend is the interesting constraint. It runs on a Cloudflare Worker, so Prisma 7 uses the `pg` driver adapter and its WASM query compiler, with no Rust engine, and talks to Neon Postgres through Hyperdrive. Every API route verifies the Firebase ID token itself (signature, issuer, audience, expiry) and scopes all queries to the verified user.
 
-## Future directions
-
-- AI tools for note-taking: summarisation, cross-referencing, smart search
-
-## Built with
-
-- [Next.js](https://nextjs.org)
-- [Chakra UI](https://chakra-ui.com)
-- PostgreSQL on [Neon](https://neon.tech/)
-- Deployed on [Cloudflare Workers](https://workers.cloudflare.com)
+API tests in `tests/api-flows.test.ts` run against a fake database.

@@ -1,65 +1,32 @@
 ---
 title: mail
-description: "A live Gmail web client on Cloudflare Workers with Hono and tRPC, AI sorting and briefs through the AI SDK, passkey auth, and end-to-end encrypted mailbox data."
+description: "A Gmail client on Cloudflare Workers where each account gets its own Durable Object and everything cached on the server is encrypted per mailbox."
+kind: Gmail web client
+stack: [Cloudflare Workers, Durable Objects, Hono, tRPC, React 19, AI SDK]
+metrics:
+  - { value: "178", label: "tests: 163 unit and 15 Playwright e2e" }
+  - { value: "20/min", label: "AI request cap per user" }
 date: "2026-09-08"
 url: https://mail.nandan.fyi
 published: true
 ---
 
-mail is my Gmail web client, live at [mail.nandan.fyi](https://mail.nandan.fyi). It started from a simple question: what would an email client feel like if it were built for one person's workflow, with AI features and encryption designed in from the start instead of bolted on?
+I read a lot of email and no client fit how I work. So I built one for one person's workflow, with AI sorting and encryption designed in from the start. It is live at [mail.nandan.fyi](https://mail.nandan.fyi). The repository is private.
 
-The repository is private, so there is no public source link.
+Gmail stays the source of truth. The app sorts mail into Important, Newsletters and Receipts and alerts, holds first-time senders in an optional New senders tab, builds split inboxes from plain-language rules, and writes briefs with a summary, to-dos and suggested replies. It also does snooze, send later with undo, and follow-up reminders.
 
-## At a glance
+## One Durable Object per mailbox
 
-- **Role:** Solo developer (205 commits in three months).
-- **Stack:** Cloudflare Workers, Hono, tRPC, Durable Objects, D1, R2, Drizzle ORM, Better Auth with passkeys, Gmail API, AI SDK, Anthropic, React 19, TanStack Router, TanStack Query, Tiptap, Vite, PWA, Remotion 4.
-- **By the numbers:** 163 Vitest unit tests and 15 Playwright e2e tests run in CI; 205 commits in three months; 13,238 lines of TypeScript; AI requests are capped at 20 per minute per user by the AI_LIMIT binding.
-- **Links:** [Live at mail.nandan.fyi](https://mail.nandan.fyi). Repository is private.
+Each connected Gmail account gets its own `MailboxAgent` Durable Object with its own SQLite database. Sync, drafts, snoozes, scheduled sends and AI work for that account all run inside it, and alarms handle the timed jobs. Gmail push notifications arrive through a Pub/Sub webhook that is verified and handed to the right object. D1 holds auth and settings, and R2 holds encrypted draft uploads.
 
-## Architecture
+## Encrypted at rest
 
-Each Gmail account gets a MailboxAgent Durable Object with its own SQLite state, while D1 holds metadata through Drizzle ORM, R2 stores attachments, and Gmail push notifications arrive through a Pub/Sub webhook. The API is Hono with tRPC, deployed on Cloudflare Workers. The ARCHITECTURE.md file in the repo documents how these pieces fit together.
+Anything derived from a user's mail is sealed with AES-GCM, using per-mailbox keys derived from a master key. Only ids, timestamps, labels, flags and hashes stay in the clear. A database row on its own does not expose message content. Sign-in is passkeys through Better Auth, so there is no password to leak.
 
-## AI email features
+## Email HTML is hostile
 
-AI features go through the AI SDK with Anthropic:
+Message HTML is rewritten on the server so images and attachments go through signed proxy URLs, sanitized again in the browser, and rendered in a script-less iframe with its own CSP. Each layer covers a different way in.
 
-- Sorting into Important, Newsletters, and Receipts and alerts
-- An optional New senders tab that holds first-time senders
-- Split inboxes built from plain-language rules
-- Snooze, send later with undo, and follow-up reminders
-- On-demand briefs with a summary, to-dos, and suggested replies
-- Reply with AI, writing help, and Ask AI over the mailbox
+## The client
 
-Every AI request is capped at 20 per minute per user through the AI_LIMIT binding.
-
-## Security model
-
-Every user-derived stored value is sealed by a Vault using AES-GCM with per-mailbox keys derived from MASTER_KEY. Only ids, timestamps, labels, flags, and hashes stay plain.
-
-Mail HTML is rewritten server-side with signed image and attachment proxy URLs, sanitized in the browser, and rendered in a script-less iframe with its own CSP.
-
-Auth uses Better Auth with passkeys on D1.
-
-## Client and delivery
-
-The client is a Vite and React 19 single-page app with TanStack Router and TanStack Query, a Tiptap composer, optimistic thread actions with queued per-thread writes, Web Locks for single-tab draft editing, PWA install, and a Remotion 4 launch video. Tests cover crypto, files, the Gmail client, MIME and parsing, quota, AI, draft locks, quotes, and threads. CI runs the unit and Playwright e2e suites, and local `pnpm check` runs Biome, typecheck and the tests.
-
-## Key decisions
-
-- **One Durable Object per Gmail account**: mailbox state, push handling and AI work stay close to one account instead of being spread across stateless requests
-- **Encrypt user data at rest per mailbox**: deriving AES-GCM keys from MASTER_KEY means a database row alone does not expose mail content
-- **Rewrite HTML on the server and sanitize again in the browser**: email HTML is hostile input, so signed proxy URLs, a script-less iframe, and a separate CSP each close a different path
-- **Passkeys over passwords**: Better Auth passkeys on D1 remove password storage and phishing risk for an app that can read a mailbox
-
-## Built with
-
-- Cloudflare Workers, Durable Objects, D1, R2
-- Hono and tRPC
-- Drizzle ORM
-- Better Auth with passkeys
-- Gmail API and Google Calendar API
-- AI SDK with Anthropic
-- React 19, TanStack Router, TanStack Query, Tiptap, Vite
-- PWA and Remotion 4
+A Vite and React 19 single-page app with TanStack Router and Query, a Tiptap composer, and optimistic thread actions with per-thread write queues. Web Locks keep a draft editable in one tab at a time. The tests cover crypto, the Gmail client, MIME parsing, quotas, AI, draft locks and threads, and CI also runs Playwright. The launch video is made with Remotion.

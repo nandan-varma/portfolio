@@ -1,45 +1,69 @@
 ---
 title: SwiftAgentKit
-description: "A Swift SDK for LLM apps and agents: generateText, streamText, structured output through the @Schema macro and a validated tool-loop agent across OpenAI, Anthropic, Apple Foundation Models and OpenAI-compatible local servers."
+description: "One Swift API for text, streaming, structured output and tool-calling agents across OpenAI, Anthropic, local models and Apple's on-device models."
+kind: Swift SDK
+stack: [Swift 6.2, Swift macros, Structured concurrency, SwiftUI, DocC]
+metrics:
+  - { value: "406", label: "offline tests, no API keys needed" }
+  - { value: "5", label: "provider backends behind one contract" }
+  - { value: "8 steps", label: "hard default budget for any agent run" }
 date: "2025-10-21"
 repository: nandan-varma/SwiftAgentKit
 published: true
 ---
 
-Every agent SDK I had used was built for JavaScript or Python, and I wanted the same text generation, streaming, structured output and tool-calling patterns written the way Swift's structured concurrency wants them. SwiftAgentKit 2.0 is a from-scratch rewrite of that idea: a Swift SDK for LLM apps and agents built on Swift 6 strict concurrency, `Codable` values, `Sendable` closures, cancellation, `AsyncSequence` and Observation.
+Every agent SDK I had used was written for JavaScript or Python. The good ones, like the Vercel AI SDK, get one thing right: a short, boring path from prompt to text, typed data or a tool run. I wanted that path in Swift, written the way Swift's concurrency model wants it, not a port of someone else's callbacks.
 
-Version 2.0.0 is tagged. The rewrite replaces the v1 `Agent`, `ContextStore` and provider-specific request types with one portable `LanguageModel` contract, and there are no v1 compatibility shims.
+The first version of this package worked, and I did not trust it. So 2.0 is a from-scratch rewrite. The old `Agent`, `ContextStore` and provider-specific request types are gone, and there are no compatibility shims.
 
-## One contract, every provider
+## One contract, five backends
 
-`LanguageModel` handles for OpenAI Responses, OpenAI Chat, OpenAI-compatible local servers such as Ollama and LM Studio, Anthropic Messages and Apple Foundation Models expose the same `generateText`, `streamText`, structured output and `ToolLoopAgent` API. Swapping providers is swapping a model handle. Every handle reports its `identity` and `capabilities`, and unsupported combinations fail with `.unsupportedCapability` before any network call. The core, OpenAI, Anthropic and macro products build and test on Linux with only Foundation and FoundationNetworking.
+Every provider hands you a `LanguageModel` handle: OpenAI Responses, OpenAI Chat, OpenAI-compatible local servers (Ollama, LM Studio), Anthropic Messages and Apple Foundation Models. They all share the same `generateText`, `streamText`, structured output and agent API. Moving from the cloud to a model on the phone means changing one line:
 
-## Text, streaming and structured output
+```swift
+let model = openAI.responses("gpt-4.1")
+// let model = try AppleFoundationModelsProvider().onDevice()
 
-`generateText` returns text with a finish reason, usage, steps and a portable conversation. `streamText` returns a cold single-consumer `AsyncSequence` of normalized events that ends in exactly one `.finish`; early break and cancellation are explicit. No provider-specific event types leak into application code.
+let answer = try await generateText(model: model, prompt: "Why is the sky blue?")
+```
 
-Structured output comes from `Output.object`, `Output.array` or `Output.enumeration`. Schemas are typed `Schema` values or derived from `Codable` types by the `@Schema` macro in `SwiftAgentKitMacros`, which rejects unsupported shapes with compiler diagnostics. The SDK always parses, validates and decodes output locally against the same schema after native schema-constrained generation, with no prompt-only JSON fallback. Doc comments on a `@Schema` type and its properties become schema descriptions, and `Date` lowers to an ISO-8601 string.
+Each handle reports its `capabilities`. If you ask for something it can't do, you get `.unsupportedCapability` before any network call, not a confusing 400 from a server. Streams are normalized too: you get one event type, cold and single-consumer, that always ends in exactly one `.finish`. Provider wire formats stay inside the provider target. The core, OpenAI, Anthropic and macro products build and test on Linux with only Foundation, so a Swift server can use the same types as the app.
 
-## Tools and bounded agents
+## Schemas that are checked twice
 
-`tool(_:description:input:schema:execute:)` validates raw JSON against the tool's `Schema` and decodes typed input before the closure runs; invalid input, decoding failures, closure errors and encoding failures become typed `ToolOutcome.failure` results with redacted model-facing messages. `ToolLoopAgent` runs the validated tool loop with a hard default budget of eight model steps and 16 tool proposals, and `stopWhen` can tighten it with `.stepCount(_:)`, `.any([...])` or a custom predicate. Tool batches execute sequentially in model order, and `ToolContext` carries `runID`, `step` and `callID` so applications can enforce idempotency and permissions.
+Structured output and tool inputs both run on a `Schema`. You write one by hand, or let the `@Schema` macro derive it from a `Codable` type:
 
-## Tests and CI
+```swift
+/// A book in the catalog.
+@Schema
+struct Book: Codable, Sendable {
+    /// The display title.
+    let title: String
+    /// Chapter titles in reading order.
+    let chapters: [String]
+}
+```
 
-The package has 406 tests, all offline: scripted models, injected HTTP transports, checked-in provider fixtures and macro expansion tests need no API keys or live network calls. CI runs `swift test` on macOS and Linux (the Linux job covers the Foundation-based core, provider and macro products), and the macOS job builds the `Examples` package.
+Doc comments become schema descriptions that the model sees. Shapes the schema can't express (generics, recursion, dictionaries, custom `Codable`) fail at compile time, with a diagnostic on the offending declaration.
 
-## Key decisions
+The part I care about most: the provider's native schema-constrained generation is treated as advice. The SDK always parses the result and validates it again locally against the same schema, then decodes it. Refusal, truncation, invalid JSON, a schema violation and a decoding mismatch are five different errors. There is no "ask nicely for JSON" fallback. If a provider can't constrain output natively, the request fails.
 
-- **One portable model contract over provider-specific request types** - supported requests behave the same across providers, and capability mismatches fail before a network call
-- **Local validation of a closed schema subset** - outputs and tool inputs are validated and decoded before use, with missing features failing explicitly instead of silently degrading
-- **Bounded tool loops** - a hard default step and tool-proposal budget keeps a run from looping indefinitely, and stop conditions can only tighten it
-- **`@Schema` macro over handwritten JSON schemas** - schemas derive from `Codable` types with doc comments as descriptions, and unsupported shapes fail at compile time
-- **Offline tests by default** - scripted models, fixtures and macro expansion tests cover the package without keys or network access
+The schema subset is closed on purpose: objects, arrays, strings, booleans, numbers, integers, nullable nodes. No coercions, no arbitrary unions, no `$ref`. A missing feature fails with a keyword and a JSON Pointer instead of quietly degrading.
 
-## Built with
+Streaming structured output is its own small problem. `PartialJSON.swift` is a scanner that tracks quotes, escapes, nesting and UTF-8 splits across chunks, and emits a replaceable snapshot each time a top-level member completes. A UI can render a half-built recipe without ever seeing half a string.
 
-- Swift 6.2 in Swift 6 language mode, Swift Package Manager
-- Swift structured concurrency, `AsyncSequence` and Observation
-- OpenAI Responses and Chat, Anthropic Messages, Apple Foundation Models and OpenAI-compatible servers
-- SwiftAgentKitMacros for the `@Schema` macro
-- DocC
+## Agents that stop
+
+An agent is a loop where a model gets to call your code, so the loop needs a ceiling. `ToolLoopAgent` has a hard default of eight model steps and 16 tool proposals, rejected ones included. `stopWhen` can only tighten that, with `.stepCount`, `.any([...])` or a pure predicate over a read-only snapshot. Hitting a limit is a successful result with a finish reason and the pending tool calls, not a crash.
+
+Before a tool closure runs, the raw arguments are validated against its schema and decoded into your typed input. Bad input, decoding failures and thrown errors become typed failures with redacted messages for the model, so a stack trace never goes back into the prompt. Batches run sequentially in model order, and `ToolContext` carries `runID`, `step` and `callID` so you can enforce idempotency and permissions.
+
+The runtime layer adds jittered retries, one end-to-end deadline, an optional stream idle timeout, middleware and opt-in telemetry. It never retries validation errors, tool closures or a request that has already shown output.
+
+## What was hard
+
+Apple's Foundation Models own tool dispatch. The SDK can't step in between a model proposing a call and Apple running it, so a few features can't work there. I bridge the tools into Apple's native `Tool` protocol, run the same validation gate inside, and reject an explicit `stopWhen` with `.unsupportedCapability` rather than pretend. `maxToolCalls` is the control instead. Apple also reports no token usage in 2.0, so that comes back empty.
+
+Testing against five providers without keys was the other one. Everything runs offline: scripted models, injected HTTP transports, checked-in provider fixtures and macro expansion tests. CI runs `swift test` on macOS and Linux and builds the `Examples` package. The 406 tests cost nothing to run, which is the only reason I run them constantly.
+
+SwiftAgentKit 2.0.0 is tagged. It also ships embeddings, a model registry and a small SwiftUI chat model, and the API reference is DocC.
