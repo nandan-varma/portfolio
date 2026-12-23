@@ -21,52 +21,64 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/t/**', route => route.fulfill({ body: '', contentType: 'application/javascript' }));
 });
 
-test('records one pageview and one opened event per navigation, including history', async ({ page }) => {
-  await page.goto('/projects/mars');
+test('records exactly one pageview and opened event per page, with the in-site referrer', async ({ page }) => {
+  await page.goto('/projects');
   await expect.poll(async () => (await captured(page, '$pageview')).length).toBe(1);
-  for (const path of ['/projects', '/projects/pushstack', '/projects']) {
-    await page.locator(`a[href="${path}"]`).first().click();
-    await expect(page).toHaveURL(new RegExp(`${path}$`));
-  }
-  await expect.poll(async () => (await captured(page, '$pageview')).length).toBe(4);
-  const views = await captured(page, '$pageview');
-  expect(views.map(view => view.properties.$pathname)).toEqual(['/projects/mars', '/projects', '/projects/pushstack', '/projects']);
-  expect(views[2].properties.title).toContain('PushStack');
-  expect((await captured(page, 'project_opened')).map(e => e.properties.project_id)).toEqual(['mars', 'pushstack']);
+  expect((await captured(page, '$pageview'))[0].properties).toMatchObject({ $pathname: '/projects', title: expect.stringContaining('Work') });
 
-  await page.goBack();
-  await expect.poll(async () => (await captured(page, '$pageview')).length).toBe(5);
+  await page.locator('a[href="/projects/pushstack"]').first().click();
+  await expect(page).toHaveURL(/\/projects\/pushstack$/);
+  await expect.poll(async () => (await captured(page, '$pageview')).length).toBe(1);
+  const opened = await captured(page, 'project_opened');
+  expect(opened).toHaveLength(1);
+  expect(opened[0].properties).toMatchObject({ project_id: 'pushstack', project_title: 'PushStack', referrer: expect.stringMatching(/\/projects$/) });
+
+  // A back/forward cache restore counts as a new view of the same document.
   await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
-  expect(await captured(page, '$pageview')).toHaveLength(6);
+  expect(await captured(page, '$pageview')).toHaveLength(2);
 });
 
-test('captures declared card, navigation, project, contact, and outbound clicks', async ({ page }) => {
-  await page.goto('/projects');
+test('captures card, CTA, navigation, project link, contact and outbound clicks', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-analytics-event="cta_clicked"][href="#work"]').first().evaluate(preventNavigation);
+  expect((await captured(page, 'cta_clicked'))[0].properties).toMatchObject({ cta: 'work', cta_location: 'hero' });
   const card = page.locator('[data-analytics-event="project_card_clicked"]').first();
   await card.dispatchEvent('auxclick', { button: 1 });
-  expect((await captured(page, 'project_card_clicked'))[0].properties).toMatchObject({ card_placement: 'featured' });
-  await card.click();
-  await expect.poll(async () => (await captured(page, 'project_opened')).length).toBe(1);
-  await page.locator('[data-analytics-event="external_project_link_clicked"]').first().evaluate(preventNavigation);
-  expect((await captured(page, 'external_project_link_clicked'))[0].properties.project_title).toBeTruthy();
-  await page.locator('a[href="https://github.com/nandan-varma"]').first().evaluate(preventNavigation);
-  expect((await captured(page, 'outbound_link_clicked'))[0].properties.link_domain).toBe('github.com');
-
-  await page.goBack();
-  await expect(page).toHaveURL(/\/projects$/);
-  await page.locator('a[href="/contact"]').first().click();
-  await expect(page).toHaveURL(/\/contact$/);
-  expect((await captured(page, 'navigation_link_clicked')).at(-1)!.properties).toMatchObject({ nav_destination: '/contact', nav_location: 'header' });
-  await page.locator('[data-analytics-event="contact_link_clicked"]').first().evaluate(preventNavigation);
-  expect((await captured(page, 'contact_link_clicked'))[0].properties.contact_type).toBe('email');
+  expect((await captured(page, 'project_card_clicked'))[0].properties).toMatchObject({ project_id: 'pushstack', card_placement: 'home' });
+  await page.locator('header [data-analytics-event="navigation_link_clicked"][href="/blog"]').evaluate(preventNavigation);
+  expect((await captured(page, 'navigation_link_clicked')).at(-1)!.properties).toMatchObject({ nav_destination: '/blog', nav_location: 'header' });
+  await page.locator('footer a[href="https://github.com/nandan-varma"]').evaluate(preventNavigation);
+  expect((await captured(page, 'contact_link_clicked')).at(-1)!.properties).toMatchObject({ contact_type: 'github', contact_location: 'footer' });
   // Declared events are not double-counted as outbound links.
-  expect(await captured(page, 'outbound_link_clicked')).toHaveLength(1);
+  expect(await captured(page, 'outbound_link_clicked')).toHaveLength(0);
+
+  await page.goto('/projects/pushstack');
+  await page.locator('[data-analytics-event="external_project_link_clicked"]').first().evaluate(preventNavigation);
+  expect((await captured(page, 'external_project_link_clicked'))[0].properties.project_title).toBe('PushStack');
+  await page.locator('.prose a[href^="https://"]').first().evaluate(preventNavigation);
+  expect((await captured(page, 'outbound_link_clicked'))[0].properties.link_domain).toBeTruthy();
+});
+
+test('counts email copies and finished articles', async ({ page }) => {
+  await page.goto('/contact');
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } }));
+  await page.locator('main [data-copy-email]').click();
+  await expect.poll(async () => (await captured(page, 'email_copied')).length).toBe(1);
+  expect((await captured(page, 'email_copied'))[0].properties).toMatchObject({ copy_location: 'contact' });
+  await expect(page.locator('main [data-copy-email]')).toHaveAttribute('data-copied', '');
+
+  await page.goto('/blog/how');
+  expect(await captured(page, 'article_finished')).toHaveLength(0);
+  await page.locator('[data-analytics-read-end]').scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await captured(page, 'article_finished')).length).toBe(1);
+  expect((await captured(page, 'article_finished'))[0].properties).toMatchObject({ post_id: 'how' });
 });
 
 test('records 404s and keeps private recommendation values out of analytics', async ({ page }) => {
   await page.goto('/this-page-does-not-exist');
   await expect.poll(async () => (await captured(page, 'page_not_found')).length).toBe(1);
-  expect((await captured(page, 'page_not_found'))[0].properties).toHaveProperty('referrer', null);
+  await page.locator('main [data-analytics-event="navigation_link_clicked"][href="/projects"]').evaluate(preventNavigation);
+  expect((await captured(page, 'navigation_link_clicked')).at(-1)!.properties).toMatchObject({ nav_destination: '/projects', nav_location: 'not_found' });
 
   await page.goto('/recommend');
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } }));
@@ -75,18 +87,5 @@ test('records 404s and keeps private recommendation values out of analytics', as
   const privateValue = await page.locator('[data-reveal]').first().getAttribute('data-value');
   expect(privateValue).toBeTruthy();
   expect(JSON.stringify(await captured(page))).not.toContain(privateValue!);
-  await expect(page.locator('main.ph-no-capture')).toHaveCount(1);
-});
-
-test('captures landing and 404 navigation links with their location and in-site referrer', async ({ page }) => {
-  for (const [path, location] of [['/', 'home'], ['/this-page-does-not-exist', 'not_found']] as const) {
-    await page.goto(path);
-    await page.locator('[data-analytics-event="navigation_link_clicked"][href="/contact"]').first().evaluate(preventNavigation);
-    expect((await captured(page, 'navigation_link_clicked')).at(-1)!.properties).toMatchObject({ nav_destination: '/contact', nav_location: location });
-  }
-
-  await page.goto('/projects');
-  await page.locator('[data-analytics-event="project_card_clicked"]').first().click();
-  await expect.poll(async () => (await captured(page, 'project_opened')).length).toBe(1);
-  expect((await captured(page, 'project_opened'))[0].properties.referrer).toMatch(/\/projects$/);
+  await expect(page.locator('.ph-no-capture')).toHaveCount(1);
 });

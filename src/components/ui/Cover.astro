@@ -1,0 +1,96 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { Code } from "astro:components";
+
+export interface Props {
+	project: CollectionEntry<"project">;
+	/** Cards crop the visual into a frame; the page header shows more of it. */
+	size: "card" | "hero";
+	/** The first card on a page is above the fold: load its image eagerly. */
+	eager?: boolean;
+}
+const { project, size, eager = false } = Astro.props;
+const { cover, coverAlt, coverCode, title } = project.data;
+---
+
+{
+	(cover || coverCode) && (
+		<div
+			class:list={[
+				"cover relative isolate overflow-hidden bg-subtle",
+				size === "card" ? "aspect-[16/10] border-b border-line" : "aspect-[16/9] rounded-xl border border-line sm:aspect-[2/1]",
+			]}
+		>
+			<div class="cover-grid pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
+			{cover ? (
+				<img
+					src={cover.src}
+					width={cover.width}
+					height={cover.height}
+					alt={coverAlt ?? `${title}`}
+					loading={eager ? "eager" : "lazy"}
+					fetchpriority={eager ? "high" : undefined}
+					decoding="async"
+					class="cover-media absolute top-[9%] left-[7%] w-[104%] max-w-none rounded-tl-lg border border-line bg-surface shadow-card"
+				/>
+			) : (
+				coverCode && (
+					<figure class="cover-media absolute inset-x-[7%] top-[9%] -bottom-px overflow-hidden rounded-t-lg border border-line bg-surface shadow-card">
+						<figcaption class="flex items-center gap-1.5 border-b border-line px-4 py-2.5 font-mono text-[0.6875rem] text-muted">
+							<span class="size-2 rounded-full bg-line-strong" aria-hidden="true" />
+							<span class="size-2 rounded-full bg-line-strong" aria-hidden="true" />
+							<span class="size-2 rounded-full bg-line-strong" aria-hidden="true" />
+							<span class="ml-2">{coverCode.file}</span>
+						</figcaption>
+						<Code
+							code={coverCode.code.trimEnd()}
+							lang={coverCode.lang as any}
+							themes={{ light: "github-light", dark: "github-dark" }}
+							defaultColor="light"
+							class="cover-code"
+						/>
+					</figure>
+				)
+			)}
+		</div>
+	)
+}
+
+<style>
+	.cover-grid {
+		background-image: radial-gradient(var(--color-line-strong) 1px, transparent 1px);
+		background-size: 18px 18px;
+		mask-image: linear-gradient(180deg, black, transparent 85%);
+		opacity: 0.7;
+	}
+	.cover-media {
+		transition: transform var(--duration-slow) var(--ease-out-quart);
+	}
+	:global(.group:hover) .cover-media {
+		transform: translate(-6px, -6px);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		:global(.group:hover) .cover-media {
+			transform: none;
+		}
+	}
+	.cover :global(.cover-code) {
+		margin: 0;
+		padding: 1rem 1.125rem;
+		background-color: transparent !important;
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		line-height: 1.7;
+		overflow: hidden;
+	}
+	@media (min-width: 640px) {
+		.cover :global(.cover-code) {
+			font-size: 0.8125rem;
+		}
+	}
+	@media (prefers-color-scheme: dark) {
+		.cover :global(.cover-code span) {
+			color: var(--shiki-dark) !important;
+		}
+	}
+</style>

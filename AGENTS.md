@@ -1,8 +1,8 @@
 # UI and performance
 
-- Prioritize the best UI/UX at every visible frame, including loading, Astro view transitions, rapid navigation, and browser history navigation.
-- Performance work must preserve visual fidelity, native display resolution, refresh-rate motion, typography, and interaction continuity. Optimize redundant work instead of reducing quality.
-- Verify intermediate transition frames as well as settled pages, and respect reduced-motion preferences.
+- Follow `DESIGN.md`: visuals over text, one accent, tokens only, quiet motion that respects reduced motion.
+- Pages are static documents with native cross-document view transitions; no client-side router. Ship JavaScript only where a page needs it.
+- Verify in light and dark, at 375px and 1440px, and check intermediate transition frames as well as settled pages.
 
 # LLM-readable content
 

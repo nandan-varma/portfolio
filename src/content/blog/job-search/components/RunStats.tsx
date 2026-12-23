@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { useCountUp } from "./useCountUp";
+import { useMounted } from "./motion";
 
 // Real numbers, pulled from the job-fetcher Turso DB, resumedb, sites.json,
 // and Pi's own session records (17 main sessions + 2,150 subagent transcripts)
@@ -16,8 +16,8 @@ function StatRow({ label, target, mounted }: { label: string; target: number; mo
   const value = useCountUp(target, mounted, 1100);
   return (
     <div className="flex items-center justify-between py-2">
-      <span className="text-zinc-500">{label}</span>
-      <span className="font-semibold tabular-nums text-zinc-900">
+      <span className="text-muted">{label}</span>
+      <span className="tabular-nums text-ink">
         {Math.round(value).toLocaleString()}
       </span>
     </div>
@@ -25,27 +25,22 @@ function StatRow({ label, target, mounted }: { label: string; target: number; mo
 }
 
 export default function RunStats() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const tokens = useCountUp(3.89, mounted, 1300);
   const cacheShare = useCountUp(95, mounted, 1300);
 
-  useEffect(() => {
-    const t = setTimeout(() => setMounted(true), 30);
-    return () => clearTimeout(t);
-  }, []);
-
   return (
-    <div className="my-8 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
-      <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+    <div className="my-8 rounded-xl border border-line bg-surface p-5 shadow-card sm:p-7">
+      <div className="mb-1 font-mono text-xs text-muted">
         The receipt
       </div>
-      <p className="mb-6 text-xs leading-relaxed text-zinc-500">
+      <p className="mb-6 text-xs leading-relaxed text-muted">
         August 14 to August 19. Five days, pulled straight from the run logs,
         not rounded for effect.
       </p>
 
       <div
-        className="divide-y divide-dashed divide-zinc-200 font-mono text-xs transition-all duration-500 ease-out"
+        className="divide-y divide-dashed divide-line-strong font-mono text-xs transition-[opacity,transform] duration-(--duration-slow) ease-out-quart motion-reduce:transition-none"
         style={{ opacity: mounted ? 1 : 0, transform: `translateY(${mounted ? 0 : 8}px)` }}
       >
         {ROWS.map((row) => (
@@ -53,22 +48,22 @@ export default function RunStats() {
         ))}
       </div>
 
-      <div className="mt-4 rounded-xl bg-zinc-50 p-4 font-mono sm:p-5">
+      <div className="mt-4 rounded-lg bg-subtle p-4 font-mono sm:p-5">
         <div className="flex items-baseline justify-between">
-          <span className="text-sm font-bold text-zinc-900">tokens burned</span>
-          <span className="text-2xl font-bold tabular-nums text-emerald-600 sm:text-3xl">
+          <span className="text-sm font-semibold text-ink">tokens burned</span>
+          <span className="text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 sm:text-3xl">
             {tokens.toFixed(2)}B
           </span>
         </div>
         <div className="mt-1.5 flex items-baseline justify-between text-xs">
-          <span className="text-zinc-400">of which cached context re-reads</span>
-          <span className="font-semibold tabular-nums text-zinc-500">
+          <span className="text-muted">of which cached context re-reads</span>
+          <span className="tabular-nums text-muted">
             ~{Math.round(cacheShare)}%
           </span>
         </div>
       </div>
 
-      <p className="mt-4 text-[11px] leading-relaxed text-zinc-400">
+      <p className="mt-4 text-xs leading-relaxed text-muted">
         Across 17 main orchestrator sessions and 2,150 subagent runs. Almost
         all of it is cached context bought back at a steep discount, and lean
         agents (no inherited context, thinking off) keep most of the swarm off
