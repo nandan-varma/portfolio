@@ -1,0 +1,46 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { clickEvent } from "@/lib/analyticsEvents";
+import { year } from "@/lib/format";
+import Cover from "./Cover.astro";
+import Icon from "./Icon.astro";
+
+export interface Props {
+	project: CollectionEntry<"project">;
+	placement: "home" | "featured";
+	/** Heading level for the title, so the card fits the page outline. */
+	as?: "h2" | "h3";
+	/** Lay the cover beside the text on wide screens (the lead card). */
+	wide?: boolean;
+	eager?: boolean;
+}
+const { project, placement, as: Heading = "h3", wide = false, eager = false } = Astro.props;
+const { title, description, kind, date } = project.data;
+---
+
+<article
+	class:list={[
+		"group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-[border-color,box-shadow] duration-(--duration-base) ease-out-quart hover:border-line-strong hover:shadow-card",
+		wide && "lg:grid lg:grid-cols-[2fr_3fr]",
+	]}
+>
+	<div class:list={[wide && "lg:order-2 lg:border-l lg:border-line [&_.cover]:lg:aspect-auto [&_.cover]:lg:h-full [&_.cover]:lg:border-b-0"]}>
+		<Cover project={project} size="card" eager={eager} />
+	</div>
+	<div class:list={["flex flex-1 flex-col p-6 sm:p-7", wide && "lg:justify-end lg:p-10"]}>
+		<p class="eyebrow flex items-center justify-between gap-4">
+			<span>{kind ?? "Project"} <span aria-hidden="true">&middot;</span> {year(date)}</span>
+			<Icon name="arrow-up-right" class="arrow arrow-ne size-4 text-faint transition-colors group-hover:text-ink" />
+		</p>
+		<Heading class:list={["mt-3 font-semibold tracking-tight", wide ? "text-2xl lg:text-4xl" : "text-2xl"]} style={`view-transition-name: project-${project.id}`}>
+			<a
+				href={`/projects/${project.id}`}
+				class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
+				{...clickEvent("project_card_clicked", { project_id: project.id, project_title: title, card_placement: placement })}
+			>
+				{title}
+			</a>
+		</Heading>
+		<p class:list={["mt-2 leading-relaxed text-muted", wide ? "text-[0.9375rem] lg:text-lg" : "line-clamp-2 text-[0.9375rem]"]}>{description}</p>
+	</div>
+</article>

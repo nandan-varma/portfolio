@@ -11,6 +11,7 @@
     "deploy": "astro build && wrangler deploy",
     "cf-typegen": "wrangler types",
     "new": "node scripts/new-entry.mjs",
+    "cover": "node scripts/capture-cover.mjs",
     "test:e2e": "ANALYTICS=production PUBLIC_POSTHOG_KEY=phc_e2e_test pnpm build && playwright test"
   },
   "dependencies": {

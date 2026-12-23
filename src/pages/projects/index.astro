@@ -1,198 +1,44 @@
 ---
-import { clickEvent } from "@/lib/analyticsEvents";
-import { getCollection } from "astro:content";
-import Navigation from "@/components/layout/Navigation.astro";
-import "../../styles/global.css";
-import GlassCard from "@/components/cards/GlassCard.astro";
-import Article from "@/components/content/Article.astro";
-import BaseHead from "@/components/layout/BaseHead.astro";
-import BackgroundAnimation from "@/components/animations/BackgroundAnimation.astro";
+import Layout from "@/components/layout/Layout.astro";
+import ProjectCard from "@/components/ui/ProjectCard.astro";
+import ProjectList from "@/components/ui/ProjectList.astro";
+import { getProjects } from "@/lib/markdown";
+import { isFeatured } from "@/lib/projectOrder";
 import { SITE_TITLE } from "@/consts";
-import { sortProjectsByRank } from "@/lib/projectOrder";
 
-const projects = (await getCollection("project")).filter(
-	(project) => project.data.published,
-);
-
-const sorted = sortProjectsByRank(projects);
-
-const featured = sorted.find((project) => project.data.title === "PushStack");
-const top2 = sorted.find((project) => project.data.title === "Tallo");
-const top3 = sorted.find((project) => project.data.title === "SwiftAgentKit");
-
-// remove featured top2 top3 project from sorted list
-if (featured) sorted.splice(sorted.indexOf(featured), 1);
-if (top2) sorted.splice(sorted.indexOf(top2), 1);
-if (top3) sorted.splice(sorted.indexOf(top3), 1);
+const projects = await getProjects();
+const featured = projects.filter(isFeatured);
+const rest = projects.filter((project) => !isFeatured(project));
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<BaseHead
-			title={`Projects | ${SITE_TITLE}`}
-			description={
-				"Software projects by Nandan Varma - operating systems, compilers, developer tools, and full-stack apps built from scratch."
+<Layout
+	title={`Work · ${SITE_TITLE}`}
+	description="Projects by Nandan Varma: a GitHub-compatible code forge, a job data platform, a Swift AI SDK, a compiled language, a hobby OS and more."
+	image="/og/projects.png"
+>
+	<section class="container-page pt-16 pb-14 sm:pt-24 sm:pb-16" aria-labelledby="work-title">
+		<p class="eyebrow rise" style="--i: 0">{projects.length} projects</p>
+		<h1 id="work-title" class="rise mt-3 text-title font-semibold" style="--i: 1">Work</h1>
+		<p class="rise mt-5 max-w-xl text-lg leading-relaxed text-muted" style="--i: 2">
+			Most started as "how does that actually work?" Also: <a href="/open-source" class="link">merged upstream PRs</a>.
+		</p>
+	</section>
+
+	<section class="container-page" aria-labelledby="featured-title">
+		<h2 id="featured-title" class="sr-only">Featured projects</h2>
+		<ul class="grid gap-4 md:grid-cols-2 lg:gap-5">
+			{
+				featured.map((project, index) => (
+					<li class:list={[(index === 0 || index === featured.length - 1) && "md:col-span-2"]}>
+						<ProjectCard project={project} placement="featured" wide={index === 0 || index === featured.length - 1} eager={index === 0} />
+					</li>
+				))
 			}
-			image="/og/projects.png"
-		/>
-	</head>
-	<body class="bg-black">
-		<BackgroundAnimation />
-		<Navigation />
-		<div class="relative pb-16" data-section-content>
-			<div
-				class="px-6 pt-16 mx-auto space-y-8 max-w-7xl lg:px-8 md:space-y-16 md:pt-24 lg:pt-32"
-			>
-				<div class="max-w-2xl lg:mx-0">
-					<h1
-						class="text-3xl font-bold tracking-tight text-zinc-100 sm:text-4xl"
-						transition:name={"Projects"}
-					>
-						Projects
-					</h1>
-					<p class="mt-4 text-base leading-7 text-zinc-400">
-						I also contribute to open source. <a href="/open-source" class="text-zinc-200 underline underline-offset-4 hover:text-white">Merged upstream pull requests &rarr;</a>
-					</p>
-				</div>
+		</ul>
+	</section>
 
-				<div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
-					<a
-						href={`/projects/${featured?.id}`}
-						{...clickEvent("project_card_clicked", { project_id: featured?.id, project_title: featured?.data.title, card_placement: "featured" })}
-						class="block h-full"
-					>
-						<GlassCard class="h-full">
-							<article
-								class="relative w-full p-4 md:p-8 flex flex-col min-h-full"
-								tabindex={-1}
-							>
-								<div
-									class="flex justify-between gap-2 items-center"
-								>
-									<div class="text-xs text-zinc-100">
-										{
-											featured?.data.date ? (
-												<time
-													datetime={new Date(
-														featured?.data.date + "T12:00:00",
-													).toISOString()}
-												>
-													{Intl.DateTimeFormat(
-														undefined,
-														{
-															dateStyle: "medium",
-														},
-													).format(
-														new Date(
-															featured?.data.date + "T12:00:00",
-														),
-													)}
-												</time>
-											) : (
-												<span>SOON</span>
-											)
-										}
-									</div>
-								</div>
-
-								<h2
-									id="featured?-post"
-									class="mt-4 text-3xl font-bold text-zinc-100 group-hover:text-white sm:text-4xl font-display card-title"
-									transition:name={"project-title-" +
-										featured?.data.title}
-								>
-									{featured?.data.title}
-								</h2>
-								<p
-									class="mt-4 leading-8 duration-150 text-zinc-400 group-hover:text-zinc-300 flex-1"
-									transition:name={"project-desc-" +
-										featured?.data.title}
-								>
-									{featured?.data.description}
-								</p>
-								<div class="pt-4">
-									<p
-										class="text-zinc-200 hover:text-zinc-50 hidden lg:block"
-									>
-										Read more <span aria-hidden="true"
-											>&rarr;</span
-										>
-									</p>
-								</div>
-							</article>
-						</GlassCard>
-					</a>
-
-					<div
-						class="flex flex-col w-full gap-8 border-t border-gray-900/10 lg:border-t-0"
-					>
-						{
-							[top2, top3]
-								.filter((project) => project !== undefined)
-								.map((project) => (
-									<GlassCard>
-										<Article
-											id={project.id}
-											project={project.data}
-											views={0}
-										/>
-									</GlassCard>
-								))
-						}
-					</div>
-				</div>
-
-				<div
-					class="grid grid-cols-1 gap-4 lg:mx-0 md:grid-cols-3"
-				>
-					<div class="grid grid-cols-1 gap-4">
-						{
-							sorted
-								.filter((_, i) => i % 3 === 0)
-								.map((project) => (
-									<GlassCard>
-										<Article
-											id={project.id}
-											project={project.data}
-											views={0}
-										/>
-									</GlassCard>
-								))
-						}
-					</div>
-					<div class="grid grid-cols-1 gap-4">
-						{
-							sorted
-								.filter((_, i) => i % 3 === 1)
-								.map((project) => (
-									<GlassCard>
-										<Article
-											id={project.id}
-											project={project.data}
-											views={0}
-										/>
-									</GlassCard>
-								))
-						}
-					</div>
-					<div class="grid grid-cols-1 gap-4">
-						{
-							sorted
-								.filter((_, i) => i % 3 === 2)
-								.map((project) => (
-									<GlassCard>
-										<Article
-											id={project.id}
-											project={project.data}
-											views={0}
-										/>
-									</GlassCard>
-								))
-						}
-					</div>
-				</div>
-			</div>
-		</div>
-	</body>
-</html>
+	<section class="container-page mt-24 sm:mt-28" aria-labelledby="everything-title">
+		<h2 id="everything-title" class="mb-8 text-2xl font-semibold tracking-tight sm:text-[1.75rem]">Everything else</h2>
+		<ProjectList projects={rest} />
+	</section>
+</Layout>

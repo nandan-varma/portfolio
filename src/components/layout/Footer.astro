@@ -1,0 +1,79 @@
+---
+import { clickEvent } from "@/lib/analyticsEvents";
+import { profile } from "@/lib/profile";
+import CopyEmail from "@/components/ui/CopyEmail.astro";
+import Icon from "@/components/ui/Icon.astro";
+
+export interface Props {
+	quiet?: boolean;
+}
+const { quiet = false } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-24 border-t border-line sm:mt-32">
+	{
+		!quiet && (
+			<section class="container-page grid gap-8 py-16 sm:py-20 md:grid-cols-[1.2fr_1fr] md:items-end" aria-labelledby="footer-cta">
+				<div>
+					<p class="eyebrow">Get in touch</p>
+					<h2 id="footer-cta" class="mt-3 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">
+						Building something interesting? I'd like to hear about it.
+					</h2>
+				</div>
+				<div class="flex flex-wrap items-center gap-3 md:justify-end">
+					<a
+						href={`mailto:${profile.email}`}
+						class="btn btn-primary"
+						{...clickEvent("cta_clicked", { cta: "email", cta_location: "footer" })}
+					>
+						<Icon name="mail" class="size-4" />
+						Email me
+					</a>
+					<CopyEmail location="footer" />
+				</div>
+			</section>
+		)
+	}
+	<div class={`container-page flex flex-col gap-4 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between ${quiet ? "" : "border-t border-line"}`}>
+		<p>&copy; {year} {profile.name}</p>
+		<ul class="-mx-2 flex flex-wrap items-center">
+			<li>
+				<a
+					class="footer-link"
+					href={profile.github}
+					target="_blank"
+					rel="noopener"
+					{...clickEvent("contact_link_clicked", { contact_type: "github", contact_value: "nandan-varma", contact_location: "footer" })}
+					>GitHub</a
+				>
+			</li>
+			<li>
+				<a
+					class="footer-link"
+					href={profile.linkedin}
+					target="_blank"
+					rel="noopener"
+					{...clickEvent("contact_link_clicked", { contact_type: "linkedin", contact_value: "nandanvarma", contact_location: "footer" })}
+					>LinkedIn</a
+				>
+			</li>
+			<li><a class="footer-link" href="/open-source">Open source</a></li>
+			<li><a class="footer-link" href="/rss.xml">RSS</a></li>
+			<li><a class="footer-link" href="/privacy">Privacy</a></li>
+		</ul>
+	</div>
+</footer>
+
+<style>
+	.footer-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding-inline: 0.5rem;
+		transition: color var(--duration-fast) var(--ease-out-quart);
+	}
+	.footer-link:hover {
+		color: var(--color-ink);
+	}
+</style>

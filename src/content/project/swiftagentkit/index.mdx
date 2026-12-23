@@ -9,6 +9,21 @@ metrics:
   - { value: "8 steps", label: "hard default budget for any agent run" }
 date: "2025-10-21"
 repository: nandan-varma/SwiftAgentKit
+coverCode:
+  lang: swift
+  file: README.md
+  code: |
+    import SwiftAgentKit
+    import SwiftAgentKitOpenAI
+
+    let openAI = OpenAIProvider(apiKey: serverAPIKey)
+    let model = openAI.responses("gpt-4.1")
+
+    let answer = try await generateText(
+        model: model,
+        prompt: "Summarize why the sky is blue in two sentences."
+    )
+    print(answer.text)
 published: true
 ---
 

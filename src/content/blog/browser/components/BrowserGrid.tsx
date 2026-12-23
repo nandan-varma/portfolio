@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
+import { prefersReducedMotion } from "./motion";
 
 const ICONS = {
   pin: (
@@ -44,6 +45,7 @@ function Icon({
   return (
     <svg
       viewBox="0 0 24 24"
+      aria-hidden="true"
       fill="none"
       stroke="currentColor"
       strokeWidth="2"
@@ -92,7 +94,7 @@ function RotatingLabel({ items, offset }: { items: string[]; offset: number }) {
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    if (items.length < 2) return;
+    if (items.length < 2 || prefersReducedMotion()) return;
     let swap: ReturnType<typeof setTimeout>;
     const interval = setInterval(() => {
       setVisible(false);
@@ -109,7 +111,7 @@ function RotatingLabel({ items, offset }: { items: string[]; offset: number }) {
 
   return (
     <span
-      className={`block text-sm font-semibold leading-5 text-zinc-900 transition-all duration-200 ease-out ${
+      className={`block text-sm font-semibold leading-5 text-ink transition-[opacity,transform] duration-(--duration-base) ease-out-quart ${
         visible ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
       }`}
     >
@@ -122,6 +124,10 @@ export default function BrowserGrid() {
   const [revealed, setRevealed] = useState<number>(0);
 
   useEffect(() => {
+    if (prefersReducedMotion()) {
+      setRevealed(CELLS.length);
+      return;
+    }
     const timers = CELLS.map((_, i) =>
       setTimeout(() => setRevealed((r) => Math.max(r, i + 1)), 120 * (i + 1)),
     );
@@ -131,25 +137,25 @@ export default function BrowserGrid() {
   }, []);
 
   return (
-    <div className="my-8 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
-      <div className="mb-6 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+    <div className="my-8 rounded-xl border border-line bg-surface p-5 shadow-card sm:p-7">
+      <div className="mb-6 font-mono text-xs text-muted">
         The 2x2
       </div>
 
       <div className="grid grid-cols-[auto_1fr_1fr] gap-x-2 gap-y-2 sm:gap-x-3 sm:gap-y-3">
         <div />
-        <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-zinc-500">
-          <Icon path="lock" className="h-3.5 w-3.5" />
+        <div className="flex items-center justify-center gap-1.5 font-mono text-xs text-muted">
+          <Icon path="lock" className="h-3.5 w-3.5 shrink-0" />
           Logged in
         </div>
-        <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-zinc-500">
-          <Icon path="lockOpen" className="h-3.5 w-3.5" />
+        <div className="flex items-center justify-center gap-1.5 font-mono text-xs text-muted">
+          <Icon path="lockOpen" className="h-3.5 w-3.5 shrink-0" />
           Logged out
         </div>
 
         {[0, 1].map((row) => (
           <Fragment key={row}>
-            <div className="flex items-center justify-end pr-2 text-right text-xs font-semibold text-zinc-500">
+            <div className="flex items-center justify-end pr-2 text-right font-mono text-xs text-muted">
               {row === 0 ? "Ongoing" : "One-off"}
             </div>
             {CELLS.filter((c) => c.row === row).map((cell) => {
@@ -158,19 +164,24 @@ export default function BrowserGrid() {
               return (
                 <div
                   key={`${cell.row}-${cell.col}`}
-                  className={`group rounded-xl border border-zinc-200 bg-white p-3.5 shadow-sm transition-all duration-500 ease-out hover:-translate-y-0.5 hover:shadow-md sm:p-4 ${
+                  className={`group rounded-lg border border-line bg-surface p-3.5 transition-[opacity,transform,border-color] duration-(--duration-slow) ease-out-quart hover:border-line-strong motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none sm:p-4 ${
                     isVisible
                       ? "translate-y-0 opacity-100"
                       : "translate-y-2 opacity-0"
                   }`}
                 >
-                  <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-500 transition-transform duration-300 group-hover:scale-110">
+                  <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-subtle text-muted transition-transform duration-(--duration-base) ease-out-quart motion-safe:group-hover:scale-110">
                     <Icon path={cell.icon} className="h-5 w-5" />
                   </div>
-                  <div className="h-5 overflow-hidden">
+                  <div className="h-10 overflow-hidden sm:h-5 motion-reduce:hidden">
                     <RotatingLabel items={cell.examples} offset={index * 500} />
                   </div>
-                  <span className="mt-0.5 block text-xs leading-tight text-zinc-500">
+                  <ul className="hidden text-sm font-semibold leading-5 text-ink motion-reduce:block">
+                    {cell.examples.map((e) => (
+                      <li key={e}>{e}</li>
+                    ))}
+                  </ul>
+                  <span className="mt-0.5 block text-xs leading-snug text-muted">
                     {cell.detail}
                   </span>
                 </div>

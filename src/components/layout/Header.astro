@@ -1,0 +1,117 @@
+---
+import { clickEvent } from "@/lib/analyticsEvents";
+import { profile } from "@/lib/profile";
+import Icon from "@/components/ui/Icon.astro";
+
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const links = [
+	{ href: "/projects", label: "Work" },
+	{ href: "/blog", label: "Writing" },
+];
+const current = (href: string) => path === href || path.startsWith(`${href}/`);
+---
+
+<header class="site-header sticky top-0 z-40 border-b border-transparent bg-bg/85 backdrop-blur-md">
+	<div class="container-page flex h-16 items-center justify-between gap-4">
+		<a
+			href="/"
+			class="-mx-2 flex min-h-11 items-center gap-2.5 rounded-full px-2 font-medium tracking-tight"
+			{...clickEvent("navigation_link_clicked", { nav_destination: "/", nav_label: "Home", nav_location: "header" })}
+		>
+			<span class="grid size-7 place-items-center rounded-full bg-ink font-mono text-[0.6875rem] font-semibold text-bg" aria-hidden="true">NV</span>
+			<span class="sr-only min-[400px]:not-sr-only">{profile.name}</span>
+		</a>
+		<nav aria-label="Main">
+			<ul class="flex items-center text-[0.9375rem] sm:gap-1">
+				{
+					links.map(({ href, label }) => (
+						<li>
+							<a
+								href={href}
+								aria-current={current(href) ? "page" : undefined}
+								class="nav-link"
+								{...clickEvent("navigation_link_clicked", { nav_destination: href, nav_label: label, nav_location: "header" })}
+							>
+								{label}
+							</a>
+						</li>
+					))
+				}
+				<li>
+					<a
+						href="/resume"
+						target="_blank"
+						rel="noopener"
+						class="nav-link"
+						{...clickEvent("cta_clicked", { cta: "resume", cta_location: "header" })}
+					>
+						Resume<Icon name="arrow-up-right" class="arrow arrow-ne size-3.5 text-muted" /><span class="sr-only"> (PDF, opens in a new tab)</span>
+					</a>
+				</li>
+				<li class="ml-1 sm:ml-1.5">
+					<a
+						href="/contact"
+						class="btn btn-primary min-h-9 px-3.5 text-sm sm:px-4"
+						{...clickEvent("navigation_link_clicked", { nav_destination: "/contact", nav_label: "Contact", nav_location: "header" })}
+					>
+						Contact
+					</a>
+				</li>
+			</ul>
+		</nav>
+	</div>
+</header>
+
+<style>
+	.nav-link {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+		min-height: 2.75rem;
+		padding-inline: 0.5rem;
+		color: var(--color-muted);
+		transition: color var(--duration-fast) var(--ease-out-quart);
+	}
+	@media (min-width: 640px) {
+		.nav-link {
+			padding-inline: 0.625rem;
+		}
+		.nav-link[aria-current="page"]::after {
+			left: 0.625rem;
+			right: 0.625rem;
+		}
+	}
+	.nav-link:hover,
+	.nav-link[aria-current="page"] {
+		color: var(--color-ink);
+	}
+	.nav-link[aria-current="page"]::after {
+		content: "";
+		position: absolute;
+		left: 0.5rem;
+		right: 0.5rem;
+		bottom: 0.55rem;
+		height: 1.5px;
+		border-radius: 1px;
+		background-color: var(--color-accent);
+	}
+	/* The header gains its border once the page scrolls under it. */
+	@supports (animation-timeline: scroll()) {
+		.site-header {
+			animation: header-edge linear both;
+			animation-timeline: scroll();
+			animation-range: 0 48px;
+		}
+	}
+	@supports not (animation-timeline: scroll()) {
+		.site-header {
+			border-bottom-color: var(--color-line);
+		}
+	}
+	@keyframes header-edge {
+		to {
+			border-bottom-color: var(--color-line);
+		}
+	}
+</style>

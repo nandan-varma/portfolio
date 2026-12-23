@@ -1,48 +1,40 @@
 ---
 title: nandan.fyi
-description: "The website you are looking at: Astro 7 with MDX and Preact islands, projects authored in MDX, analytics, and markdown twins for LLMs."
+description: "The site you're on: static pages on Cloudflare, one folder per project, light and dark from one set of tokens, and a markdown twin of every page for LLMs."
+kind: Portfolio site
+stack: [Astro 7, Tailwind CSS 4, Preact, Cloudflare Workers, PostHog]
 date: "2023-03-28"
 repository: nandan-varma/portfolio
 url: https://www.nandan.fyi
 published: true
 ---
 
-A portfolio that is just a collection of links is not useful to anyone. I wanted one where each project has its own page with context: why I built it, what decisions I made, what I would do differently. So I built this site from scratch and write the project pages in MDX.
+This site has been rebuilt more times than anything else I own. The last version had a canvas animation behind every page and a torch that followed the cursor. It looked cool for about four seconds, and then it was just in the way.
 
-![nandan.fyi](/og.png)
+So this version does less. Every page is a static file. There's no client-side router. The only JavaScript that runs is analytics, the copy-email button, the table of contents on long pages, and the interactive diagrams inside a couple of posts.
 
-## What is here
+## One folder per project
 
-- Projects and blog posts authored in MDX, rendered at build time
-- OpenGraph images for every page, rendered at build time with [Takumi](https://github.com/kane50613/takumi)
-- SEO metadata, structured data, sitemap and RSS feeds
-- Markdown for LLMs: `/llms.txt`, `/llms-full.txt`, a `.md` twin of every public page, and `Accept: text/markdown` negotiation at the edge
-- [PostHog](https://posthog.com) analytics through a first-party proxy to see which projects people actually read
-- Resume, CV and privacy pages
+Every project and post is a folder: `src/content/project/pushstack/` holds the page, its cover image and any components only that page uses. Nothing in one folder imports from another. If two pages need the same thing, it moves into the shared components. The folder name is the URL, so there's nothing to register anywhere.
 
-## How it is built
+Covers are real: `pnpm cover <slug> <url>` opens the live site in a headless browser and saves a screenshot into the project's folder. Projects without a screen get a short code sample from their own repo instead.
 
-The site uses Astro 7 with MDX and Preact islands for interactive widgets. Pages, markdown twins, OG images and fonts are static files. A Cloudflare Worker serves the site with static assets and runs only for `/resume`, `/resume/apple`, `/cv` and the PostHog proxy at `/t/*`. Zone rules handle the markdown `Accept` rewrite rules and redirects from `nandan.fyi` and `nandanvarma.com` to `www.nandan.fyi`. Resumes, screenshots and videos live in the `portfolio-files` R2 bucket at files.nandan.fyi.
+## Two themes, one set of names
 
-The markdown twins, `/llms.txt` and `/index.md` are generated from the content collections, not hand-written. `src/content/resume.md` is the one hand-written source for the markdown resume; its project entries are generated from the project pages. The site has an [Open Source](/open-source) page listing merged upstream pull requests.
+Colors, type, radii and motion live in one file of design tokens. Light and dark use the same names with different values, so no component ever asks which theme it's in. Muted text stays above 6:1 contrast in both, and the accent color only marks things; text gets a darker shade of it.
 
-## Key decisions
+Page changes use the browser's own cross-document view transitions: a quick cross-fade, and a project's title slides from the list into the page header. Browsers without support just navigate. With reduced motion turned on, nothing moves.
 
-- **Astro over Next.js for a content site**: Astro ships no JavaScript by default; a portfolio with MDX content does not need client-side hydration everywhere, and Preact islands cover the interactive widgets
-- **Markdown generated from the same collections as the HTML**: the `.md` twins cannot drift from the pages, and the `Accept` header negotiation works from the same canonical content
-- **Dynamic OG images at build time with takumi-js**: each project page gets its own social image without manual work when content is added or updated
-- **Static files on Cloudflare Workers with R2**: pages, markdown and images are static assets, and the Worker only handles resume routes and the analytics proxy
-- **Playwright and Lighthouse CI**: accessibility, reduced motion, canvas transitions, performance budgets and link behavior are checked in CI
+## Pages for people, markdown for machines
 
-## Testing
+Every page also exists as markdown at the same URL plus `.md`, and `/llms.txt` indexes all of it. Send `Accept: text/markdown` and a Cloudflare rule rewrites the request to the twin, without running any code. Share images are rendered at build time with Takumi, so a link posted anywhere shows the page's own title.
 
-Playwright e2e tests cover desktop, mobile and landscape viewports, canvas continuity through Astro transitions and browser history, destination painting before transition snapshots, article cleanup, rapid navigation, native display resolution, reduced-motion changes and WCAG A/AA accessibility checks with axe. Lighthouse CI enforces performance, accessibility, best-practices and SEO budgets on the home page, projects and sample project, blog and privacy pages. CI runs `pnpm check`, the Playwright suite and the Lighthouse budget.
+## Measuring what matters
 
-## Built with
+Analytics goes through PostHog behind a same-origin proxy, and Do Not Track and Global Privacy Control turn it off completely. Beyond page views, the site counts which projects get opened, which links get clicked, who copies the email address, and who actually reaches the end of an article. Resume downloads are counted on the server before the redirect, with bots filtered out.
 
-- [Astro](https://astro.build) 7, MDX and Preact islands
-- [Tailwind CSS](https://tailwindcss.com) 4
-- [takumi-js](https://github.com/kane50613/takumi) for OG images
-- [PostHog](https://posthog.com) for analytics
-- [Cloudflare Workers](https://workers.cloudflare.com) and [R2](https://developers.cloudflare.com/r2/)
-- Playwright and Lighthouse CI
+The Worker only runs for that proxy and the resume redirects. Everything else is a static asset, which Cloudflare serves for free.
+
+## Checks
+
+Playwright tests run against the built Worker in a desktop, a phone and a landscape viewport. They check analytics events, navigation and WCAG 2.2 AA with axe on every page type.

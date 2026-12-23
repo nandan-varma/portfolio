@@ -1,2 +1,176 @@
 @import "tailwindcss";
-@import "./shared.css";
+@import "./tokens.css";
+@import "./prose.css";
+
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Cross-document view transitions: a quick cross-fade between pages, and named elements
+   (project titles) morph from list to page. Browsers without support just navigate. */
+@view-transition {
+  navigation: auto;
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: var(--radius-sm);
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 640px) {
+    .container-page { padding-inline: 2rem; }
+  }
+
+  /* Small mono label above headings and in metadata rows. */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    letter-spacing: 0;
+    color: var(--color-muted);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1.125rem;
+    border-radius: 999px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    transition:
+      background-color var(--duration-fast) var(--ease-out-quart),
+      border-color var(--duration-fast) var(--ease-out-quart),
+      color var(--duration-fast) var(--ease-out-quart),
+      transform var(--duration-fast) var(--ease-out-quart);
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background-color: var(--color-ink);
+    color: var(--color-bg);
+  }
+  .btn-primary:hover { background-color: color-mix(in oklab, var(--color-ink) 86%, var(--color-bg)); }
+  .btn-secondary {
+    border: 1px solid var(--color-line-strong);
+    color: var(--color-ink);
+    background-color: var(--color-surface);
+  }
+  .btn-secondary:hover { border-color: var(--color-ink); }
+
+  /* Text link with an underline that strengthens on hover. */
+  .link {
+    color: var(--color-ink);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 0.22em;
+    transition: text-decoration-color var(--duration-fast) var(--ease-out-quart), color var(--duration-fast);
+  }
+  .link:hover { text-decoration-color: var(--color-accent); }
+
+  /* Arrow that nudges when its link or card is hovered. */
+  .arrow {
+    display: inline-block;
+    transition: transform var(--duration-base) var(--ease-out-quart);
+  }
+  :is(a, button):hover > .arrow,
+  .group:hover .arrow { transform: translateX(3px); }
+  :is(a, button):hover > .arrow-ne,
+  .group:hover .arrow-ne { transform: translate(2px, -2px); }
+}
+
+/* Entrance: content rises into place once per page load, staggered with --i. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise var(--duration-slow) var(--ease-out-quart) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+
+  ::view-transition-old(root) {
+    animation: fade-out 160ms var(--ease-in-out-soft) both;
+  }
+  ::view-transition-new(root) {
+    animation: fade-in 240ms var(--ease-out-quart) both;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 360ms;
+    animation-timing-function: var(--ease-out-quart);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}

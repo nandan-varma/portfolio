@@ -1,56 +1,141 @@
 ---
+import Layout from "@/components/layout/Layout.astro";
+import ProjectCard from "@/components/ui/ProjectCard.astro";
+import PostList from "@/components/ui/PostList.astro";
+import SectionHeader from "@/components/ui/SectionHeader.astro";
+import CopyEmail from "@/components/ui/CopyEmail.astro";
+import Icon from "@/components/ui/Icon.astro";
 import { clickEvent } from "@/lib/analyticsEvents";
-import BackgroundAnimation from "@/components/animations/BackgroundAnimation.astro";
-import LandingHead from "@/components/layout/LandingHead.astro";
-import { SITE_TITLE, SITE_DESCRIPTION } from "../consts";
+import { getBlogPosts, getProjects } from "@/lib/markdown";
+import { isFeatured } from "@/lib/projectOrder";
+import { mergedPullRequests } from "@/lib/openSource";
+import { experience, profile } from "@/lib/profile";
+import { SITE_DESCRIPTION } from "@/consts";
+
+const projects = await getProjects();
+const featured = projects.filter(isFeatured);
+const posts = (await getBlogPosts()).slice(0, 3);
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<LandingHead
-			title={SITE_TITLE}
-			description={SITE_DESCRIPTION}
-			image="/og/index.png"
-			preloadDisplayFont={false}
-		/>
-	</head>
-	<body class="m-0 p-0 flex flex-col min-h-screen relative">
-		<BackgroundAnimation text="Nandan Varma" />
-		<h1 class="sr-only">Nandan Varma</h1>
-		<p class="sr-only">
-			Reading this as an LLM or agent? A markdown version of every page is available by appending .md to its URL
-			(this page: https://www.nandan.fyi/index.md), or send an Accept: text/markdown header. Full index:
-			https://www.nandan.fyi/llms.txt
+<Layout title={`${profile.name} · Software engineer`} description={SITE_DESCRIPTION} image="/og/index.png">
+	<p class="sr-only">
+		Reading this as an LLM or agent? Every page has a markdown version at its URL plus .md (this page: https://www.nandan.fyi/index.md), or
+		send an Accept: text/markdown header. Full index: https://www.nandan.fyi/llms.txt
+	</p>
+
+	<section class="container-page pt-16 pb-20 sm:pt-24 sm:pb-28" aria-labelledby="intro">
+		{
+			profile.availability && (
+				<p class="rise inline-flex items-center gap-2.5 rounded-full border border-line bg-surface py-1.5 pr-3.5 pl-3 text-sm text-muted" style="--i: 0">
+					<span class="status-dot" aria-hidden="true" />
+					{profile.availability}
+				</p>
+			)
+		}
+		<h1 id="intro" class="rise mt-7 max-w-4xl text-display font-semibold" style="--i: 1">
+			I learn how things work by building them.
+		</h1>
+		<p class="rise mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl sm:leading-relaxed" style="--i: 2">
+			I'm Nandan, a software engineer in Seattle. Git hosts, languages, operating systems, AI tools: I build them from the ground up.
 		</p>
-		<div
-			id="content"
-			class="flex-1 flex justify-center items-end pb-40 gap-4 md:gap-12 text-2xl md:text-3xl font-bold z-20"
-		>
-			<a
-				href="/projects"
-				{...clickEvent("navigation_link_clicked", { nav_destination: "/projects", nav_label: "Projects", nav_location: "home" })}
-				class="duration-500 text-white/50 hover:text-white/80 drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]"
-				transition:name={"Projects"}>Projects</a
-			>
-			<a
-				href="/blog"
-				{...clickEvent("navigation_link_clicked", { nav_destination: "/blog", nav_label: "Blog", nav_location: "home" })}
-				class="duration-500 text-white/50 hover:text-white/80 drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]"
-				transition:name={"Blog"}>Blog</a
-			>
-			<a
-				href="/contact"
-				{...clickEvent("navigation_link_clicked", { nav_destination: "/contact", nav_label: "Contact", nav_location: "home" })}
-				class="duration-500 text-white/50 hover:text-white/80 drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]"
-				transition:name={"Contact"}>Contact</a
-			>
+		<div class="rise mt-9 flex flex-wrap items-center gap-3" style="--i: 3">
+			<a href="#work" class="btn btn-primary" {...clickEvent("cta_clicked", { cta: "work", cta_location: "hero" })}>
+				See my work
+				<Icon name="arrow-right" class="arrow size-4 rotate-90" />
+			</a>
+			<a href="/resume" target="_blank" rel="noopener" class="btn btn-secondary" {...clickEvent("cta_clicked", { cta: "resume", cta_location: "hero" })}>
+				Resume
+				<Icon name="arrow-up-right" class="arrow arrow-ne size-4" />
+				<span class="sr-only">(PDF, opens in a new tab)</span>
+			</a>
+			<CopyEmail location="hero" class="hidden sm:inline-flex" />
 		</div>
-	</body>
-</html>
+	</section>
+
+	<section id="work" class="container-page scroll-mt-20" aria-labelledby="work-title">
+		<SectionHeader id="work-title" eyebrow="Selected work" title="Things I've built" link={{ href: "/projects", label: `All ${projects.length} projects` }} />
+		<ul class="grid gap-4 md:grid-cols-2 lg:gap-5">
+			{
+				featured.map((project, index) => (
+					<li class:list={[(index === 0 || index === featured.length - 1) && "md:col-span-2"]}>
+						<ProjectCard project={project} placement="home" wide={index === 0 || index === featured.length - 1} eager={index === 0} />
+					</li>
+				))
+			}
+		</ul>
+		<a href="/projects" class="btn btn-secondary mt-6 w-full sm:hidden">All {projects.length} projects</a>
+	</section>
+
+	<div class="container-page mt-24 grid gap-16 sm:mt-32 lg:grid-cols-[1fr_1.35fr] lg:gap-20">
+		<section aria-labelledby="experience-title">
+			<SectionHeader id="experience-title" eyebrow="Experience" title="Where I've been" />
+			<ol class="border-t border-line">
+				{
+					experience.map((item) => (
+						<li class="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-b border-line py-5">
+							<h3 class="font-medium">{item.org}</h3>
+							<p class="eyebrow row-span-2 text-right">{item.period}</p>
+							<p class="text-[0.9375rem] text-muted">{item.role}</p>
+							{item.href && (
+								<a href={item.href} class="group col-span-2 mt-2 inline-flex w-fit items-center gap-1.5 text-sm font-medium">
+									Read the write-up <span class="arrow" aria-hidden="true">&rarr;</span>
+								</a>
+							)}
+						</li>
+					))
+				}
+			</ol>
+		</section>
+
+		<section aria-labelledby="writing-title">
+			<SectionHeader id="writing-title" eyebrow="Writing" title="Notes from the workbench" link={{ href: "/blog", label: "All writing" }} />
+			<PostList posts={posts} placement="home" compact />
+		</section>
+	</div>
+
+	<section class="container-page mt-24 sm:mt-32" aria-labelledby="oss-title">
+		<SectionHeader id="oss-title" eyebrow="Open source" title="Merged upstream" link={{ href: "/open-source", label: "Details" }} />
+		<ul class="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2">
+			{
+				mergedPullRequests.map((pr) => (
+					<li class="bg-surface">
+						<a href={pr.url} target="_blank" rel="noopener" class="group flex h-full flex-col gap-2 p-5 transition-colors hover:bg-subtle">
+							<span class="flex items-center justify-between gap-3 font-mono text-xs text-muted">
+								{pr.repo} #{pr.number}
+								<Icon name="arrow-up-right" class="arrow arrow-ne size-3.5 text-faint group-hover:text-ink" />
+							</span>
+							<span class="text-[0.9375rem] leading-snug font-medium">{pr.title}</span>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+</Layout>
 
 <style>
-	body {
-		background-color: black;
+	.status-dot {
+		position: relative;
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 999px;
+		background-color: oklch(0.68 0.17 150);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.status-dot::after {
+			content: "";
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+			background-color: inherit;
+			animation: ping 2.4s var(--ease-out-quart) infinite;
+		}
+	}
+	@keyframes ping {
+		75%,
+		100% {
+			transform: scale(2.4);
+			opacity: 0;
+		}
 	}
 </style>

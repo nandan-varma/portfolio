@@ -7,7 +7,6 @@ import preact from "@astrojs/preact";
 import tailwindcss from "@tailwindcss/vite";
 import cloudflare from "@astrojs/cloudflare";
 import posthog from "@posthog/rollup-plugin";
-import prefetchSectionStyles from "./integrations/prefetchSectionStyles.mjs";
 
 // Upload source maps to PostHog error tracking when a personal API key is set
 // (production builds on Cloudflare). Maps are deleted after upload, never served.
@@ -48,8 +47,12 @@ export default defineConfig({
   trailingSlash: "never",
   // No sessions: skips the KV namespace and keeps the session runtime out of the Worker.
   session: false,
+  // Pages are plain documents with cross-document view transitions; links prefetch on hover
+  // so the next page is usually already cached when the click lands.
+  prefetch: { prefetchAll: true, defaultStrategy: "hover" },
   markdown: {
-    shikiConfig: { langs: [meadows] },
+    // Both themes are rendered; CSS swaps to the dark colors under prefers-color-scheme.
+    shikiConfig: { langs: [meadows], themes: { light: "github-light", dark: "github-dark" }, defaultColor: "light" },
   },
   integrations: [
     mdx(),
@@ -62,7 +65,6 @@ export default defineConfig({
     }),
     // compat keeps the React-authored components and MDX widgets working on Preact.
     preact({ compat: true }),
-    prefetchSectionStyles(),
   ],
 
   vite: {

@@ -1,5 +1,5 @@
 import { SITE_TITLE } from "@/consts";
-import { sortProjectsByRank } from "./projectOrder";
+import { sortProjects } from "./projectOrder";
 import { getCollection, type CollectionEntry } from "astro:content";
 
 const SITE = "https://www.nandan.fyi";
@@ -32,7 +32,7 @@ export const getBlogPosts = async () =>
 		.sort((a, b) => Date.parse(b.data.date) - Date.parse(a.data.date));
 
 export const getProjects = async () =>
-	sortProjectsByRank(
+	sortProjects(
 		(await getCollection("project")).filter((project) => project.data.published),
 	);
 

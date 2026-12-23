@@ -9,6 +9,23 @@ metrics:
   - { value: "6", label: "built-in apps in a windowed desktop" }
 date: "2026-05-17"
 repository: nandan-varma/mars
+coverCode:
+  lang: c
+  file: os/kernel/kernel.c
+  code: |
+    static const kernel_stage_step_t post_sys_steps[] = {
+        { 100, stage_input_init },
+        { 110, stage_wm_init },
+        { 120, stage_vfs_init },
+        { 130, stage_pci_init },
+        { 200, stage_services_and_apps }
+    };
+
+    if (!run_stage_steps(platform, post_sys_steps, 5)) {
+        return;
+    }
+
+    scheduler_run();
 published: true
 ---
 

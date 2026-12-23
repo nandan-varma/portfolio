@@ -1,0 +1,40 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { clickEvent } from "@/lib/analyticsEvents";
+import { isoDate, readingMinutes, shortDate } from "@/lib/format";
+
+export interface Props {
+	posts: CollectionEntry<"blog">[];
+	placement: "home" | "list" | "next";
+	/** Heading level for post titles, so the list fits the page outline. */
+	as?: "h2" | "h3";
+	/** Stack the date above the title, for narrow columns. */
+	compact?: boolean;
+}
+const { posts, placement, as: Heading = "h3", compact = false } = Astro.props;
+---
+
+<ol class="border-t border-line">
+	{
+		posts.map((post) => (
+			<li class="border-b border-line">
+				<a
+					href={`/blog/${post.id}`}
+					class:list={["group -mx-3 grid gap-2 rounded-lg px-3 py-5 transition-colors duration-(--duration-fast) hover:bg-subtle", !compact && "sm:grid-cols-[8rem_1fr] sm:gap-6"]}
+					{...clickEvent("blog_post_card_clicked", { post_id: post.id, post_title: post.data.title, card_placement: placement })}
+				>
+					<p class="eyebrow sm:pt-0.5">
+						<time datetime={isoDate(post.data.date)}>{shortDate(post.data.date)}</time>
+					</p>
+					<div>
+						<Heading class="text-lg leading-snug font-medium tracking-tight text-balance" style={`view-transition-name: post-${post.id}`}>
+							{post.data.title}
+						</Heading>
+						{!compact && <p class="mt-1.5 line-clamp-2 text-[0.9375rem] leading-relaxed text-muted">{post.data.description}</p>}
+						<p class="mt-2 font-mono text-xs text-muted">{readingMinutes(post.body)} min read</p>
+					</div>
+				</a>
+			</li>
+		))
+	}
+</ol>
