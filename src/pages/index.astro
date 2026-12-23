@@ -28,9 +28,6 @@ const posts = (await getBlogPosts()).slice(0, 3);
 	  view-transition-names: site-name, nav-work, nav-writing, nav-resume, nav-contact).
 	-->
 	<section class="hero relative container-page pt-14 pb-16 sm:pt-20 sm:pb-24" aria-labelledby="intro">
-		<!-- Scroll rests either on the hero or fully docked, never halfway (snap points set by the script). -->
-		<span class="dock-snap" data-dock-snap="0" aria-hidden="true"></span>
-		<span class="dock-snap" data-dock-snap="1" aria-hidden="true"></span>
 		<p class="rise font-mono text-[0.8125rem] text-muted" style="--i: 0">Software engineer · Seattle</p>
 		<h1 id="intro" class="hero-name mt-4 w-fit text-display font-semibold whitespace-nowrap" data-dock="site-name" style="view-transition-name: site-name">{profile.name}</h1>
 		<div class="rise mt-10 flex flex-wrap items-center gap-x-2 gap-y-3 sm:mt-12" style="--i: 1">
@@ -173,13 +170,6 @@ const posts = (await getBlogPosts()).slice(0, 3);
 			from.style.setProperty("--dy", `${visible ? b.top + b.height / 2 - (a.top + scrollY) - (a.height * scale) / 2 + range : 0}px`);
 		}
 		root.style.setProperty("--dock-range", `${range}px`);
-		// Snap points at scroll 0 and at the docked scroll, as offsets inside the hero. Snapping
-		// subtracts the page's scroll-padding-top (room for the sticky header), so add it back.
-		const hero = name.from.closest<HTMLElement>(".hero")!;
-		const heroTop = hero.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0);
-		for (const snap of hero.querySelectorAll<HTMLElement>("[data-dock-snap]")) {
-			snap.style.top = `${(snap.dataset.dockSnap === "1" ? range : 0) - heroTop}px`;
-		}
 		root.removeAttribute("data-dock-measuring");
 	}
 
@@ -194,6 +184,36 @@ const posts = (await getBlogPosts()).slice(0, 3);
 	}
 
 	measure();
+	/*
+	  Snapping: never rest halfway docked. When scrolling stops inside the docking range, glide to
+	  the end the reader was heading for: down docks, up returns to the hero. CSS scroll snapping
+	  can't do this reliably (proximity ignores trackpad momentum; mandatory would trap the page).
+	*/
+	const docks = CSS.supports("animation-timeline: scroll()") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+	let lastY = scrollY;
+	let heading = 0;
+	function settle() {
+		const y = scrollY;
+		if (!docks || y <= 0 || y >= range - 1) return;
+		scrollTo({ top: heading < 0 ? 0 : range, behavior: "smooth" });
+	}
+	// Safari before 26 has no scrollend; there a short pause after the last scroll event stands in.
+	const hasScrollEnd = "onscrollend" in document;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	addEventListener(
+		"scroll",
+		() => {
+			if (scrollY !== lastY) heading = Math.sign(scrollY - lastY);
+			lastY = scrollY;
+			if (!hasScrollEnd) {
+				clearTimeout(timer);
+				timer = setTimeout(settle, 150);
+			}
+		},
+		{ passive: true },
+	);
+	addEventListener("scrollend", settle);
+
 	// Positions depend only on the viewport and the fonts, not on content loading further down.
 	addEventListener("resize", measure);
 	document.fonts.ready.then(measure);
@@ -247,22 +267,6 @@ const posts = (await getBlogPosts()).slice(0, 3);
 		to {
 			opacity: 0;
 			transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s, 1));
-		}
-	}
-	/* Proximity snapping keeps the scroll off the halfway states near the hero; below it, scrolling is free. */
-	.dock-snap {
-		position: absolute;
-		left: 0;
-		height: 1px;
-		width: 1px;
-		pointer-events: none;
-		scroll-snap-align: start;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		@supports (animation-timeline: scroll()) {
-			:global(html:has([data-dock-snap])) {
-				scroll-snap-type: y proximity;
-			}
 		}
 	}
 	.hero-link {
