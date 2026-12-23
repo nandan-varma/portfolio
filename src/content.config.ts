@@ -2,6 +2,10 @@ import { glob } from 'astro/loaders';
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 
+// Each entry is a folder: <slug>/index.mdx plus its own components/ and assets/ (see DESIGN.md).
+// The folder name is the entry id and URL slug.
+const entryFolder = ({ entry }: { entry: string }) => entry.split('/')[0];
+
 const projectSchema = z.object({
 	title: z.string(),
 	description: z.string(),
@@ -25,14 +29,13 @@ const blogSchema = z.object({
 })
 
 const project = defineCollection({
-	// Load Markdown and MDX files in the `src/content/project/` directory.
-	loader: glob({ base: './src/content/project', pattern: '**/*.{md,mdx}' }),
+	loader: glob({ base: './src/content/project', pattern: '*/index.{md,mdx}', generateId: entryFolder }),
 	// Type-check frontmatter using a schema
 	schema: projectSchema,
 });
 
 const blog = defineCollection({
-	loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
+	loader: glob({ base: './src/content/blog', pattern: '*/index.{md,mdx}', generateId: entryFolder }),
 	schema: blogSchema
 })
 

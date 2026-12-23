@@ -1,0 +1,38 @@
+/*
+  Design tokens: the one source for site-wide color, type, radius and motion values.
+  Tailwind turns each one into utilities (bg-page, text-ink, border-line, rounded-xl, font-display,
+  ease-soft, ...), and every component, including the ones inside a content entry's folder, can read
+  them as CSS variables (var(--color-ink)). See DESIGN.md before adding or changing one.
+
+  The values reproduce the current look; the redesign replaces them here and nowhere else.
+*/
+@theme {
+  /* Surfaces and ink for pages without a background of their own (articles, privacy). */
+  --color-page: oklch(1 0 0);
+  --color-ink: oklch(0.145 0 0);
+  /* Default border and focus-outline colors. */
+  --color-line: oklch(0.922 0 0);
+  --color-focus: oklch(0.708 0 0);
+
+  --font-sans: "Source Sans 3", system-ui, sans-serif;
+  --font-display: "Bitter", Georgia, serif;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+
+  /* Shared-element view transitions between pages. */
+  --ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --duration-page: 280ms;
+}
+
+@layer base {
+  * {
+    @apply border-line outline-focus/50;
+  }
+
+  body {
+    @apply bg-page text-ink;
+  }
+}
