@@ -7,12 +7,11 @@ import { SITE_TITLE } from "@/consts";
 ---
 
 <Layout title={`Open source · ${SITE_TITLE}`} description="Pull requests Nandan Varma has had merged into open-source projects, including Apple's Swift OpenAPI tools and isomorphic-git." image="/og/open-source.png">
-	<section class="container-page max-w-4xl pt-16 pb-14 sm:pt-24 sm:pb-16" aria-labelledby="oss-title">
-		<p class="eyebrow rise" style="--i: 0">{mergedPullRequests.length} merged pull requests</p>
-		<h1 id="oss-title" class="rise mt-3 text-title font-semibold" style="--i: 1">Open source</h1>
-		<p class="rise mt-5 max-w-2xl text-lg leading-relaxed text-muted" style="--i: 2">
-			Fixes and features I sent to projects I depend on, and that maintainers merged. Open pull requests aren't listed.
-		</p>
+	<section class="container-page max-w-4xl flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pt-10 pb-8 sm:pt-14 sm:pb-10" aria-labelledby="oss-title">
+		<div class="rise flex items-baseline gap-3">
+			<h1 id="oss-title" class="text-3xl font-semibold tracking-tight sm:text-4xl">Open source</h1>
+			<span class="font-mono text-sm text-muted">{mergedPullRequests.length} merged</span>
+		</div>
 	</section>
 
 	<ol class="container-page max-w-4xl">

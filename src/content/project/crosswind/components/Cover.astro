@@ -1,47 +1,78 @@
 ---
 // Linux apps as Mac apps: each window is a real Mac window with its own Dock tile. The two app
 // frames are real ones crosswind rendered in its compatibility run (docs/compat/screenshots).
-// On hover the apps launch: Dock tiles bounce, windows open, the menu bar takes the app's name.
+// While on screen a cursor clicks between them: focus, z-order, traffic lights and the menu bar
+// follow, as they do for any Mac app.
 import Window from "@/components/cover/Window.astro";
 import vscodium from "../assets/vscodium.jpg";
 import calculator from "../assets/calculator.jpg";
 import icon from "../assets/crosswind-icon.png";
+import { during, motionSafe } from "@/lib/coverLoop";
 
 export interface Props {
 	eager?: boolean;
 }
 const { eager = false } = Astro.props;
 const loading = eager ? "eager" : "lazy";
-const dock: [string, number | null][] = [["VS", 0], ["Ca", 380], ["Ka", null], ["GI", null]];
+const dock = [["VS", true], ["Ca", true], ["Ka", false], ["GI", false]] as const;
+
+// Focus moves to Calculator at CLICK_A and back to VSCodium at CLICK_B (fractions of the loop).
+const LOOP = 5200;
+const CLICK_A = 0.3;
+const CLICK_B = 0.78;
+const focused = "filter: none; opacity: 1;";
+const unfocused = "filter: grayscale(1); opacity: 0.45;";
+let css = "";
+css += `@keyframes cw-cursor { 0%, 10% { left: 32%; top: 58%; } ${CLICK_A * 100 - 4}%, ${CLICK_B * 100 - 22}% { left: 71%; top: 64%; } ${CLICK_B * 100 - 4}%, 100% { left: 32%; top: 58%; } }`;
+css += `@keyframes cw-click { 0%, ${CLICK_A * 100 - 2}% { transform: none; } ${CLICK_A * 100}% { transform: scale(0.8); } ${CLICK_A * 100 + 2}%, ${CLICK_B * 100 - 2}% { transform: none; } ${CLICK_B * 100}% { transform: scale(0.8); } ${CLICK_B * 100 + 2}%, 100% { transform: none; } }`;
+css += during("cw-vs-z", CLICK_B, CLICK_A, "z-index: 3;", "z-index: 1;", 0.001);
+css += during("cw-calc-z", CLICK_A, CLICK_B, "z-index: 3;", "z-index: 1;", 0.001);
+css += during("cw-vs-focus", CLICK_B, CLICK_A, focused, unfocused, 0.01);
+css += during("cw-calc-focus", CLICK_A, CLICK_B, focused, unfocused, 0.01);
+css += during("cw-name-vs", CLICK_B, CLICK_A, "opacity: 1;", "opacity: 0;", 0.02);
+css += during("cw-name-calc", CLICK_A, CLICK_B, "opacity: 1;", "opacity: 0;", 0.02);
+const run = (name: string, timing = "linear") => `animation: ${name} ${LOOP}ms ${timing} infinite;`;
+css += `.cw-cursor { ${run("cw-cursor", "var(--ease-in-out-soft)")} } .cw-cursor svg { ${run("cw-click")} }`;
+css += `.cw-vs { ${run("cw-vs-z")} } .cw-calc { ${run("cw-calc-z")} }`;
+css += `.cw-vs .cv-dots, .cw-vs .cv-title { ${run("cw-vs-focus")} } .cw-calc .cv-dots, .cw-calc .cv-title { ${run("cw-calc-focus")} }`;
+css += `.cw-name-vs { ${run("cw-name-vs")} } .cw-name-calc { ${run("cw-name-calc")} }`;
 ---
 
-<div class="menubar cv-in-down" style="--d: 120">
+<div class="menubar">
 	<span class="apple"></span>
-	<b>VSCodium</b>
-	<span>File</span><span>Edit</span><span>Selection</span><span>View</span>
+	<b class="names"><span class="cw-name-vs">VSCodium</span><span class="cw-name-calc calc-name">Calculator</span></b>
+	<span>File</span><span>Edit</span><span>View</span>
 </div>
 
-<Window chrome="mac" title="VSCodium" flush class="cv-open" style="left: 7%; top: 15%; width: 58%; --d: 260;">
+<Window chrome="mac" title="VSCodium" flush class="cw-vs" style="left: 7%; top: 15%; width: 58%; z-index: 3;">
 	<img src={vscodium.src} width={vscodium.width} height={vscodium.height} alt="" loading={loading} decoding="async" />
 </Window>
 
-<div class="cover-lift calc">
-	<Window chrome="mac" title="Calculator" flush class="cv-open" style="position: relative; width: 100%; --d: 640;">
-		<img src={calculator.src} width={calculator.width} height={calculator.height} alt="" loading={loading} decoding="async" />
-	</Window>
+<div class="calc cw-calc">
+	<div class="cover-lift">
+		<Window chrome="mac" title="Calculator" flush class="calc-window" style="position: relative; width: 100%;">
+			<img src={calculator.src} width={calculator.width} height={calculator.height} alt="" loading={loading} decoding="async" />
+		</Window>
+	</div>
 </div>
 
 <div class="dock">
 	<img src={icon.src} width={icon.width} height={icon.height} alt="" loading={loading} decoding="async" />
 	{
-		dock.map(([name, launch]) => (
-			<span class:list={["tile", launch !== null && "cv-bounce running"]} style={launch !== null ? `--d: ${launch}` : undefined}>
+		dock.map(([name, running]) => (
+			<span class="tile">
 				{name}
-				{launch !== null && <i class="cv-pop" style={`--d: ${launch + 700}`} />}
+				{running && <i />}
 			</span>
 		))
 	}
 </div>
+
+<span class="cw-cursor cursor">
+	<svg viewBox="0 0 14 20"><path d="M1 1v15.5l4-3.6 2.8 6.4 2.4-1-2.8-6.3h5.4z" /></svg>
+</span>
+
+<Fragment set:html={motionSafe(css)} />
 
 <style>
 	img {
@@ -54,10 +85,12 @@ const dock: [string, number | null][] = [["VS", 0], ["Ca", 380], ["Ka", null], [
 		left: 57%;
 		top: 31%;
 		width: 33%;
+		z-index: 1;
 	}
 	.menubar {
 		position: absolute;
 		inset: 0 0 auto;
+		z-index: 5;
 		display: flex;
 		align-items: center;
 		gap: 1.4em;
@@ -67,6 +100,15 @@ const dock: [string, number | null][] = [["VS", 0], ["Ca", 380], ["Ka", null], [
 		background-color: color-mix(in oklch, var(--color-surface) 80%, transparent);
 		font-family: var(--font-sans);
 		white-space: nowrap;
+	}
+	.names {
+		display: grid;
+	}
+	.names > span {
+		grid-area: 1 / 1;
+	}
+	.calc-name {
+		opacity: 0;
 	}
 	.apple {
 		width: 0.85em;
@@ -78,6 +120,7 @@ const dock: [string, number | null][] = [["VS", 0], ["Ca", 380], ["Ka", null], [
 		position: absolute;
 		left: 50%;
 		bottom: 4%;
+		z-index: 5;
 		display: flex;
 		align-items: center;
 		gap: 0.6em;
@@ -105,12 +148,28 @@ const dock: [string, number | null][] = [["VS", 0], ["Ca", 380], ["Ka", null], [
 		font-weight: 600;
 		color: var(--color-muted);
 	}
-	.running i {
+	.tile i {
 		position: absolute;
 		bottom: -0.5em;
 		width: 0.3em;
 		height: 0.3em;
 		border-radius: 999px;
 		background-color: var(--color-ink);
+	}
+	.cursor {
+		position: absolute;
+		left: 32%;
+		top: 58%;
+		z-index: 6;
+		width: 1.3em;
+	}
+	.cursor svg {
+		display: block;
+		width: 100%;
+		transform-origin: 10% 5%;
+		fill: var(--color-ink);
+		stroke: var(--color-surface);
+		stroke-width: 1.2;
+		stroke-linejoin: round;
 	}
 </style>

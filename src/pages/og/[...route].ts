@@ -15,7 +15,7 @@ type Card = {
 };
 
 const SECTION_PAGES: Record<string, Card> = {
-	index: { title: "I learn how things work by building them.", description: "Software engineer in Seattle: a git host with no disk, a compiled language, a hobby OS.", kind: "page" },
+	index: { title: "Nandan Varma", description: "Software engineer, Seattle", kind: "page" },
 	contact: { title: "Let's talk.", description: "Roles, collaborations, or a question about something I built.", kind: "page" },
 	projects: { title: "Work", description: "A code forge, a job data platform, a Swift AI SDK, a compiled language, a hobby OS and more.", kind: "page" },
 	"open-source": { title: "Open source", description: "Pull requests merged into Apple's Swift OpenAPI tools and isomorphic-git.", kind: "page" },

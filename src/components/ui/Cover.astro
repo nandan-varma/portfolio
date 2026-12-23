@@ -22,7 +22,7 @@ if (Drawing && !project.data.coverAlt) throw new Error(`Project "${project.id}" 
 		<div
 			role="img"
 			aria-label={project.data.coverAlt}
-			data-play-on={size === "hero" ? "hover view-once" : "hover"}
+			data-loop
 			class:list={[
 				"cover relative isolate overflow-hidden bg-subtle",
 				size === "card" ? "aspect-[16/10] border-b border-line" : "aspect-[16/10] rounded-xl border border-line sm:aspect-[2/1]",
@@ -60,48 +60,26 @@ if (Drawing && !project.data.coverAlt) throw new Error(`Project "${project.id}" 
 	.cover-stage :global(.t-faint) { color: var(--color-faint); }
 	.cover-stage :global(.t-accent) { color: var(--color-accent-ink); }
 	/* Elements marked cover-lift shift toward the reader when the card is hovered. */
-	/* cover-lift comes toward the reader on play; cover-drift (the layer behind) moves away. */
+	/*
+	  Hover is a light lift, nothing more: cover-lift (the front panel) comes forward and
+	  cover-drift (the layer behind) eases back. The story itself is the drawing's loop.
+	*/
 	.cover-stage :global(:is(.cover-lift, .cover-drift)) {
 		transition: transform var(--duration-slow) var(--ease-out-quart);
 	}
-	/*
-	  Shared motion for drawings. Each runs when the cover plays (src/lib/play.ts), after
-	  style="--d: <ms>", and must end on the resting picture: a sequence always finishes and may
-	  loop, and the reader should never see a jump between loops. Eased states (lift, drift) key
-	  off data-engaged instead, so they return smoothly when the reader leaves.
-	*/
-	@media (prefers-reduced-motion: no-preference) {
-		.cover[data-engaged] .cover-stage :global(.cover-lift) {
-			transform: translate(-0.6em, -0.6em);
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		:global(.group:hover) .cover-stage :global(.cover-lift),
+		.cover:hover .cover-stage :global(.cover-lift) {
+			transform: translate(-0.4em, -0.4em);
 		}
-		.cover[data-engaged] .cover-stage :global(.cover-drift) {
-			transform: translate(0.7em, -0.35em);
+		:global(.group:hover) .cover-stage :global(.cover-drift),
+		.cover:hover .cover-stage :global(.cover-drift) {
+			transform: translate(0.4em, -0.2em);
 		}
-		.cover[data-play] :global(:is(.cv-in, .cv-in-down, .cv-in-left, .cv-in-right, .cv-type, .cv-pop, .cv-open, .cv-bounce, .cv-flash)) {
-			animation-duration: 520ms;
-			animation-timing-function: var(--ease-out-quart);
-			animation-delay: calc(var(--d, 0) * 1ms);
-			animation-fill-mode: both;
-		}
-		/* Clear the stage before a run: everything that replays fades out first (cover-reset for extras). */
-		.cover[data-reset] :global(:is(.cv-in, .cv-in-down, .cv-in-left, .cv-in-right, .cv-type, .cv-pop, .cv-open, .cover-reset)) {
-			opacity: 0;
-			transition:
-				opacity 240ms ease-out,
-				transform var(--duration-slow) var(--ease-out-quart);
-		}
-		.cover[data-play] :global(.cv-in) { animation-name: cv-in; }
-		.cover[data-play] :global(.cv-in-down) { animation-name: cv-in-down; }
-		.cover[data-play] :global(.cv-in-left) { animation-name: cv-in-left; }
-		.cover[data-play] :global(.cv-in-right) { animation-name: cv-in-right; }
-		.cover[data-play] :global(.cv-type) { animation-name: cv-type; animation-duration: 640ms; animation-timing-function: steps(22, end); }
-		.cover[data-play] :global(.cv-pop) { animation-name: cv-pop; animation-duration: 460ms; }
-		.cover[data-play] :global(.cv-open) { animation-name: cv-open; animation-duration: 600ms; }
-		.cover[data-play] :global(.cv-bounce) { animation-name: cv-bounce; animation-duration: 900ms; animation-timing-function: ease-in-out; }
-		.cover[data-play] :global(.cv-flash) { animation-name: cv-flash; animation-duration: 1400ms; }
 	}
-	.cover-stage :global(.cv-pop) {
-		display: inline-block;
+	/* Loops run only while the cover is on screen (src/lib/play.ts sets data-live). */
+	.cover:not([data-live]) .cover-stage :global(*) {
+		animation-play-state: paused !important;
 	}
 </style>
 

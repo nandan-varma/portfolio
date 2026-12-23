@@ -1,33 +1,63 @@
 ---
-// A MarsOS boot from the serial port: UEFI hands off, then the kernel reports each stage
-// (os/kernel/kernel.c, diag.c). CI boots it in QEMU and waits for stage 200. On hover it boots:
-// lines stream in, the counter climbs, and stage 200 lands.
+// A MarsOS boot from the serial port, streaming at boot speed: UEFI hands off, the kernel reports
+// each stage (os/kernel/kernel.c, diag.c), and the counter follows the newest line. CI boots it in
+// QEMU and waits for stage 200; then it boots again. Loops seamlessly while on screen.
 import Window from "@/components/cover/Window.astro";
+import { during, motionSafe, stepped, ticker } from "@/lib/coverLoop";
 
 const stages: [number, string][] = [[10,"diag"],[20,"interrupts"],[30,"event_bus"],[40,"timer"],[50,"scheduler"],[60,"memory"],[70,"framebuffer"],[80,"vm"],[90,"heap"],[100,"input"],[110,"wm"],[120,"vfs"],[130,"pci"],[200,"services_and_apps"]];
-const step = 85;
-const done = (stages.length + 2) * step;
+type Line = { text: string; stage?: number };
+const boot: Line[] = [
+	{ text: "[mars] efi_main:start" },
+	{ text: "[mars] efi_main:handoff" },
+	...stages.map(([stage, name]) => ({ text: `[stage ${String(stage).padStart(3, " ")}]  ${name}`, stage })),
+	{ text: "" },
+];
+const VISIBLE = 10;
+// Start the loop with stage 200 as the newest line on screen, so the resting picture is a finished boot.
+const done = boot.findIndex((line) => line.stage === 200);
+const lines = boot.map((_, j) => boot[(j + done - (VISIBLE - 1) + boot.length) % boot.length]);
+const N = lines.length;
+const STEP = 170;
+const MOVE = 0.35;
+const LOOP = N * STEP;
+const newest = lines.map((_, k) => lines[(k + VISIBLE - 1) % N].stage ?? 0);
+let css = ticker("ms-log", N, "1.75em", MOVE) + `.ms-track { animation: ms-log ${LOOP}ms var(--ease-out-quart) infinite; }`;
+css += stepped("ms-count", "--cv-count", newest, MOVE) + `.ms-stage { animation: ms-count ${LOOP}ms steps(1, end) infinite; }`;
+css += during("ms-done", 1 - (MOVE / 2) / N, (1 - MOVE / 2) / N, "opacity: 1; transform: none;", "opacity: 0; transform: scale(0.5);", 0.01);
+css += `.ms-done { animation: ms-done ${LOOP}ms var(--ease-out-quart) infinite; }`;
 ---
 
-<Window title="serial · qemu-system-x86_64" style="left: 6%; top: 10%; width: 58%; height: 96%;">
-	<div class="t-muted cv-in">[mars] efi_main:start</div>
-	<div class="t-muted cv-in" style={`--d: ${step}`}>[mars] efi_main:handoff</div>
-	{
-		stages.map(([stage, name], i) => (
-			<div class:list={["cv-in", stage === 200 && "t-accent last"]} style={`--d: ${(i + 2) * step}`}>
-				[stage {String(stage).padStart(3, " ")}]  <span class:list={[stage !== 200 && "t-muted"]}>{name}</span>
-			</div>
-		))
-	}
+<Window title="serial · qemu-system-x86_64" style={`left: 6%; top: 10%; width: 58%; height: ${VISIBLE * 1.75 + 4.4}em;`}>
+	<div class="ms-view">
+		<div class="ms-track">
+			{
+				[...lines, ...lines].map((line) => (
+					<p class:list={[line.stage === 200 ? "t-accent" : line.stage === undefined && "t-muted"]}>{line.text}</p>
+				))
+			}
+		</div>
+	</div>
 </Window>
 
 <div class="cover-lift reached">
-	<p class="t-muted">CI smoke test</p>
-	<p class="stage cover-reset" style={`--dur: ${done}ms`}></p>
-	<p>stage reached <span class="t-accent cv-pop" style={`--d: ${done + 150}`}>✓</span></p>
+	<p class="t-muted">boot stage</p>
+	<p class="stage ms-stage"></p>
+	<p>CI waits for 200 <span class="t-accent ms-done check">✓</span></p>
 </div>
 
+<Fragment set:html={motionSafe(css)} />
+
 <style>
+	.ms-view {
+		height: calc(10 * 1.75em); /* VISIBLE lines */
+		overflow: hidden;
+		white-space: normal !important;
+	}
+	.ms-track p {
+		height: 1.75em;
+		white-space: pre;
+	}
 	.reached {
 		position: absolute;
 		left: 68%;
@@ -54,20 +84,9 @@ const done = (stages.length + 2) * step;
 	}
 	.reached p:last-child {
 		margin-top: 0.6em;
+		white-space: nowrap;
 	}
-	.last {
-		margin-inline: -0.4em;
-		padding-inline: 0.4em;
-		border-radius: 0.3em;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		:global(.cover[data-play]) .stage {
-			animation: cv-count var(--dur) linear both;
-		}
-		:global(.cover[data-play]) .last {
-			animation:
-				cv-in 520ms var(--ease-out-quart) calc(var(--d) * 1ms) both,
-				cv-flash 1400ms ease calc(var(--d) * 1ms + 300ms) both;
-		}
+	.check {
+		display: inline-block;
 	}
 </style>

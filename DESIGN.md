@@ -14,8 +14,9 @@ How nandan.fyi looks, moves and is built. Read this before adding a page, an ent
 - `src/components/layout/Layout.astro` wraps every page: head, skip link, sticky header, `<main>`, footer. Pages pass `title`, `description`, `image` and optional `bodyAttributes` (analytics page events) and `quietFooter` (hides the footer call to action).
 - Width: `container-page` (72rem with 1.25rem / 2rem gutters) for page sections. Reading text is a 42rem column. List pages use `max-w-4xl`.
 - Vertical rhythm: section gaps of `mt-24 sm:mt-32`; page intros `pt-16 sm:pt-24`.
-- Page intro pattern: `eyebrow` (mono, muted) → `text-title` or `text-display` heading → one short muted line.
-- The home page is the shortest page: one headline, one line of facts and links, then the work. Section headings there are `quiet` labels, because the cards and lists carry the sections.
+- Page intro pattern: `eyebrow` (mono, muted) → `text-title` heading → at most one link. No explanatory sentences: readers know what GitHub, LinkedIn, a resume or RSS is.
+- The home hero is the name and the site navigation (Hire me, Resume, Work, Writing), nothing else. On home the header starts empty; scrolling docks each hero item into its header slot (a scroll-driven transform measured by the script in `index.astro`), and the header copy takes over as it lands. The hero and header list the links in the same order, so paths never cross, and proximity scroll snapping rests the page on the hero or fully docked, never halfway. Navigating moves them through matching `view-transition-name`s (`site-name`, `nav-*`); once docked, the names move to the header copies on `pageswap`, so docked items stay put. Only one copy of each name may exist per page, so the header drops them on home.
+- Section headings on home are `quiet` labels, because the cards and lists carry the sections.
 
 ## Tokens
 
@@ -75,15 +76,16 @@ Every featured project has a cover, and it explains the project at a glance: the
 
 ### Cover motion
 
-Covers are built to be played with. Hover (or focus, or on phones, scrolling one into view) starts its story, told in several coordinated motions, not one: PushStack's terminal types the push, the pack lands in R2 and a toast confirms; MarsOS streams its boot log while the stage counter climbs to 200; crosswind's Dock tiles bounce and the windows open.
+A cover is a short, muted video of the project in use: a terminal session against PushStack, postings arriving in Tallo, the providers cycling in SwiftAgentKit, the same output streaming from all three Meadows runtimes, a cursor switching windows in crosswind, a MarsOS boot. Hover never starts, restarts or changes the story.
 
-- `src/lib/play.ts` drives it. `data-engaged` is set while the reader is on the cover; use it for eased states (`cover-lift` comes forward, `cover-drift` moves back) so they return smoothly on leave. `data-play` is set while a sequence runs.
-- **A sequence always finishes.** Leaving never cuts it off; it plays to the end and ends on the resting picture, so there is never a jump. Before each run the replaying parts fade out briefly (`data-reset`), so a run never starts with a cut either.
-- **Loop only what is live.** Events (a push, a run, an app launch, a boot) play once per visit. Something continuous loops while the reader stays: Tallo's postings arriving platform by platform, SwiftAgentKit cycling providers. Opt in with `<i data-play-loop data-play-rest="<ms>" hidden></i>`. A loop must read as real data: real postings, real calls, one clear event at a time.
-- Shared building blocks in `ui/Cover.astro`: `cv-in`, `cv-in-down`, `cv-in-left`, `cv-in-right`, `cv-type` (typed line), `cv-pop`, `cv-open` (window opening), `cv-bounce` (Dock), `cv-flash`, each delayed by `style="--d: <ms>"`. Drawing-specific keyframes live in the drawing.
-- No infinite CSS animations at rest. Anything ambient is paused until engaged, so idle covers cost nothing.
-- Reduced motion: nothing plays; the resting picture is the whole story.
-- The results band on project pages plays once when it scrolls into view: bars grow to scale, then the change label lands.
+- **One seamless loop per cover.** The last frame equals the first, so it never restarts, fades or cuts. Lists that scroll (logs, terminals, output) are rendered twice and moved by exactly one copy. Build keyframes with `src/lib/coverLoop.ts` (`ticker`, `during`, `stepped`) and inline them with `motionSafe`.
+- **Snappy and real.** Steps of roughly 0.2 to 1.5 s, quick moves (a third of a step or less), real commands, real postings, real output. One clear event at a time.
+- **Never cut a line.** A scrolling view is a whole number of lines tall (`calc(n * 1.75em)`, overflow hidden), and every line fits its window's width.
+- **Counters step.** An integer custom property interpolates between keyframes; use `steps(1, end)` so a counter jumps from 40 to 50 instead of passing 45.
+- **On screen only.** `src/lib/play.ts` sets `data-live` while a cover is at least a quarter visible; otherwise its animations are paused, so off-screen covers cost nothing.
+- **Hover is a light lift.** `cover-lift` (the front panel) comes forward and `cover-drift` (the layer behind) eases back, and both return smoothly.
+- **Reduced motion:** nothing moves, and the resting frame (the loop's first) tells the whole story.
+- The results band on project pages plays once when it scrolls into view (`data-reveal`): bars grow to scale, then the change label lands.
 - Rows and cards share one hover language: the title's accent underline draws in (`sweep`), the arrow nudges, the surface tints or lifts.
 
 ### Metrics
@@ -141,6 +143,7 @@ Each of these has bitten, or would bite, this setup. Versions: Astro 7, Tailwind
 - **Fonts.** The `<link rel="preload">` URLs in `Head.astro` must match the `@font-face` URLs in `global.css` exactly, with `crossorigin`, or the browser downloads each font twice.
 - **Container units need a container.** Cover drawings size text in `em` off a `cqw` font size set on `.cover-stage`; `cqw` resolves against the nearest `container-type` ancestor (`.cover`). Moved outside that frame, a drawing falls back to the viewport and blows up.
 - **Images are not transformed.** The Cloudflare adapter uses the passthrough image service, so `<Image>` and `cover` images ship as captured. Export them at the size they display (2× for retina) yourself.
+- **Keep `animation-timeline` in its own rule.** The CSS minifier folds `animation-timeline` written next to the `animation` shorthand into the shorthand (`animation: linear both name --timeline`), which is invalid, so the browser drops the whole declaration and the scroll-driven effect silently never runs. Put the timeline and range in a separate rule with a different selector (see `Header.astro`), and check the built CSS.
 - **Prefetch.** Every same-site link prefetches on hover (`prefetch` in `astro.config.mjs`). Add `data-astro-prefetch="false"` to links that shouldn't, such as anything that changes state or redirects to a tracked download.
 ## Checks
 
