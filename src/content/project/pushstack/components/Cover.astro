@@ -1,0 +1,23 @@
+---
+// git and gh talk to PushStack like any forge; what lands is objects in an R2 bucket and one ref
+// moved in a Durable Object. No git binary, no disk.
+import Window from "@/components/cover/Window.astro";
+---
+
+<Window title="zsh" style="left: 6%; top: 10%; width: 60%; height: 96%;">
+	<div><span class="t-faint">$</span> git push origin main</div>
+	<div class="t-muted">Writing objects: 100% (7/7), 2.1 KiB</div>
+	<div class="t-muted">To https://git.nandan.fyi/nandan-varma/pushstack</div>
+	<div><span class="t-muted">   41d2c07..9e3a1f8  </span>main -&gt; main</div>
+	<div></div>
+	<div><span class="t-faint">$</span> gh pr create --fill</div>
+	<div class="t-accent">git.nandan.fyi/nandan-varma/pushstack/pull/42</div>
+</Window>
+
+<Window title="R2 bucket" class="cover-lift" style="left: 42%; top: 60%; width: 64%; height: 60%;">
+	<div class="t-muted">repos/nandan-varma/pushstack/git/</div>
+	<div>  objects/pack/pack-5b0e…c41.pack  <span class="t-accent">+ new</span></div>
+	<div>  objects/pack/pack-5b0e…c41.idx   <span class="t-accent">+ new</span></div>
+	<div class="t-muted">Durable Object · refs</div>
+	<div>  refs/heads/main  41d2c07 → <span class="t-accent">9e3a1f8</span></div>
+</Window>

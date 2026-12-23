@@ -40,8 +40,8 @@ test('records exactly one pageview and opened event per page, with the in-site r
 
 test('captures card, CTA, navigation, project link, contact and outbound clicks', async ({ page }) => {
   await page.goto('/');
-  await page.locator('[data-analytics-event="cta_clicked"][href="#work"]').first().evaluate(preventNavigation);
-  expect((await captured(page, 'cta_clicked'))[0].properties).toMatchObject({ cta: 'work', cta_location: 'hero' });
+  await page.locator('main [data-analytics-event="cta_clicked"][href="/resume"]').first().evaluate(preventNavigation);
+  expect((await captured(page, 'cta_clicked'))[0].properties).toMatchObject({ cta: 'resume', cta_location: 'hero' });
   const card = page.locator('[data-analytics-event="project_card_clicked"]').first();
   await card.dispatchEvent('auxclick', { button: 1 });
   expect((await captured(page, 'project_card_clicked'))[0].properties).toMatchObject({ project_id: 'pushstack', card_placement: 'home' });

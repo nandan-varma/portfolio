@@ -2,16 +2,16 @@
 title: PushStack
 description: "A GitHub-compatible code forge that runs on Cloudflare R2 with no git binary and no disk, and that the stock git and gh clients can't tell from the real thing."
 kind: Code forge
+tagline: "A GitHub-compatible forge that lives in a storage bucket."
 stack: [TanStack Start, isomorphic-git, Cloudflare R2, Durable Objects, D1, TypeScript]
 metrics:
-  - { value: "156 → 8", label: "R2 calls for a cold pull request view" }
-  - { value: "2.1 → 1.2 s", label: "for a full push" }
-  - { value: "~2,400", label: "tests, incl. real git and gh smoke suites" }
+  - { value: "~3 s", before: "39 s", label: "Cold repository page" }
+  - { value: "45 ms", before: "2.2 s", label: "Warm file read" }
+  - { value: "8", before: "156", label: "R2 calls, cold PR view" }
 date: "2026-03-10"
 repository: nandan-varma/pushstack
 url: https://git.nandan.fyi
-cover: ./assets/cover.jpg
-coverAlt: "The PushStack home page at git.nandan.fyi, showing three gh commands that move a repository over."
+coverAlt: "A terminal pushing to git.nandan.fyi and opening a pull request with gh, beside the R2 bucket where the new pack lands and the Durable Object where main moves."
 published: true
 ---
 

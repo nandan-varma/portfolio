@@ -3,7 +3,6 @@ import Layout from "@/components/layout/Layout.astro";
 import ProjectCard from "@/components/ui/ProjectCard.astro";
 import PostList from "@/components/ui/PostList.astro";
 import SectionHeader from "@/components/ui/SectionHeader.astro";
-import CopyEmail from "@/components/ui/CopyEmail.astro";
 import Icon from "@/components/ui/Icon.astro";
 import { clickEvent } from "@/lib/analyticsEvents";
 import { getBlogPosts, getProjects } from "@/lib/markdown";
@@ -23,37 +22,36 @@ const posts = (await getBlogPosts()).slice(0, 3);
 		send an Accept: text/markdown header. Full index: https://www.nandan.fyi/llms.txt
 	</p>
 
-	<section class="container-page pt-16 pb-20 sm:pt-24 sm:pb-28" aria-labelledby="intro">
-		{
-			profile.availability && (
-				<p class="rise inline-flex items-center gap-2.5 rounded-full border border-line bg-surface py-1.5 pr-3.5 pl-3 text-sm text-muted" style="--i: 0">
-					<span class="status-dot" aria-hidden="true" />
-					{profile.availability}
-				</p>
-			)
-		}
-		<h1 id="intro" class="rise mt-7 max-w-4xl text-display font-semibold" style="--i: 1">
+	<section class="container-page pt-14 pb-12 sm:pt-20 sm:pb-16" aria-labelledby="intro">
+		<h1 id="intro" class="rise max-w-4xl text-display font-semibold" style="--i: 0">
 			I learn how things work by building them.
 		</h1>
-		<p class="rise mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl sm:leading-relaxed" style="--i: 2">
-			I'm Nandan, a software engineer in Seattle. Git hosts, languages, operating systems, AI tools: I build them from the ground up.
-		</p>
-		<div class="rise mt-9 flex flex-wrap items-center gap-3" style="--i: 3">
-			<a href="#work" class="btn btn-primary" {...clickEvent("cta_clicked", { cta: "work", cta_location: "hero" })}>
-				See my work
-				<Icon name="arrow-right" class="arrow size-4 rotate-90" />
-			</a>
-			<a href="/resume" data-astro-prefetch="false" target="_blank" rel="noopener" class="btn btn-secondary" {...clickEvent("cta_clicked", { cta: "resume", cta_location: "hero" })}>
-				Resume
-				<Icon name="arrow-up-right" class="arrow arrow-ne size-4" />
+		<p class="rise mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.9375rem] text-muted" style="--i: 1">
+			{
+				profile.availability && (
+					<span class="inline-flex items-center gap-2.5 text-ink">
+						<span class="status-dot" aria-hidden="true" />
+						{profile.availability}
+					</span>
+				)
+			}
+			<span>Software engineer, Seattle</span>
+			<a
+				href="/resume"
+				data-astro-prefetch="false"
+				target="_blank"
+				rel="noopener"
+				class="link inline-flex items-center gap-1"
+				{...clickEvent("cta_clicked", { cta: "resume", cta_location: "hero" })}
+			>
+				Resume<Icon name="arrow-up-right" class="arrow arrow-ne size-3.5" />
 				<span class="sr-only">(PDF, opens in a new tab)</span>
 			</a>
-			<CopyEmail location="hero" class="hidden sm:inline-flex" />
-		</div>
+		</p>
 	</section>
 
 	<section id="work" class="container-page scroll-mt-20" aria-labelledby="work-title">
-		<SectionHeader id="work-title" eyebrow="Selected work" title="Things I've built" link={{ href: "/projects", label: `All ${projects.length} projects` }} />
+		<SectionHeader id="work-title" title="Selected work" link={{ href: "/projects", label: `All ${projects.length} projects` }} quiet />
 		<ul class="grid gap-4 md:grid-cols-2 lg:gap-5">
 			{
 				featured.map((project, index) => (
@@ -66,21 +64,22 @@ const posts = (await getBlogPosts()).slice(0, 3);
 		<a href="/projects" class="btn btn-secondary mt-6 w-full sm:hidden">All {projects.length} projects</a>
 	</section>
 
-	<div class="container-page mt-24 grid gap-16 sm:mt-32 lg:grid-cols-[1fr_1.35fr] lg:gap-20">
+	<div class="container-page mt-24 grid gap-16 sm:mt-28 lg:grid-cols-2 lg:gap-20">
 		<section aria-labelledby="experience-title">
-			<SectionHeader id="experience-title" eyebrow="Experience" title="Where I've been" />
+			<SectionHeader id="experience-title" title="Experience" quiet />
 			<ol class="border-t border-line">
 				{
 					experience.map((item) => (
-						<li class="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-b border-line py-5">
-							<h3 class="font-medium">{item.org}</h3>
-							<p class="eyebrow row-span-2 text-right">{item.period}</p>
-							<p class="text-[0.9375rem] text-muted">{item.role}</p>
-							{item.href && (
-								<a href={item.href} class="group col-span-2 mt-2 inline-flex w-fit items-center gap-1.5 text-sm font-medium">
-									Read the write-up <span class="arrow" aria-hidden="true">&rarr;</span>
-								</a>
-							)}
+						<li class="flex items-baseline justify-between gap-6 border-b border-line py-4">
+							<p class="min-w-0">
+								{item.href ? (
+									<a href={item.href} class="link font-medium">{item.org}</a>
+								) : (
+									<span class="font-medium">{item.org}</span>
+								)}
+								<span class="text-muted"> &middot; {item.role}</span>
+							</p>
+							<p class="eyebrow shrink-0">{item.period}</p>
 						</li>
 					))
 				}
@@ -88,23 +87,21 @@ const posts = (await getBlogPosts()).slice(0, 3);
 		</section>
 
 		<section aria-labelledby="writing-title">
-			<SectionHeader id="writing-title" eyebrow="Writing" title="Notes from the workbench" link={{ href: "/blog", label: "All writing" }} />
+			<SectionHeader id="writing-title" title="Writing" link={{ href: "/blog", label: "All writing" }} quiet />
 			<PostList posts={posts} placement="home" compact />
 		</section>
 	</div>
 
-	<section class="container-page mt-24 sm:mt-32" aria-labelledby="oss-title">
-		<SectionHeader id="oss-title" eyebrow="Open source" title="Merged upstream" link={{ href: "/open-source", label: "Details" }} />
-		<ul class="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2">
+	<section class="container-page mt-24 sm:mt-28" aria-labelledby="oss-title">
+		<SectionHeader id="oss-title" title="Merged upstream" link={{ href: "/open-source", label: "Details" }} quiet />
+		<ul class="border-t border-line">
 			{
 				mergedPullRequests.map((pr) => (
-					<li class="bg-surface">
-						<a href={pr.url} target="_blank" rel="noopener" class="group flex h-full flex-col gap-2 p-5 transition-colors hover:bg-subtle">
-							<span class="flex items-center justify-between gap-3 font-mono text-xs text-muted">
-								{pr.repo} #{pr.number}
-								<Icon name="arrow-up-right" class="arrow arrow-ne size-3.5 text-faint group-hover:text-ink" />
-							</span>
-							<span class="text-[0.9375rem] leading-snug font-medium">{pr.title}</span>
+					<li class="border-b border-line">
+						<a href={pr.url} target="_blank" rel="noopener" class="group -mx-3 flex min-h-11 items-baseline gap-x-6 rounded-md px-3 py-4 transition-colors hover:bg-subtle max-sm:flex-col max-sm:gap-y-1">
+							<span class="shrink-0 font-mono text-xs text-muted sm:w-64">{pr.repo} #{pr.number}</span>
+							<span class="min-w-0 flex-1 text-[0.9375rem] font-medium">{pr.title}</span>
+							<Icon name="arrow-up-right" class="arrow arrow-ne size-3.5 shrink-0 self-center text-faint group-hover:text-ink max-sm:hidden" />
 						</a>
 					</li>
 				))
