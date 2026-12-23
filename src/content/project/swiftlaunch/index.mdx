@@ -1,0 +1,25 @@
+---
+title: SwiftLaunch
+description: "A Raycast-style macOS launcher built from the global hotkey up, with a floating overlay that doesn't steal focus."
+kind: macOS launcher
+stack: [Swift, SwiftUI, AppKit, CGEventTap, XcodeGen]
+date: "2026-04-14"
+repository: nandan-varma/SwiftLaunch
+published: true
+---
+
+I use Raycast every day and wondered how the trick works. A hotkey that fires from any app. A window that appears without pulling you out of what you were doing. Search that feels instant. So I built the same category of thing myself, starting at the hotkey. It is a prototype, not a Raycast replacement.
+
+## Two details that make it feel right
+
+The hotkey goes through a `CGEventTap` rather than an `NSEvent` global monitor. A monitor only observes events after other apps have seen them. A tap sits lower and can swallow the key.
+
+That mattered in practice. My first version registered the tap as `.listenOnly`, and the hotkey's keystrokes leaked through into the app underneath. Switching to `.defaultTap` fixed it, in the same commit as a change to when the window hands focus back to the previous app.
+
+The search window is a non-activating `NSWindow` with system vibrancy. It appears over the frontmost app without taking keyboard focus until you start typing, and closes on escape or a click outside.
+
+## Where it is
+
+Hotkey, overlay, a search model with a results list, and app launching all work. Extensions have a defined catalog format (commands and quicklinks), and a few bundled ones use it. Calculator mode is in progress.
+
+The Xcode project is generated from `project.yml` with XcodeGen, so it stays reviewable as text. Releases are signed and notarized through GitHub Actions, and v0.1.0 is out. There are 14 commits and a small XCTest file.

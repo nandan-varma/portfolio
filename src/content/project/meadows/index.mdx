@@ -1,0 +1,67 @@
+---
+title: Meadows
+description: "A small programming language with a hand-written front end, and a native compiler, a bytecode interpreter and a browser playground that must behave identically."
+kind: Compiled language
+tagline: "A small language with three runtimes that must agree."
+stack: [C++17, LLVM 17, WebAssembly, CMake, TypeScript]
+metrics:
+  - { value: "3", label: "Runtimes, identical output" }
+  - { value: "66", label: "Conformance programs" }
+date: "2025-08-22"
+repository: nandan-varma/meadows
+url: https://meadows.nandanvarma.com
+coverAlt: "A Fibonacci program in Meadows and its identical output from the native compiler, the bytecode VM and the browser build."
+published: true
+---
+
+I wanted to understand how a language actually works, all of it: text to tokens, tokens to a tree, a tree to something a CPU runs. Reading about it wasn't enough, so I built Meadows. It is small, dynamically typed and C-like.
+
+```meadows
+func fib(n) {
+  if (n < 2) { return n; }
+  return fib(n - 1) + fib(n - 2);
+}
+
+for (i in range(0, 10)) {
+  print("fib(" + i + ") = " + fib(i));
+}
+```
+
+You can compile that to a native executable, interpret it, or [run it in the browser](https://meadows.nandanvarma.com). The interesting constraint is that all three have to agree, down to the bytes of stdout and the text of the error messages.
+
+## One front end, two back ends
+
+```
+source > Lexer > Parser > ModuleLoader > SemanticAnalyzer > BytecodeCompiler > Interpreter   (CLI, browser)
+                                                          > CodeGen > LLVM IR > clang       (native)
+```
+
+The front end is hand-written. The parser is recursive descent with statement-level error recovery, so one run reports many syntax errors instead of one. Nesting is capped at 256, which bounds the recursion of every later pass. The module loader splices an imported file's statements in place of its `import` and keeps each diagnostic attached to the file it came from. A lexical error stops the pipeline before parsing, so a stray character doesn't cascade into fifty fake errors.
+
+The native back end emits LLVM IR that calls `meadows_rt.c`, a small C runtime that defines the value representation, reference counting and every operation. The runtime is embedded in the compiler at build time, written out next to the IR, and both go through `clang`. Every expression yields an owned value that its consumer releases, and locals are released on every path out of a scope.
+
+The interpreter is a bytecode stack machine with an explicit frame stack. Calls never recurse on the host stack, which matters for the browser: WebAssembly's own stack is small, so recursing natively would put the call-depth limit wherever the engine felt like. With an explicit frame stack, the limit is exactly 10,000 calls, on every runner. The native build runs the program on a 256 MiB thread to match.
+
+## Keeping them honest
+
+Three implementations drift. Floats print differently, an off-by-one in bounds checking shows up in one of them, an error says "index 5" in one and "index 5 out of bounds" in another. Two things stop that.
+
+First, `tests/conformance` holds 66 programs with their exact expected stdout and, for failing ones, exact stderr and exit status. The same suite runs under the interpreter, the native compiler, the diagnostics checker and the WebAssembly build. The expected files are the specification, so updating one means reading the diff by hand.
+
+Second, a differential fuzzer in Python generates random programs and requires the interpreter and the compiled binary to agree. Two independent implementations are a cheap oracle: I don't need to know the right answer, only that they disagree. There are also libFuzzer harnesses for the lexer and parser.
+
+CI runs the native matrix on Ubuntu and macOS with warnings as errors, an ASan and UBSan job, a clang-format check, the WebAssembly build with its tests, and CodeQL.
+
+## The browser and the editor
+
+The playground runs the interpreter compiled to WebAssembly through Emscripten and Embind, exposing `analyze` and `execute`. Project files go into an in-memory filesystem so `import` works like it does on disk, and output comes back as raw bytes so an embedded NUL survives. Every run gets a fresh Web Worker, so an infinite loop can be killed and never freezes the page. A second long-lived worker does analysis for inline diagnostics.
+
+The editor is CodeMirror 6, with multi-file projects, a command palette, completion, hover, go-to-definition, formatting, Vim keys, AST and bytecode views, share links and offline support. The same `Meadows --lsp-diagnostics` mode that powers the playground's checks also feeds a language server and a VS Code extension, so editor errors come from the compiler's own parser and analyzer. Neither is published to a marketplace.
+
+## What was hard
+
+Deciding what the language is not. Functions are closed: they see their parameters, their locals and other functions, never top-level variables. A name has exactly one meaning. That is restrictive, and it is the reason name resolution and the native backend stayed simple enough to match the interpreter.
+
+Memory was the other one. Compiled programs use reference counting, so acyclic data is reclaimed exactly, and a self-referencing array is not freed before the program exits. The language reference says so and a conformance program tests it. Fixing it means a cycle collector, which would be a project of its own.
+
+`2.0.0` was a rewrite of the front end and interpreter from one spec, with native code gaining the language's full semantics. 128 commits, solo.

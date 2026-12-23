@@ -1,0 +1,40 @@
+---
+title: nandan.fyi
+description: "The site you're on: static pages on Cloudflare, one folder per project, light and dark from one set of tokens, and a markdown twin of every page for LLMs."
+kind: Portfolio site
+stack: [Astro 7, Tailwind CSS 4, Preact, Cloudflare Workers, PostHog]
+date: "2023-03-28"
+repository: nandan-varma/portfolio
+url: https://www.nandan.fyi
+published: true
+---
+
+This site has been rebuilt more times than anything else I own. The last version had a canvas animation behind every page and a torch that followed the cursor. It looked cool for about four seconds, and then it was just in the way.
+
+So this version does less. Every page is a static file. There's no client-side router. The only JavaScript that runs is analytics, the copy-email button, the table of contents on long pages, and the interactive diagrams inside a couple of posts.
+
+## One folder per project
+
+Every project and post is a folder: `src/content/project/pushstack/` holds the page, its cover image and any components only that page uses. Nothing in one folder imports from another. If two pages need the same thing, it moves into the shared components. The folder name is the URL, so there's nothing to register anywhere.
+
+Covers are real: `pnpm cover <slug> <url>` opens the live site in a headless browser and saves a screenshot into the project's folder. Projects without a screen get a short code sample from their own repo instead.
+
+## Two themes, one set of names
+
+Colors, type, radii and motion live in one file of design tokens. Light and dark use the same names with different values, so no component ever asks which theme it's in. Muted text stays above 6:1 contrast in both, and the accent color only marks things; text gets a darker shade of it.
+
+Page changes use the browser's own cross-document view transitions: a quick cross-fade, and a project's title slides from the list into the page header. Browsers without support just navigate. With reduced motion turned on, nothing moves.
+
+## Pages for people, markdown for machines
+
+Every page also exists as markdown at the same URL plus `.md`, and `/llms.txt` indexes all of it. Send `Accept: text/markdown` and a Cloudflare rule rewrites the request to the twin, without running any code. Share images are rendered at build time with Takumi, so a link posted anywhere shows the page's own title.
+
+## Measuring what matters
+
+Analytics goes through PostHog behind a same-origin proxy, and Do Not Track and Global Privacy Control turn it off completely. Beyond page views, the site counts which projects get opened, which links get clicked, who copies the email address, and who actually reaches the end of an article. Resume downloads are counted on the server before the redirect, with bots filtered out.
+
+The Worker only runs for that proxy and the resume redirects. Everything else is a static asset, which Cloudflare serves for free.
+
+## Checks
+
+Playwright tests run against the built Worker in a desktop, a phone and a landscape viewport. They check analytics events, navigation and WCAG 2.2 AA with axe on every page type.

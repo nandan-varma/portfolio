@@ -1,0 +1,29 @@
+---
+title: Lost & Found
+description: "A multi-tenant lost-and-found app where each organization manages its own members, roles and items behind invitation-only access."
+kind: Multi-tenant SaaS
+stack: [Next.js, Better Auth, Neon Postgres, Drizzle, Cloudflare Workers]
+date: "2026-05-08"
+repository: nandan-varma/lost-found
+published: true
+---
+
+Every campus or office I have been in has a lost-and-found. It is usually a shelf and a spreadsheet nobody checks. I wanted the version where any organization can sign up, invite its own people, and log lost and found items without sharing a database view with everyone else.
+
+The live app is at [lost.nandan.fyi](https://lost.nandan.fyi).
+
+## Tenants and invitations
+
+I didn't build the tenant model by hand. Better Auth's organizations plugin gives each org its own members and roles (owner, admin, member). The flow that matters is the invitation: an admin sends an email through Resend, the recipient accepts, and only then can they see that organization's items. There is also email-domain auto-join for orgs that want it.
+
+Inside an org there are item lists, status badges, a claim form, an image gallery and a member table. Photos go to object storage.
+
+## Invites need to be all or nothing
+
+Accepting an invite is three steps: check the token, mark the invitation used, add the membership. If step three fails after step two, a person is locked out with a burned invite. Neon's plain HTTP driver can't run a transaction across statements, so I moved to its pooled serverless driver (`drizzle-orm/neon-serverless`) and wrapped those writes in a real one.
+
+## The audit
+
+I ran an audit pass on my own code and found a hole: a path that let org creation bypass the auth checks. I closed it before touching any feature work, and added rate limiting and tighter database indexes in the same sweep. Smaller fix: React's `cache()` now memoizes session and organization lookups, so one request hits the database once instead of several times.
+
+The repo has since moved from Vercel to Cloudflare Workers, with Hyperdrive in front of Postgres and R2 for images.

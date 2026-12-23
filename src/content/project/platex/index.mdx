@@ -1,0 +1,38 @@
+---
+title: Platex
+description: "An npm package, CLI and compile service that turns LaTeX into PDF from any Fetch-API framework, on Node or the edge, with 100% test coverage."
+kind: LaTeX to PDF toolkit
+stack: [TypeScript, Tectonic, Hono, WASM, Vitest]
+metrics:
+  - { value: "~100×", label: "Faster log parsing" }
+  - { value: "100%", label: "Test coverage, enforced" }
+date: "2026-06-13"
+repository: nandan-varma/platex
+url: https://www.npmjs.com/package/@nandan-varma/platex
+published: true
+---
+
+I keep reaching for LaTeX to generate PDFs from code: resumes, invoices, reports. Each time I solve the same problem again. How do I run a full TeX toolchain somewhere that isn't my laptop, without provisioning a server just to run `pdflatex`? `@nandan-varma/platex` is the answer I stopped rewriting: one compile engine behind a client, a CLI and a service.
+
+## One call, whatever the framework
+
+```ts
+import { createPlatexClient } from '@nandan-varma/platex'
+
+const platex = createPlatexClient({ timeout: 25_000 })
+const { pdf } = await platex.compile(source)
+```
+
+`handleCompileRequest` is a drop-in route handler with the same signature in Next.js, TanStack Start, Astro, SvelteKit, Remix, Bun, Deno, Hono and Cloudflare Workers. `npx @nandan-varma/platex main.tex` does the same from a terminal, with watch mode, stdin, JSON output and clean Ctrl-C cancellation of running TeX processes.
+
+## Picking an engine
+
+The engine is chosen for you. With a `serviceUrl` it compiles remotely. With system TeX it can use `pdflatex`, `xelatex` or `lualatex`. Otherwise it falls back to a bundled [Tectonic](https://tectonic-typesetting.github.io), a self-contained XeTeX that fetches missing packages on demand and runs bibliographies without a manual `bibtex` step. That's what makes the service deployable: you can't `apt install texlive` inside a Worker.
+
+In a browser, a separate backend built on texlyre-busytex (TeX Live compiled to WASM) compiles client-side with no server. It doesn't support Tectonic or biber, and you host the WASM assets yourself, so the two backends stay separate.
+
+## Compiling strangers' LaTeX
+
+Compiling user-supplied TeX invites resource exhaustion and path traversal, so the pipeline has timeout budgets, limits and path checks. The 336 tests compile real TeX through Tectonic with no mocks, and CI enforces 100% coverage, because a compiler service that mishandles a limit is a security bug. CI also greps client bundles for `node:` imports and runs a CLI smoke test that must produce a real PDF.
+
+One small win: replacing a regex with a single-pass parser made log line-unwrapping about 100x faster on multi-megabyte logs. Docs live at [platex.nandan.fyi](https://platex.nandan.fyi).

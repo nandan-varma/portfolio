@@ -1,0 +1,33 @@
+---
+title: duskrunner
+description: "An endless 3D canyon glider for iPhone and browser, in Rust and Bevy, with every mesh and sound generated in code."
+kind: Rust game
+stack: [Rust, Bevy, Metal, WebGPU, Cloudflare]
+metrics:
+  - { value: "10.84 ms", before: "13.67 ms", label: "128 terrain chunks" }
+  - { value: "833", before: "3,072", label: "Height lookups per chunk" }
+  - { value: "3 s", label: "To simulate 10 min of play" }
+date: "2026-11-25"
+url: https://game.nandan.fyi
+published: true
+---
+
+I wanted to make a small game that I could play on my phone and in a browser from one codebase, with no art pipeline and no Xcode project to maintain. duskrunner is that: you glide down an endless canyon, steer by drag, tilt, keyboard or an Xbox controller, collect coins and skim past rock pillars for bonus ones. Score is metres. You can [play it here](https://game.nandan.fyi). The repo is private and the App Store submission hasn't happened yet.
+
+It is Rust 2024 on Bevy 0.20. Meshes and audio are generated in code, so the only bundled asset is the UI font.
+
+## Simulation first
+
+The world, flight, scoring and a bot pilot all run without a window, a GPU or audio. The visuals only react to that state. So `just sim` plays 10 minutes of the game in about 3 seconds, and the 169 tests can check things like "flight doesn't depend on frame rate" instead of hoping. The bot also flies the title screen's attract mode.
+
+## Making it fast
+
+The terrain work is measured. Sharing grid points between neighbouring cells cut height lookups from 3,072 to 833 per 48 m chunk, and generating 128 chunks went from 13.67 ms to 10.84 ms. The docs are careful to say that generation timings don't prove a frame-rate gain by themselves. Clouds are one shared 128×64 texture on a two-triangle quad.
+
+For frame rate, a dynamic resolution governor trims render scale when frames run late, probes back up when they don't, sheds effects last, and remembers the result per device.
+
+## Platform trouble
+
+iOS 26's scene lifecycle makes stock winit 0.30 report a portrait-sized surface, which means a black screen. The project depends on a fork of winit, one commit on top of the upstream tag. The iPhone build is signed and installed from scripts, and the browser build uses Trunk and is served from a Cloudflare Worker with assets in R2.
+
+CI runs fmt, clippy for Mac and iOS, and the tests on macOS. TestFlight is next.

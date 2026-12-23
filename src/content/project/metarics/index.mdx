@@ -1,0 +1,22 @@
+---
+title: Metarics
+description: "The website for the Metarics Data Science Club at BVRIT, built on an Astro theme with Firebase sign-in."
+kind: Club website
+stack: [Astro, Svelte, Firebase, Tailwind CSS, Cloudflare Workers]
+date: "2023-09-08"
+url: https://metarics.nandanvarma.com
+repository: Metarics/metarics
+published: true
+---
+
+The Metarics Data Science Club at BVRIT needed a site for posts and projects, with accounts so members could sign in. I started from an MIT-licensed Astro theme (Copyright 2021 Aftab Alam) and bent it to fit the club.
+
+## What I changed
+
+I configured the theme for the club, added Firebase email/password sign-in, sign-up and sign-out as Astro API routes, and added theme and search stores plus UI and icon tweaks. Search is a Lunr index built at the end of the build, so it runs entirely in the browser. After the initial theme import, that was 60 files changed (+3,710/-1,271).
+
+Content is Astro content collections with MDX and Markdoc, with Svelte and React islands where a page needs interactivity. Everything is prerendered except the auth routes and the sign-in and dashboard pages.
+
+## Later
+
+It first deployed on Vercel. In December 2026 I moved it to Astro 7 on a Cloudflare Worker. That change also dropped `firebase-admin` in favour of verifying Firebase ID tokens with `jose`, and removed a service account key that had been committed to the repo.

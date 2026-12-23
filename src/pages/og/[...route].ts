@@ -15,11 +15,11 @@ type Card = {
 };
 
 const SECTION_PAGES: Record<string, Card> = {
-	index: { title: "Nandan Varma", description: "A Software Developer passionate about building amazing things", kind: "page" },
-	contact: { title: "Contact - Nandan Varma", description: "Get in touch with me", kind: "page" },
-	projects: { title: "Projects - Nandan Varma", description: "Explore my projects", kind: "page" },
-	"open-source": { title: "Open Source - Nandan Varma", description: "Merged upstream pull requests", kind: "page" },
-	blog: { title: "Blog - Nandan Varma", description: "Read my blog posts", kind: "page" },
+	index: { title: "Nandan Varma", description: "Software engineer, Seattle", kind: "page" },
+	contact: { title: "Let's talk.", description: "Roles, collaborations, or a question about something I built.", kind: "page" },
+	projects: { title: "Work", description: "A code forge, a job data platform, a Swift AI SDK, a compiled language, a hobby OS and more.", kind: "page" },
+	"open-source": { title: "Open source", description: "Pull requests merged into Apple's Swift OpenAPI tools and isomorphic-git.", kind: "page" },
+	blog: { title: "Writing", description: "Long-form notes on things I built: what I tried, what broke, what I'd do again.", kind: "page" },
 };
 
 export const getStaticPaths = (async () => {
@@ -36,41 +36,42 @@ export const getStaticPaths = (async () => {
 const fromPublic = (file: string) => readFile(join(process.cwd(), "public", file));
 
 // Loaded once per build and shared by every card.
-const assets = Promise.all([fromPublic("fonts/bitter.woff2"), fromPublic("fonts/source-sans-3.woff2"), fromPublic("favicon.png")]).then(
-	([bitter, sourceSans, logo]) => ({
+const assets = Promise.all([fromPublic("fonts/geist.woff2"), fromPublic("fonts/geist-mono.woff2")]).then(
+	([geist, geistMono]) => ({
 		fonts: [
-			{ name: "Bitter", data: bitter },
-			{ name: "Source Sans 3", data: sourceSans },
+			{ name: "Geist", data: geist },
+			{ name: "Geist Mono", data: geistMono },
 		],
-		logo: `data:image/png;base64,${logo.toString("base64")}`,
 	}),
 );
 
 const escape = (text: string) =>
 	text.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
 
-const LABELS: Record<Card["kind"], string> = { page: "nandan.fyi", blog: "Blog", project: "Project" };
+const LABELS: Record<Card["kind"], string> = { page: "nandan.fyi", blog: "Writing", project: "Work" };
 
-// Site palette (src/styles/shared.css): white to --gray-light background, --accent highlight.
-const cardHtml = ({ title, description, kind }: Card, logo: string) => `
-<div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;padding:72px 80px;background-image:linear-gradient(160deg,#ffffff 0%,#f2f4f8 55%,#e5e9f0 100%);color:#0f1219;font-family:'Source Sans 3'">
+// Light theme tokens from src/styles/tokens.css: bg, ink, muted, line and accent.
+const cardHtml = ({ title, description, kind }: Card) => `
+<div style="display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;padding:76px 84px;background-color:#fbfaf9;color:#171613;font-family:Geist">
 	<div style="display:flex;align-items:center;justify-content:space-between">
-		<img src="${logo}" width="72" height="72" style="border-radius:16px" />
-		<div style="display:flex;font-size:28px;font-weight:600;color:#2337ff;letter-spacing:0.04em;text-transform:uppercase">${LABELS[kind]}</div>
+		<div style="display:flex;align-items:center;gap:20px">
+			<div style="display:flex;align-items:center;justify-content:center;width:60px;height:60px;border-radius:30px;background-color:#171613;color:#fbfaf9;font-family:'Geist Mono';font-size:22px;font-weight:600">NV</div>
+			<div style="display:flex;font-size:30px;font-weight:500;letter-spacing:-0.01em">Nandan Varma</div>
+		</div>
+		<div style="display:flex;font-family:'Geist Mono';font-size:26px;color:#605d59">${LABELS[kind]}</div>
 	</div>
-	<div style="display:flex;flex-direction:column;gap:24px">
-		<div style="display:flex;width:96px;height:8px;border-radius:4px;background-color:#2337ff"></div>
-		<div style="display:block;font-family:Bitter;font-size:76px;font-weight:700;line-height:1.1;line-clamp:2;text-overflow:ellipsis">${escape(title)}</div>
-		<div style="display:block;font-size:38px;line-height:1.35;color:#3c4a6b;line-clamp:2;text-overflow:ellipsis">${escape(description)}</div>
+	<div style="display:flex;flex-direction:column;gap:28px">
+		<div style="display:block;font-size:84px;font-weight:600;line-height:1.02;letter-spacing:-0.035em;line-clamp:2;text-overflow:ellipsis">${escape(title)}</div>
+		<div style="display:block;font-size:34px;line-height:1.4;color:#605d59;line-clamp:2;text-overflow:ellipsis">${escape(description)}</div>
 	</div>
-	<div style="display:flex;justify-content:space-between;font-size:28px;color:#60739f">
-		<span>Nandan Varma</span>
+	<div style="display:flex;align-items:center;justify-content:space-between;padding-top:28px;border-top:2px solid #e4e3e0;font-family:'Geist Mono';font-size:24px;color:#605d59">
 		<span>www.nandan.fyi</span>
+		<div style="display:flex;width:56px;height:6px;border-radius:3px;background-color:#df500c"></div>
 	</div>
 </div>`;
 
 export const GET: APIRoute = async ({ props }) => {
-	const { fonts, logo } = await assets;
-	const png = await render(cardHtml(props as Card, logo), { width: 1200, height: 630, format: "png", fonts });
+	const { fonts } = await assets;
+	const png = await render(cardHtml(props as Card), { width: 1200, height: 630, format: "png", fonts });
 	return new Response(png, { headers: { "Content-Type": "image/png" } });
 };

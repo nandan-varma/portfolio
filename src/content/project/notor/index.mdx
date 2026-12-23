@@ -1,0 +1,27 @@
+---
+title: Notor
+description: "A native macOS markdown notes app where every note is a plain .md file on disk, with an optional AI panel and an 8 MB bundle."
+kind: macOS notes app
+stack: [Tauri, Rust, React, TypeScript, CodeMirror]
+metrics:
+  - { value: "~8 MB", label: "App size, no Electron" }
+date: "2026-05-26"
+repository: nandan-varma/notor
+published: true
+---
+
+Most note apps want to own your notes. There is a database, a sync format only they read, and an export button added late. I wanted notes to be files, and the app to be a fast way to browse and edit them. If Notor disappears tomorrow, the folder of `.md` files is still there and still readable.
+
+So every note is a markdown file with YAML front matter, sitting in a normal folder. No database to migrate, back up or lose. Editing a note in another editor, or pulling changes with git, just works.
+
+## Files change under you
+
+"Just files" sounds simple until two things write to the same file. A watcher in the Rust backend picks up outside edits and updates the UI. But the app's own saves would trigger that watcher too, and look like conflicts. So every write goes through one atomic function that registers the path first, and the watcher ignores events on paths the app wrote in the last 600 ms. Saves are debounced 800 ms after you stop typing.
+
+CodeMirror owns the editor, so keystrokes never cause a React render. The Zustand stores are split by concern (vault, editor, search, AI, UI) behind a command palette, quick-open, full-text search and focus mode. It is meant to be driven from the keyboard.
+
+## AI is a side panel
+
+The assistant can talk to Anthropic, OpenAI, Ollama or OpenRouter. It sits in a panel and the note-taking core never depends on it. With no provider configured, you have a fast offline notes app, which was the point.
+
+Tauri instead of Electron is what keeps the bundle around 8 MB. The README is upfront that this is an early build: the core shell works, and backlinks, a graph view, daily notes and a plugin API are still ahead.

@@ -1,0 +1,43 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { clickEvent } from "@/lib/analyticsEvents";
+import { year } from "@/lib/format";
+import Icon from "./Icon.astro";
+
+export interface Props {
+	projects: CollectionEntry<"project">[];
+}
+const { projects } = Astro.props;
+
+// Group by year, newest first; the year labels the group once.
+const groups = Map.groupBy(projects, (project) => year(project.data.date));
+---
+
+<div class="border-t border-line">
+	{
+		[...groups].map(([groupYear, items]) => (
+			<section class="grid border-b border-line md:grid-cols-[7rem_1fr]" aria-labelledby={`year-${groupYear}`}>
+				<h3 id={`year-${groupYear}`} class="eyebrow pt-5 md:sticky md:top-16 md:self-start md:pb-5">
+					{groupYear}
+				</h3>
+				<ul>
+					{items.map((project) => (
+						<li class="border-line [&:not(:first-child)]:border-t">
+							<a
+								href={`/projects/${project.id}`}
+								class="group -mx-3 flex items-baseline justify-between gap-6 rounded-lg px-3 py-3.5 transition-colors duration-(--duration-fast) hover:bg-subtle"
+								{...clickEvent("project_card_clicked", { project_id: project.id, project_title: project.data.title, card_placement: "list" })}
+							>
+								<span class="sweep font-medium transition-transform duration-(--duration-base) ease-out-quart motion-safe:group-hover:translate-x-1" title={project.data.description} style={`view-transition-name: project-${project.id}`}>{project.data.title}</span>
+								<span class="flex items-center gap-2 text-right font-mono text-xs text-muted transition-colors group-hover:text-ink">
+									{project.data.kind}
+									<Icon name="arrow-right" class="arrow size-3.5 text-faint transition-opacity group-hover:text-ink sm:opacity-0 sm:group-hover:opacity-100" />
+								</span>
+							</a>
+						</li>
+					))}
+				</ul>
+			</section>
+		))
+	}
+</div>

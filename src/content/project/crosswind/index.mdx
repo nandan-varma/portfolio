@@ -1,0 +1,60 @@
+---
+title: crosswind
+description: "Runs Linux GUI apps from Flathub as native Mac windows, each with its own Dock icon, using a tiny Alpine VM and a Wayland compositor written in Rust."
+kind: "macOS app"
+tagline: "Linux apps from Flathub, as real Mac windows."
+stack: [Swift, Rust, Virtualization.framework, Wayland, Protobuf, Alpine Linux]
+metrics:
+  - { value: "4.9 s", label: "Linux VM cold boot" }
+  - { value: "1.6 ms", label: "Typing latency" }
+  - { value: "20 of 24", label: "Tested Flathub apps that run" }
+date: "2026-10-31"
+repository: nandan-varma/crosswind
+url: https://crosswind.nandan.fyi
+coverAlt: "VSCodium and GNOME Calculator running as separate Mac windows, with their own Dock tiles next to crosswind's."
+published: true
+---
+
+I wanted Kate, GIMP and VSCodium on my Mac without opening a Linux desktop in a box. Every existing option gives you one big window with a second operating system inside it. I wanted Kate to be a Mac app: its own Dock tile, its own Cmd-Tab entry, my clipboard, my notifications.
+
+So crosswind is a store app. You pick something from Flathub, it installs inside a small hidden Linux VM, and when you launch it the window shows up on the Mac like any other. The VM is an implementation detail you should never have to think about.
+
+It is pre-release (v0.1.0-beta.2), Apple silicon only, macOS 27 or newer. The code is AGPL-3.0 and the site at [crosswind.nandan.fyi](https://crosswind.nandan.fyi) has the download.
+
+## The compositor lives in the guest
+
+The obvious way to get per-window output is to forward Wayland to a compositor on the Mac. I looked at that first. The best candidate was a 67k-line project with a vendored patched Smithay, no vsock and a single maintainer, and I did not want to build on it. The design that won is the one Chromebooks (Crostini) and WSLg use: keep all the Wayland and X11 weirdness inside Linux, where the tooling is mature, and send the host something simple.
+
+`crosswindd` is a Wayland compositor in Rust, built on Smithay with the software pixman renderer. It tracks each window's lifecycle and damage rectangles, compresses the changed pixels with LZ4 and sends them over vsock. The Mac side decodes them into an IOSurface behind a real `NSWindow`. Input goes the other way. The wire format is length-prefixed protobuf with one schema in `proto/`, used by both the Rust and Swift sides, over two vsock connections so a big pixel frame never blocks a Flatpak install.
+
+The VM itself is raw Virtualization.framework, about 110 lines in one class. No Lima, no libkrun. It boots a kernel directly, with no firmware and no bootloader: an Alpine `linux-virt` image, a read-only erofs system disk under a tmpfs overlay, and a separate sparse data disk. Resetting the VM is deleting one file.
+
+## One process per Linux app
+
+macOS gives you one Dock tile and one Cmd-Tab slot per process. To make every Linux app look like its own Mac app, crosswind has three kinds of process:
+
+- the store (SwiftUI), which you browse
+- a background agent that owns the VM and routes everything
+- a generated stub per installed app, signed ad hoc and dropped into `~/Applications/Crosswind`, which owns that app's windows, icon and menu bar identity
+
+Because the stubs are real apps, Spotlight and Launchpad find them, and apps keep running if you quit the store. The agent hands each stub its end of a socketpair after an XPC handshake, and a stub can only launch its own app and only send input to windows it owns.
+
+## The long tail of integration
+
+Getting a window on screen took a few days. Making it feel like a Mac app is most of the project. Clipboard sync is lazy from Mac to Linux: the agent announces the pasteboard types, and data crosses only when a Linux app pastes. Shared folders are explicit grants, and the native Open and Save panels come from a portal backend that shows `NSOpenPanel`. There is also audio with an opt-in microphone, notifications, dark mode, X11 apps through xwayland-satellite, tray icons with their dbusmenu menus shown as native menus, drag and drop in both directions, and input methods whose candidate window opens at the text caret. That last one needed crosswindd to implement its own `text-input-v3`, because Smithay keeps the cursor rectangle private.
+
+Intel-only apps run too. The host exports Rosetta as a virtiofs share, the guest registers it in binfmt_misc, and the store lists apps with no arm64 build. Zoom opens and shows its sign-in. Slack's renderer still crashes under Rosetta.
+
+## What I measured
+
+I did not want to tell you which apps work from memory, so a scripted harness installs each app from Flathub in a headless guest, launches it, reads frames back, injects input and asks it to close. The result is a committed matrix with screenshots: 10 apps work, 10 work with caveats (mostly an app that ignores a close request for 10 seconds), 1 has a known issue and 3 do not exist for ARM. On an M4 the baseline is 4,898 ms to boot, 1.6 ms median typing latency, 57 MB of host memory and 304 MB in the guest. A script compares new runs against that baseline, so a regression fails loudly. The docs spell out what those numbers do and do not prove. They come from one machine and say nothing about a heavy app.
+
+## What was hard
+
+The guest renders on the CPU. Apple gives Linux guests no GPU path, and the only experiment I found was ten days old and tore frames, so I wrote that down as an ADR and kept one rendering path. OpenGL, Vulkan and WebGL apps are slow or unsupported.
+
+The best bug was VSCodium. Electron apps would start, then hang forever. The cause, found with `strace` through a debug-only exec tool, was that Flatpak's portal launches nested sandboxes with a plain `flatpak run`, which also opens the system installation. That directory was a bind mount of an empty data disk, so the call failed in 8 ms and Chromium's zygote died waiting on a socket. The fix was one line at boot: create an empty system repo. VSCodium still lands under known issues in the matrix, so the story has not ended there.
+
+CI at the head commit is red because of the guest's glib-sys build. The host side and the guest crate's tests are where I spent the time.
+
+Every decision has an ADR in the repo, ten of them, including the ones I rejected.

@@ -1,0 +1,29 @@
+---
+title: Chat
+description: "A real-time chat app where messages are encrypted in the browser, so the database only ever stores ciphertext."
+kind: Encrypted chat app
+stack: [React, Firebase, Web Crypto, TypeScript, Cloudflare Workers]
+date: "2024-02-14"
+repository: nandan-varma/chat
+url: https://chat.nandanvarma.com
+published: true
+---
+
+I wanted to learn two things: how real-time database sync works, and how to do encryption without fooling myself. A chat app with password-protected rooms covers both.
+
+## How it works
+
+Firebase Realtime Database pushes new messages to every client in a room, so there is no WebSocket server. The twist is that Firebase never sees plaintext.
+
+The room password is turned into an AES-GCM key in the browser with PBKDF2-SHA256, 100,000 iterations. The salt includes the room id (`chats-room-<roomId>`), so the same password gives a different key in every room. Each message gets a fresh random 12-byte IV and is stored as base64 of the IV followed by the ciphertext.
+
+```ts
+deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, ...)
+// -> AES-GCM 256, then: base64(iv || ciphertext)
+```
+
+Joining a room needs a check that doesn't leak the password. The database stores a separate PBKDF2 hash with its own salt, and the client compares against that. The password itself never leaves the browser.
+
+## What I learned
+
+Early versions got this wrong. A plain SHA-256 hash is a bad way to verify a password, and a fixed key salt means one cracked room helps with the others. The fixes (the per-room salt, the slow hash) are why old messages from before that change no longer decrypt. The app is now a Vite SPA on Cloudflare Workers.

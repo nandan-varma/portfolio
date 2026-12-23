@@ -1,0 +1,71 @@
+---
+title: SwiftAgentKit
+description: "One Swift API for text, streaming, structured output and tool-calling agents across OpenAI, Anthropic, local models and Apple's on-device models."
+kind: Swift SDK
+tagline: "One Swift API for every model, cloud or on-device."
+stack: [Swift 6.2, Swift macros, Structured concurrency, SwiftUI, DocC]
+metrics:
+  - { value: "5", label: "Model backends, one API" }
+  - { value: "1 line", label: "To switch providers" }
+  - { value: "406", label: "Tests, no API keys" }
+date: "2025-10-21"
+repository: nandan-varma/SwiftAgentKit
+coverAlt: "Swift code calling generateText with a model from OpenAI, Anthropic, Ollama or Apple's on-device provider, beside the five supported backends."
+published: true
+---
+
+Every agent SDK I had used was written for JavaScript or Python. The good ones, like the Vercel AI SDK, get one thing right: a short, boring path from prompt to text, typed data or a tool run. I wanted that path in Swift, written the way Swift's concurrency model wants it, not a port of someone else's callbacks.
+
+The first version of this package worked, and I did not trust it. So 2.0 is a from-scratch rewrite. The old `Agent`, `ContextStore` and provider-specific request types are gone, and there are no compatibility shims.
+
+## One contract, five backends
+
+Every provider hands you a `LanguageModel` handle: OpenAI Responses, OpenAI Chat, OpenAI-compatible local servers (Ollama, LM Studio), Anthropic Messages and Apple Foundation Models. They all share the same `generateText`, `streamText`, structured output and agent API. Moving from the cloud to a model on the phone means changing one line:
+
+```swift
+let model = openAI.responses("gpt-4.1")
+// let model = try AppleFoundationModelsProvider().onDevice()
+
+let answer = try await generateText(model: model, prompt: "Why is the sky blue?")
+```
+
+Each handle reports its `capabilities`. If you ask for something it can't do, you get `.unsupportedCapability` before any network call, not a confusing 400 from a server. Streams are normalized too: you get one event type, cold and single-consumer, that always ends in exactly one `.finish`. Provider wire formats stay inside the provider target. The core, OpenAI, Anthropic and macro products build and test on Linux with only Foundation, so a Swift server can use the same types as the app.
+
+## Schemas that are checked twice
+
+Structured output and tool inputs both run on a `Schema`. You write one by hand, or let the `@Schema` macro derive it from a `Codable` type:
+
+```swift
+/// A book in the catalog.
+@Schema
+struct Book: Codable, Sendable {
+    /// The display title.
+    let title: String
+    /// Chapter titles in reading order.
+    let chapters: [String]
+}
+```
+
+Doc comments become schema descriptions that the model sees. Shapes the schema can't express (generics, recursion, dictionaries, custom `Codable`) fail at compile time, with a diagnostic on the offending declaration.
+
+The part I care about most: the provider's native schema-constrained generation is treated as advice. The SDK always parses the result and validates it again locally against the same schema, then decodes it. Refusal, truncation, invalid JSON, a schema violation and a decoding mismatch are five different errors. There is no "ask nicely for JSON" fallback. If a provider can't constrain output natively, the request fails.
+
+The schema subset is closed on purpose: objects, arrays, strings, booleans, numbers, integers, nullable nodes. No coercions, no arbitrary unions, no `$ref`. A missing feature fails with a keyword and a JSON Pointer instead of quietly degrading.
+
+Streaming structured output is its own small problem. `PartialJSON.swift` is a scanner that tracks quotes, escapes, nesting and UTF-8 splits across chunks, and emits a replaceable snapshot each time a top-level member completes. A UI can render a half-built recipe without ever seeing half a string.
+
+## Agents that stop
+
+An agent is a loop where a model gets to call your code, so the loop needs a ceiling. `ToolLoopAgent` has a hard default of eight model steps and 16 tool proposals, rejected ones included. `stopWhen` can only tighten that, with `.stepCount`, `.any([...])` or a pure predicate over a read-only snapshot. Hitting a limit is a successful result with a finish reason and the pending tool calls, not a crash.
+
+Before a tool closure runs, the raw arguments are validated against its schema and decoded into your typed input. Bad input, decoding failures and thrown errors become typed failures with redacted messages for the model, so a stack trace never goes back into the prompt. Batches run sequentially in model order, and `ToolContext` carries `runID`, `step` and `callID` so you can enforce idempotency and permissions.
+
+The runtime layer adds jittered retries, one end-to-end deadline, an optional stream idle timeout, middleware and opt-in telemetry. It never retries validation errors, tool closures or a request that has already shown output.
+
+## What was hard
+
+Apple's Foundation Models own tool dispatch. The SDK can't step in between a model proposing a call and Apple running it, so a few features can't work there. I bridge the tools into Apple's native `Tool` protocol, run the same validation gate inside, and reject an explicit `stopWhen` with `.unsupportedCapability` rather than pretend. `maxToolCalls` is the control instead. Apple also reports no token usage in 2.0, so that comes back empty.
+
+Testing against five providers without keys was the other one. Everything runs offline: scripted models, injected HTTP transports, checked-in provider fixtures and macro expansion tests. CI runs `swift test` on macOS and Linux and builds the `Examples` package. The 406 tests cost nothing to run, which is the only reason I run them constantly.
+
+SwiftAgentKit 2.0.0 is tagged. It also ships embeddings, a model registry and a small SwiftUI chat model, and the API reference is DocC.

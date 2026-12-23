@@ -1,0 +1,34 @@
+---
+title: purgeit
+description: "A CLI and terminal UI that finds regenerable build output across every project on your machine and deletes only what it can prove is safe."
+kind: Disk cleanup CLI
+stack: [TypeScript, Bun, Ink, Vitest, npm provenance]
+metrics:
+  - { value: "584", label: "npm downloads a month" }
+  - { value: "68", label: "Cleanup rules" }
+  - { value: "16", label: "Ecosystems" }
+date: "2026-07-23"
+repository: nandan-varma/purgeit
+url: https://purgeit.nandan.fyi
+published: true
+---
+
+Every dev machine collects dead weight: `node_modules` in a project I haven't opened in a year, `target/` from a Rust experiment, `Pods/` from an old iOS build. All of it regenerates. Clearing it across a `~/dev` full of projects meant a manual `find` spree or one throwaway script per ecosystem. purgeit is that cleanup as a proper tool: scan once, see what's reclaimable, delete only what you pick.
+
+`npx purgeit ~/dev` opens an Ink UI. The same engine runs headless, so it fits cron jobs and cloud dev boxes that run out of disk.
+
+## Projects, not folders
+
+A bare path three levels deep tells you nothing. purgeit groups matches by project, so a size like 2.3 GB belongs to "the old API" and the list leads with projects you've abandoned. A monorepo is one row, and git worktrees fold into their repository.
+
+Size comes from one pure-Node walk, with no `du` subprocess. It sums allocated blocks like `du` does, tracks `(dev, ino)` so pnpm's hardlinks count only when deleting actually frees space, and records the newest mtime in the same pass.
+
+## Safe by construction
+
+Nothing is preselected, and headless mode defaults to `--dry-run` unless you pass `--delete`. Every path is re-verified at the moment of deletion in `src/clean/guard.ts`: a rule must still claim it, it must resolve inside the scanned roots, and it can't hold git-tracked files, nested repos or deploy keys. It must also be untouched for at least 7 days. The guard refuses the filesystem root and your home directory no matter what a rule says.
+
+Ambiguous names are gated. A directory called `dist` or `target` is only offered when a sibling manifest proves it's build output. `purgeit explain <path>` says why something was matched, skipped or protected, using the same checks `clean` runs.
+
+## Tested like a tool that deletes things
+
+The 152 tests use real filesystem fixtures, not a mocked `fs`, with coverage thresholds of 92% lines and 85% branches enforced in CI. One `bun run check` gate runs format, oxlint, tsgo, knip, coverage, build, publint and attw. The docs site at [purgeit.nandan.fyi](https://purgeit.nandan.fyi) is generated from the rule catalog's TypeScript source, so the docs can't disagree with the rules. Releases publish to npm over OIDC trusted publishing with provenance, and standalone binaries cover Linux, macOS and Windows.

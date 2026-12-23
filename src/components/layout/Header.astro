@@ -1,0 +1,171 @@
+---
+import { clickEvent } from "@/lib/analyticsEvents";
+import { profile } from "@/lib/profile";
+import Icon from "@/components/ui/Icon.astro";
+
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+// On home the hero shows the name and navigation, so the header's copies wait until it scrolls away.
+// Elsewhere each item carries the view-transition-name its hero copy has, so navigating moves it.
+const isHome = path === "/";
+const links = [
+	{ href: "/projects", label: "Work" },
+	{ href: "/blog", label: "Writing" },
+];
+// aria-current="page" only on the exact page; data-active marks the section (e.g. Work on a project page).
+const inSection = (href: string) => path === href || path.startsWith(`${href}/`);
+const morph = (name: string) => (isHome ? undefined : `view-transition-name: ${name}`);
+---
+
+<header class="site-header sticky top-0 z-40 border-b border-transparent bg-bg/85 backdrop-blur-md">
+	<div class="container-page flex h-16 items-center justify-between gap-4">
+		<a
+			href="/"
+			class:list={["-mx-2 flex min-h-11 items-center rounded-full px-2 text-[1.0625rem] font-semibold tracking-tight whitespace-nowrap max-[359px]:text-[0.9375rem]", isHome && "after-hero"]}
+			{...clickEvent("navigation_link_clicked", { nav_destination: "/", nav_label: "Home", nav_location: "header" })}
+		>
+			<!-- The same name as the home hero: navigating morphs one into the other (site-name). -->
+			<span data-dock-target="site-name" style={morph("site-name")}>{profile.name}</span>
+		</a>
+		<nav aria-label="Main">
+			<ul class:list={["flex items-center text-[0.9375rem] sm:gap-1", isHome && "after-hero"]}>
+				{
+					links.map(({ href, label }) => (
+						<li>
+							<a
+								href={href}
+								aria-current={path === href ? "page" : undefined}
+								data-active={inSection(href) ? "" : undefined}
+								class="nav-link"
+								data-dock-target={`nav-${label.toLowerCase()}`}
+								style={morph(`nav-${label.toLowerCase()}`)}
+								{...clickEvent("navigation_link_clicked", { nav_destination: href, nav_label: label, nav_location: "header" })}
+							>
+								{label}
+							</a>
+						</li>
+					))
+				}
+				<li class="max-[479px]:hidden">
+					<a
+						href="/resume" data-astro-prefetch="false"
+						target="_blank"
+						rel="noopener"
+						class="nav-link"
+						data-dock-target="nav-resume"
+						style={morph("nav-resume")}
+						{...clickEvent("cta_clicked", { cta: "resume", cta_location: "header" })}
+					>
+						Resume<Icon name="arrow-up-right" class="arrow arrow-ne size-3.5 text-muted" /><span class="sr-only"> (PDF, opens in a new tab)</span>
+					</a>
+				</li>
+				<li class="ml-1 sm:ml-1.5">
+					<a
+						href="/contact"
+						aria-current={path === "/contact" ? "page" : undefined}
+						class="btn btn-primary min-h-9 px-3.5 text-sm max-[359px]:px-3 sm:px-4"
+						data-dock-target="nav-contact"
+						style={morph("nav-contact")}
+						{...clickEvent("navigation_link_clicked", { nav_destination: "/contact", nav_label: "Contact", nav_location: "header" })}
+					>
+						Contact
+					</a>
+				</li>
+			</ul>
+		</nav>
+	</div>
+</header>
+
+<style>
+	.nav-link {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+		min-height: 2.75rem;
+		padding-inline: 0.375rem;
+		color: var(--color-muted);
+		transition: color var(--duration-fast) var(--ease-out-quart);
+	}
+	@media (max-width: 359px) {
+		.nav-link {
+			padding-inline: 0.25rem;
+		}
+		.nav-link[data-active]::after {
+			left: 0.25rem;
+			right: 0.25rem;
+		}
+	}
+	@media (min-width: 640px) {
+		.nav-link {
+			padding-inline: 0.625rem;
+		}
+		.nav-link[data-active]::after {
+			left: 0.625rem;
+			right: 0.625rem;
+		}
+	}
+	.nav-link:hover,
+	.nav-link[data-active] {
+		color: var(--color-ink);
+	}
+	.nav-link[data-active]::after {
+		content: "";
+		position: absolute;
+		left: 0.375rem;
+		right: 0.375rem;
+		bottom: 0.55rem;
+		height: 1.5px;
+		border-radius: 1px;
+		background-color: var(--color-accent);
+	}
+	/*
+	  Home: the header's name and links appear the moment the hero's copies dock into their slots
+	  (index.astro: same scroll range, --dock-range). Without scroll-driven animations they stay visible.
+	*/
+	@supports (animation-timeline: scroll()) {
+		.after-hero {
+			animation: after-hero linear both;
+		}
+		/* A separate rule on purpose: the minifier folds a same-rule animation-timeline into the
+		   shorthand, which is invalid, and the browser drops the whole declaration (DESIGN.md). */
+		header .after-hero {
+			animation-timeline: scroll();
+			animation-range: 0 var(--dock-range, 200px);
+		}
+		/* Keyboard users can always see where they are. */
+		header .after-hero:focus-within {
+			animation: none;
+		}
+	}
+	@keyframes after-hero {
+		0%,
+		96% {
+			opacity: 0;
+			visibility: hidden;
+		}
+		to {
+			opacity: 1;
+			visibility: visible;
+		}
+	}
+	/* The header gains its border once the page scrolls under it. */
+	@supports (animation-timeline: scroll()) {
+		.site-header {
+			animation: header-edge linear both;
+		}
+		header.site-header {
+			animation-timeline: scroll();
+			animation-range: 0 48px;
+		}
+	}
+	@supports not (animation-timeline: scroll()) {
+		.site-header {
+			border-bottom-color: var(--color-line);
+		}
+	}
+	@keyframes header-edge {
+		to {
+			border-bottom-color: var(--color-line);
+		}
+	}
+</style>

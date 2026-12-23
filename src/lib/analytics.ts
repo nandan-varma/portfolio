@@ -1,9 +1,10 @@
-// Event tracking for PostHog. The snippet in components/posthog.astro defines
+// Event tracking for PostHog. The snippet in components/layout/PostHog.astro defines
 // window.posthog as a queueing stub, so calls made before the SDK loads still send.
 //
 // Markup declares events instead of per-page scripts:
 //   <body data-analytics-page-event="project_opened" data-analytics-props='{"project_id":"mars"}'>
 //   <a data-analytics-event="project_card_clicked" data-analytics-props='{"project_id":"mars"}'>
+//   <div data-analytics-read-end></div>   end of an article: sends article_finished once
 // Any other link to another site is captured as outbound_link_clicked.
 
 type Properties = Record<string, unknown>;
@@ -15,9 +16,6 @@ declare global {
 }
 
 const SITE_HOSTS = new Set([location.hostname, "nandan.fyi", "www.nandan.fyi"]);
-let trackedBody: HTMLElement | null = null;
-// document.referrer only covers the first load; view transitions keep it unchanged.
-let previousUrl = document.referrer;
 
 export function capture(event: string, properties?: Properties) {
   // Pin the time and page now; a queued call is replayed after the SDK loads.
@@ -33,13 +31,9 @@ function readProps(element: HTMLElement): Properties {
 }
 
 function trackPage() {
-  // astro:page-load fires once per settled page; the body check guards the initial-load race.
-  if (trackedBody === document.body) return;
-  trackedBody = document.body;
   capture("$pageview", { title: document.title });
   const event = document.body.dataset.analyticsPageEvent;
-  if (event) capture(event, { referrer: previousUrl || null, ...readProps(document.body) });
-  previousUrl = location.href;
+  if (event) capture(event, { referrer: document.referrer || null, ...readProps(document.body) });
 }
 
 function trackClick(event: MouseEvent) {
@@ -59,18 +53,39 @@ function trackClick(event: MouseEvent) {
   }
 }
 
+// Reading to the end of an article is the strongest signal that a page worked. The end has to
+// stay on screen for a while: briefly after scrolling to it, longer when the whole article fit
+// on the first screen (or the visitor landed below it), so a glance is never counted as a read.
+const DWELL_AFTER_SCROLL_MS = 3000;
+const DWELL_WITHOUT_SCROLL_MS = 20000;
+
+function trackReadEnd() {
+  const end = document.querySelector("[data-analytics-read-end]");
+  if (!end) return;
+  const started = performance.now();
+  const startY = scrollY;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const observer = new IntersectionObserver((entries) => {
+    clearTimeout(timer);
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    const scrolled = Math.abs(scrollY - startY) > innerHeight / 2;
+    timer = setTimeout(() => {
+      if (document.visibilityState !== "visible") return;
+      observer.disconnect();
+      capture("article_finished", { ...readProps(document.body), seconds_on_page: Math.round((performance.now() - started) / 1000) });
+    }, scrolled ? DWELL_AFTER_SCROLL_MS : DWELL_WITHOUT_SCROLL_MS);
+  });
+  observer.observe(end);
+}
+
 export function initializeAnalytics() {
   if (!window.posthog) return;
-  document.addEventListener("astro:page-load", trackPage);
-  // A back/forward cache restore shows a frozen page without firing astro:page-load.
+  trackPage();
+  trackReadEnd();
+  // A back/forward cache restore shows a frozen page without reloading it.
   addEventListener("pageshow", (event) => {
-    if (event.persisted) {
-      trackedBody = null;
-      trackPage();
-    }
+    if (event.persisted) trackPage();
   });
   document.addEventListener("click", trackClick, { capture: true });
   document.addEventListener("auxclick", trackClick, { capture: true });
-  // This module can run after the router's first astro:page-load has already fired.
-  if (document.readyState !== "loading") trackPage();
 }

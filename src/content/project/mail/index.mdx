@@ -1,0 +1,29 @@
+---
+title: mail
+description: "A Gmail client on Cloudflare Workers where each account gets its own Durable Object and everything cached on the server is encrypted per mailbox."
+kind: Gmail web client
+stack: [Cloudflare Workers, Durable Objects, Hono, tRPC, React 19, AI SDK]
+date: "2026-09-08"
+url: https://mail.nandan.fyi
+published: true
+---
+
+I read a lot of email and no client fit how I work. So I built one for one person's workflow, with AI sorting and encryption designed in from the start. It is live at [mail.nandan.fyi](https://mail.nandan.fyi). The repository is private.
+
+Gmail stays the source of truth. The app sorts mail into Important, Newsletters and Receipts and alerts, holds first-time senders in an optional New senders tab, builds split inboxes from plain-language rules, and writes briefs with a summary, to-dos and suggested replies. It also does snooze, send later with undo, and follow-up reminders.
+
+## One Durable Object per mailbox
+
+Each connected Gmail account gets its own `MailboxAgent` Durable Object with its own SQLite database. Sync, drafts, snoozes, scheduled sends and AI work for that account all run inside it, and alarms handle the timed jobs. Gmail push notifications arrive through a Pub/Sub webhook that is verified and handed to the right object. D1 holds auth and settings, and R2 holds encrypted draft uploads.
+
+## Encrypted at rest
+
+Anything derived from a user's mail is sealed with AES-GCM, using per-mailbox keys derived from a master key. Only ids, timestamps, labels, flags and hashes stay in the clear. A database row on its own does not expose message content. Sign-in is passkeys through Better Auth, so there is no password to leak.
+
+## Email HTML is hostile
+
+Message HTML is rewritten on the server so images and attachments go through signed proxy URLs, sanitized again in the browser, and rendered in a script-less iframe with its own CSP. Each layer covers a different way in.
+
+## The client
+
+A Vite and React 19 single-page app with TanStack Router and Query, a Tiptap composer, and optimistic thread actions with per-thread write queues. Web Locks keep a draft editable in one tab at a time. The tests cover crypto, the Gmail client, MIME parsing, quotas, AI, draft locks and threads, and CI also runs Playwright. The launch video is made with Remotion.

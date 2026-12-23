@@ -22,7 +22,10 @@ export function openResume(context: APIContext): Response {
   const userAgent = context.request.headers.get("user-agent") ?? "";
   // Do Not Track and Global Privacy Control opt out, matching the client SDK (see /privacy).
   const optedOut = context.request.headers.get("dnt") === "1" || context.request.headers.get("sec-gpc") === "1";
-  if (POSTHOG_KEY && POSTHOG_ENABLED && context.request.method === "GET" && !optedOut && !BOT_AGENT.test(userAgent)) {
+  // Browsers mark speculative loads (hover prefetch, prerender); nobody has opened the resume yet.
+  const purpose = context.request.headers.get("sec-purpose") ?? context.request.headers.get("purpose") ?? "";
+  const speculative = /prefetch|prerender/i.test(purpose);
+  if (POSTHOG_KEY && POSTHOG_ENABLED && context.request.method === "GET" && !optedOut && !speculative && !BOT_AGENT.test(userAgent)) {
     context.locals.cfContext.waitUntil(captureResumeOpened(context, POSTHOG_KEY, variant, userAgent).catch((error) => console.error("resume_opened capture failed", error)));
   }
   return new Response(null, { status: 302, headers: { Location: destination, "Cache-Control": "no-store", ...(variant === "/resume" && { Vary: "Accept", Link: '</resume.md>; rel="alternate"; type="text/markdown"' }) } });

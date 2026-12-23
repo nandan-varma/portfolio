@@ -1,0 +1,38 @@
+---
+title: Songs
+description: "A music app with a Hono API on Cloudflare Workers, a React web player and an iOS app whose recommender runs on the phone and was tuned offline."
+kind: Music streaming app
+stack: [Swift 6, SwiftUI, Hono, React 19, Cloudflare Workers]
+metrics:
+  - { value: "0.287", before: "0.005", beforeLabel: "popularity", afterLabel: "learned", label: "Playlist nDCG@20" }
+  - { value: "17,645", label: "Songs in the research set" }
+date: "2023-05-24"
+repository: nandan-varma/songs
+url: https://songs.nandanvarma.com
+published: true
+---
+
+Songs started in 2023 as a web player. In November 2026 I rebuilt it as a pnpm monorepo with three apps: a Hono API on Cloudflare Workers, a React web app at [songs.nandanvarma.com](https://songs.nandanvarma.com), and a SwiftUI iOS app. The catalogue is the unofficial JioSaavn API, and the API derives from [sumitkolhe/jiosaavn-api](https://github.com/sumitkolhe/jiosaavn-api).
+
+The part I cared about most was the recommender. I did not want to ship a guess, so I measured first.
+
+## Measuring before building
+
+I crawled 904 JioSaavn playlists (17,645 songs, 3,708 with audio analysis) and treated each playlist as one listener's taste. Reveal five songs as likes, ask a method to find the rest, score with nDCG@20. The write-up is in `research/docs/RESULTS.md`, and it says plainly that playlists are a proxy, not real listening.
+
+What came out:
+
+- Popularity is useless as a ranker: 0.001 to 0.005. Any "trending" default fails.
+- Metadata TF-IDF (artist, album, label, language, year) scores 0.265. A stack of signals with weights learned on held-out playlists scores 0.287 ± 0.010.
+- Audio alone is weak (0.104), but half a dose on top of metadata lifts 0.315 to 0.376. A full dose makes it worse.
+- One shared model across two moods scored 0.045. One model per mood scored 0.198. Mixing tastes costs about 4x.
+
+The study also caught two of its own benchmark leaks: a same-album shortcut, and collaborative filtering trained on the evaluation playlists. An earlier run looked far better because of the second one.
+
+## The recommender on the phone
+
+It is plain Swift in a `ModesCore` package with no UI dependencies. An `ItemEncoder` holds a learned fp16 embedding table. A `SparseLearner` combines hashed metadata features with 64 dense dimensions. `PlaybackLedger` turns behaviour into signed feedback: a finish counts +1, a skip is weighted by how far in it happened, and "suggest less" is -1. Nothing about your taste leaves the device.
+
+## Checks
+
+ModesCore has 84 Swift Testing tests and the API has 37 Vitest tests. `tools/dev/check.sh` runs Swift tests, Biome, typecheck, the JS tests and a device-SDK iOS build. CI covers the JS side only; the iOS tests are not in CI. There is no App Store listing.

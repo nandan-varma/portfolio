@@ -1,0 +1,34 @@
+---
+import "@/styles/global.css";
+import Head, { type Props as HeadProps } from "./Head.astro";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+
+export interface Props extends HeadProps {
+	/** Attributes for <body>, such as pageEvent() analytics markers. */
+	bodyAttributes?: Record<string, string>;
+	/** Hide the footer's contact call to action (pages that are already about contact). */
+	quietFooter?: boolean;
+}
+
+const { bodyAttributes = {}, quietFooter = false, ...head } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Head {...head} />
+	</head>
+	<body {...bodyAttributes}>
+		<a
+			href="#main"
+			class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-bg"
+			>Skip to content</a
+		>
+		<Header />
+		<main id="main" class="flex-1">
+			<slot />
+		</main>
+		<Footer quiet={quietFooter} />
+	</body>
+</html>

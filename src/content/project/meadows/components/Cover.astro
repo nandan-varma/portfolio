@@ -1,0 +1,64 @@
+---
+// One program, three runtimes that must print the same bytes. The playground (a real screenshot
+// running examples/fibonacci.ms) is the browser build; beside it the native compiler and the
+// bytecode VM stream the same stdout (fibonacci.expected), line for line, in step.
+import Window from "@/components/cover/Window.astro";
+import Shot from "@/components/cover/Shot.astro";
+import light from "../assets/playground-light.jpg";
+import dark from "../assets/playground-dark.jpg";
+import { motionSafe, ticker } from "@/lib/coverLoop";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+const runners = ["native · LLVM", "bytecode VM"];
+const output = ["fib(0) = 0","fib(1) = 1","fib(2) = 1","fib(3) = 2","fib(4) = 3","fib(5) = 5","fib(6) = 8","fib(7) = 13","fib(8) = 21","fib(9) = 34","fib(10) = 55","fib(11) = 89","fib(12) = 144","fib(13) = 233","fib(14) = 377"];
+const STEP = 260;
+const css = ticker("md-out", output.length, "1.75em", 0.4) + `.md-track { animation: md-out ${output.length * STEP}ms var(--ease-out-quart) infinite; }`;
+---
+
+<Window title="meadows.nandanvarma.com · browser · wasm" flush class="cover-drift" style="left: 5%; top: 9%; width: 68%;">
+	<Shot light={light} dark={dark} eager={eager} />
+</Window>
+
+{
+	runners.map((runner, r) => (
+		<Window title={runner} class:list={[r === 1 && "cover-lift"]} style={`left: ${62 + r * 4}%; top: ${24 + r * 32}%; width: 33%;`}>
+			<div class="md-view">
+				<div class="md-track">
+					{[...output, ...output].map((line) => (
+						<p>{line}</p>
+					))}
+				</div>
+			</div>
+		</Window>
+	))
+}
+
+<p class="same"><span class="t-accent">✓</span> same bytes on all three</p>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.md-view {
+		height: calc(4 * 1.75em);
+		overflow: hidden;
+		white-space: normal !important;
+	}
+	.md-track p {
+		height: 1.75em;
+		white-space: pre;
+	}
+	.same {
+		position: absolute;
+		left: 62%;
+		top: 90%;
+		padding: 0.5em 0.9em;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+		white-space: nowrap;
+	}
+</style>

@@ -1,0 +1,29 @@
+---
+title: GitFlow Studio
+description: "A native Git client in Tauri and Rust with a commit graph, interactive rebase, three-pane conflict resolution and a hold-to-approve AI."
+kind: Desktop Git client
+stack: [Tauri 2, Rust, libgit2, React 19, TypeScript]
+date: "2026-05-18"
+repository: nandan-varma/gitflow
+published: true
+---
+
+I run `git rebase -i` and resolve three-way conflicts constantly, and I've never enjoyed doing either in a terminal diff or a heavy Electron client. I wanted a Git client that felt native, went past stage-and-commit, and talked to GitHub without me reimplementing GitHub. So I built one on Tauri 2, with Rust doing the git work.
+
+## Where the work happens
+
+The core is a commit-graph DAG with topological and time sort, hunk- and line-level staging, and merge, rebase, reset and tags. Then the things that usually send people back to the shell: interactive rebase (reorder, fixup, drop), cherry-pick with continue and abort, and stash including untracked files.
+
+Merge, rebase and cherry-pick all produce the same shape of conflict, so they share one three-pane editor (ours, theirs, result) instead of three half-built resolvers. Blame and file history go through libgit2 via the `git2` crate. Only fetch, pull and push shell out to `git`, with validated arguments.
+
+GitHub support goes through the `gh` CLI: list, view, create, check out and merge PRs, plus PR badges on branches. It reuses `gh`'s auth, so there's no OAuth flow and no parallel API client to maintain.
+
+## An assistant that has to ask
+
+An in-panel assistant on any OpenAI-compatible API can read the open repo's history, diffs and branches to answer questions or propose a rebase plan. Anything destructive (discard, force-delete, push, merge) needs a hold-to-approve gesture first. Giving a model repo access is easy. Making it ask before it hurts you is the actual feature.
+
+## Testing and shipping
+
+The 54 Rust tests build real temporary repositories instead of mocking git, since detached HEADs, conflicted merges and empty repos are far easier to reproduce for real. 31 Vitest tests cover commands, the diff parser, graph layout and the key store. CI runs clippy with warnings as errors, `cargo test`, `cargo audit` and a production audit of the frontend.
+
+There are five releases for macOS (Apple Silicon and Intel), Windows and Linux. macOS builds are Developer ID signed and notarized. Windows and Linux assets are updater-signed only, not Authenticode or distro-signed.

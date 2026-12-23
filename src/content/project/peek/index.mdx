@@ -1,0 +1,23 @@
+---
+title: Peek
+description: "A macOS app that pins any website to your desktop as a small always-on-top widget, rendered in mobile layout."
+kind: macOS app
+stack: [Swift, AppKit, WKWebView, SQLite.swift]
+date: "2026-04-23"
+repository: nandan-varma/peek
+published: true
+---
+
+I keep a few sites open all day: a dashboard, a chat, a reference page. In a browser tab they get buried. I wanted them stuck to my desktop like sticky notes, always visible, without a full window each.
+
+Peek does that. Add a URL and it becomes a floating widget. It loads the site with an iPhone user agent at 393×780, so you get the mobile layout. A desktop page squeezed into a phone-sized window looks broken. A mobile page was designed for exactly that size.
+
+## Small decisions that mattered
+
+The widget is a `WKWebView`, the system's browser engine, so I didn't ship a browser. Cookies and sessions come along, so the sites you pin are usually already logged in.
+
+Widget state (URL, position, size, pin and refresh settings) lives in SQLite through SQLite.swift. CoreData felt like a lot of machinery for a handful of rows. Position writes are debounced, so dragging a widget produces one write when you let go instead of hundreds.
+
+Each widget can be always-on-top or pinned, resized between 320×600 and 460×900, and set to auto-refresh on an interval, which suits a dashboard. Back and forward gestures work. It can launch at login.
+
+Releases are signed and notarized .dmg files built by a GitHub Actions workflow on tag push. It needs macOS 13 or newer.

@@ -1,0 +1,29 @@
+---
+title: Font Synthesis
+description: "A PyTorch port of Alex Graves' 2013 handwriting network that draws pen strokes from text, trained and run on Apple Silicon."
+kind: Handwriting neural net
+stack: [PyTorch, Python, LSTM, Apple MPS, SVG]
+date: "2026-06-06"
+repository: nandan-varma/font-synthesis
+published: true
+---
+
+My [Handwriting](/projects/handwriting) project turns typed text into a handwritten-looking PDF, but it does it with a font. Every "a" is the same "a". This one is the real thing: a neural network that decides where the pen goes, one point at a time, so no two letters match.
+
+The idea is Alex Graves' 2013 paper, "Generating Sequences With Recurrent Neural Networks". The code descends from an open-source TensorFlow implementation (otuva/handwriting-synthesis). That one was TensorFlow 1 in compatibility mode with no way onto an Apple GPU, so I rewrote the training and inference in PyTorch for my M-series Mac and added a desktop GUI.
+
+## How the pen moves
+
+The model never sees an image. It sees a sequence of pen points and predicts the next one. Three stacked LSTMs (512 units each, with LayerNorm) do the remembering. The part I like is the attention window: while the network draws, it keeps a soft pointer into the text you asked for, so it knows which letter it is currently on and when to move to the next one. Without that, you get plausible scribble that says nothing.
+
+The output is not a coordinate. It is a mixture of 30 Gaussians over where the pen goes next, plus a separate pen-up probability. Sampling from the mixture is what gives you human-looking wobble.
+
+There is one knob at generation time, `bias`. It sharpens the mixture, so low values give loose, varied writing and high values give neat, uniform strokes. You can also prime the network with a reference sequence, and 13 IAM style vectors ship in the repo, so it continues in that writer's hand.
+
+Output is SVG paths, because the model predicts continuous positions and vectors keep that precision at any size. The GUI (tkinter, CairoSVG) lets you type, pick a style and bias, and export to PDF.
+
+## Honest notes
+
+No pretrained checkpoint is committed. Generation raises an error telling you to train first. The default config is 60,000 steps, which the repo estimates at 8 to 10 hours on an M4 Air, so the repo includes an `overnight.sh` that prepares data, trains and writes a proof SVG while you sleep.
+
+The README is still from the TensorFlow era and quotes old layer sizes. The code is the source of truth. The port is mine; the architecture is Graves' and the upstream author's.

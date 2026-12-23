@@ -1,0 +1,23 @@
+---
+title: Pluto OS
+description: "A two-day Rust OS experiment that boots on x86_64 in QEMU with a hardware abstraction layer, VGA graphics and a window manager."
+kind: Hobby OS in Rust
+stack: [Rust, no_std, x86_64, QEMU, Limine]
+date: "2026-02-19"
+repository: nandan-varma/pluto
+published: true
+---
+
+Pluto started as a two-day experiment in February 2026: how much of a kernel has to change to run on a different instruction set? The honest answer today is that only x86_64 boots. ARM64 and RISC-V64 are stubs. It is an early prototype, not a multi-architecture OS.
+
+## What runs
+
+A `no_std` Rust kernel boots in QEMU on x86_64 with a buddy allocator, VGA Mode 13h graphics and a bitmap font. On top sit a few widgets (button, label, textbox, layout, animation), a window manager, and a desktop loop aiming for 60 FPS with four demo apps.
+
+## The idea I wanted to test
+
+The kernel talks to hardware through traits: `CpuOps`, `MemoryOps`, `InterruptOps`, `TimerOps` and `PlatformOps`, with one module per architecture under `kernel/src/arch`. The bet was that if the HAL boundary exists from the first commit, a port is a matter of filling in those traits. I never got to find out. The aarch64 and riscv64 console files are TODO stubs where `write_char` does nothing.
+
+The workspace also has placeholder crates for a shell and for disk, framebuffer and keyboard drivers, and a Limine bootloader crate. The docs cover the architecture and module boundaries.
+
+Sigrun, written the same week, is the more serious kernel.

@@ -1,0 +1,29 @@
+---
+title: Calendar
+description: "A native macOS calendar app that reads and writes your real system calendars through EventKit, so there is nothing to sync."
+kind: macOS app
+stack: [Swift, SwiftUI, EventKit, Combine, AppKit]
+date: "2026-03-04"
+repository: nandan-varma/cal
+published: true
+---
+
+Apple's Calendar app is fine. I wanted to know what it takes to build one on the same foundation, not a toy with its own private event store, but an app where an event you create shows up in your real calendar right away.
+
+## No second database
+
+The usual way to build a calendar is to keep your own copy of the events and sync it with something. Sync is where calendar apps go to die. So I skipped it.
+
+A `CalendarService`, an `@MainActor` `ObservableObject` using Combine, sits between `EKEventStore` and the SwiftUI views. It publishes the authorization state, the calendar list and the events. That's all. The app's state is the system's calendar state, so it can't drift from Calendar.app or any other client.
+
+Drag-and-drop rescheduling works the same way. Moving an event in the Day, Week or Month view is the same EventKit write as dragging it in Apple's app.
+
+## Asking for access without a cold prompt
+
+EventKit permission is a bare system dialog with no context. An `OnboardingCoordinator` runs the first-launch flow and explains why the app wants calendar access before the system asks.
+
+Styling goes through a small token system (`DesignTokens`, `ColorPalette`, `Typography`, `Spacing`), so changing a spacing value happens in one place instead of across every view.
+
+## Testing
+
+Bugs here touch someone's real calendar, which makes testing matter more. There are unit and UI test targets, but the suite is small: a handful of unit cases and a couple of UI tests.

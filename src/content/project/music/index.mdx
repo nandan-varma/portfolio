@@ -1,0 +1,34 @@
+---
+title: Music
+description: "A music player written once in Rust and GPUI that runs as a native macOS app, an iPhone app with no Xcode project, and a web app on WebAssembly."
+kind: Rust music player
+stack: [Rust, GPUI, WebAssembly, AVPlayer, Trunk]
+metrics:
+  - { value: "3", label: "Platforms, one Rust codebase" }
+date: "2026-11-24"
+published: true
+---
+
+I wanted one music player that felt the same on my Mac, my phone and in a browser tab, without three codebases drifting apart. So I rewrote it from scratch in Rust on GPUI and made the platforms the thin part.
+
+The catalogue is the unofficial JioSaavn API. The repo is private and nothing is released yet.
+
+## One core, three skins
+
+The workspace has three crates. `core` holds models, API parsing, the queue, library, session and settings. It has no UI and no I/O, so it is the part I can test hard. `player` is one `Player` type with two backends: AVPlayer on macOS and iOS, an HTML audio element on the web. `app` is the GPUI interface on top.
+
+`app/src/store.rs` is the single source of truth and `router.rs` owns navigation and sheet state. Every screen reads from the store, which keeps three targets from developing three sets of bugs.
+
+The iPhone build skips Xcode entirely. A Justfile recipe builds the bundle, signs it and installs it with `devicectl`. The web build goes through Trunk and wasm-bindgen.
+
+## Touch is the hard part
+
+GPUI was built for desktop, so most of the 70 commits are about making a finger feel right. The mini player opens into the full-screen player as one spring-driven progress value, not two animations stitched together. I drive that spring from a timer so it cannot stall. Pans follow the gesture at window level so the dragged sheet still gets its release. Taps that land on scroll momentum get re-delivered instead of eaten.
+
+None of that is in a manual. Each workaround is written down in the repo so I do not rediscover it.
+
+## Where it stands
+
+It has search, trending, albums, artists, playlists, favourites, a queue, lyrics, lock-screen controls and session restore. `just check` runs fmt, clippy with warnings as errors, iOS and wasm checks and the tests, and CI runs it on macOS plus a web build on Ubuntu.
+
+Still missing: macOS notarisation, small-phone and landscape layouts, accessibility. The Cloudflare Pages deploy exists as a recipe but I have never run it. And an unofficial catalogue API is a real problem before any App Store release.

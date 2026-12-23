@@ -1,0 +1,36 @@
+---
+title: scout
+description: "A native macOS browser in Swift and AppKit with vertical tabs, a command-palette address bar, its own ad blocker and on-device AI page summaries."
+kind: macOS browser
+stack: [Swift 6, AppKit, WKWebView, GRDB, Foundation Models]
+metrics:
+  - { value: "15k", label: "Lines of Swift, solo" }
+date: "2026-10-08"
+published: true
+---
+
+I spend most of my day in a browser, so I wanted one shaped like how I work: tabs down the side, workspaces for different projects, and an address bar that doubles as a command palette. Nothing off the shelf did all three, so I started building one.
+
+It is private and not shipped. It builds and I use it, but it is not done.
+
+## Everything is drawn by me
+
+Scout sits on WKWebView for rendering and AppKit for everything around it. Rather than assemble stock controls, I built a small component library: `SList`, `SGrid`, `SMenu`, `SSheet`, `STextField` and a toolbar bar, all driven by shared theme tokens. Panels, popovers, dialogs, the start page and the suggestion list all moved onto it. There is a debug-only gallery window to look at every component at once.
+
+The list, menu and popover logic is pure functions, so layout, selection, keyboard navigation and popover placement are covered by unit tests, not by me squinting at the screen.
+
+## Blocking ads with WebKit's limits
+
+WebKit does not run uBlock Origin. It takes compiled content rules, capped at 50,000 per list. So `FilterConverter` reads Adblock Plus and uBlock filter syntax and emits WebKit rules. If a filter cannot be expressed faithfully, it is skipped, not approximated loosely.
+
+The cap forces sharding, and sharding has a catch: `ignore-previous-rules` only affects earlier rules in the same list. So every network shard repeats the exception and `$important` rules after its blocks, or exceptions silently stop working. Cosmetic selectors are batched 100 per rule, and one bad selector voids its whole batch, so that batch size is a trade-off too.
+
+YouTube ads need more than network rules. A page-world scriptlet engine handles those, tested against real YouTube player JSON.
+
+## On-device AI
+
+Page summaries, chat and tab grouping use Apple's Foundation Models. Nothing leaves the Mac and nothing is stored, so private windows can use it. The code checks model availability and tells you why it cannot run, such as an ineligible Mac or Apple Intelligence being off, instead of failing quietly.
+
+## What is left
+
+175 tests run through `helpers xcode test`. There is no CI yet. Two branches hold unmerged work: `finish/custom-ui` moves the secondary windows onto the component library, and `wip/sidebar-components` does not build.

@@ -1,0 +1,149 @@
+---
+// Career sites on 32 platforms, mapped into one shape: the public API and the search site on top
+// of it (a real screenshot). Live while on screen: a posting arrives from one platform, its wire
+// carries it, a pulse lands at the API and the response shows it, then the next platform.
+// The three postings are real /v1/search results (Dec 2026), trimmed; the last is the resting state.
+import Window from "@/components/cover/Window.astro";
+import Shot from "@/components/cover/Shot.astro";
+import light from "../assets/search-light.jpg";
+import { during, motionSafe } from "@/lib/coverLoop";
+import dark from "../assets/search-dark.jpg";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+
+const platforms = ["Greenhouse", "Lever", "Workday", "Ashby", "SmartRecruiters", "iCIMS", "+ 26 more"];
+const top = (i: number) => 14 + i * 7.5;
+const endY = (i: number) => 63 + i * 1.6;
+// Wires leave each pill and land spread along the API window's left edge, with room to curve.
+const wire = (i: number) => `M 19 ${top(i)} C 28 ${top(i)}, 27 ${endY(i)}, 37 ${endY(i)}`;
+
+const STEP = 1200;
+const postings = [
+	{ platform: 0, title: "Software Engineer, Payments", company: "Airbnb", workMode: "remote", postedAt: "2026-10-21", applyUrl: "careers.airbnb.com/positions/8274152" },
+	{ platform: 1, title: "Senior Software Engineer", company: "Spotify", workMode: "remote", postedAt: "2026-10-02", applyUrl: "jobs.lever.co/spotify/e04833c0…" },
+	{ platform: 3, title: "Software Engineer, Security", company: "Cohere", workMode: "remote", postedAt: "2026-09-17", applyUrl: "jobs.ashbyhq.com/cohere/a10a96b5…" },
+];
+const step = (platform: number) => postings.findIndex((posting) => posting.platform === platform);
+
+// Four slots: three arrivals, then a beat on the last one. The loop ends where it starts.
+const SLOTS = postings.length + 1;
+const LOOP = SLOTS * STEP;
+const lit = "border-color: var(--color-accent); color: var(--color-accent-ink); background-color: var(--color-accent-soft);";
+const plain = "border-color: var(--color-line); color: var(--color-ink); background-color: var(--color-surface);";
+let css = "";
+postings.forEach((_, i) => {
+	const from = i / SLOTS + 0.01;
+	css += during(`tl-src-${i}`, from, from + 0.16, lit, plain) + during(`tl-wire-${i}`, from, from + 0.16, "opacity: 1;", "opacity: 0;");
+	css += `.tl-src-${i} { animation: tl-src-${i} ${LOOP}ms linear infinite; } .tl-wire-${i} { animation: tl-wire-${i} ${LOOP}ms linear infinite; }`;
+	const arrive = (i + 0.45) / SLOTS;
+	const next = (i + 1.45) / SLOTS;
+	css += i < postings.length - 1
+		? during(`tl-post-${i}`, arrive, next, "opacity: 1;", "opacity: 0;")
+		: during(`tl-post-${i}`, arrive, 0.45 / SLOTS, "opacity: 1;", "opacity: 0;");
+	css += `.tl-post-${i} { animation: tl-post-${i} ${LOOP}ms ease infinite; }`;
+});
+const pulses = postings.map((_, i) => (i + 0.38) / SLOTS);
+css += `@keyframes tl-arrival { 0% { opacity: 0; } ${pulses.map((at) => `${at * 100}% { opacity: 0; transform: scale(0.4); } ${(at + 0.02) * 100}% { opacity: 1; } ${(at + 0.12) * 100}% { opacity: 0; transform: scale(2.4); }`).join(" ")} 100% { opacity: 0; } }`;
+css += `.tl-arrival { animation: tl-arrival ${LOOP}ms var(--ease-out-quart) infinite; }`;
+---
+
+<Window title="tallo.nandan.fyi" flush class="cover-drift" style="left: 44%; top: 9%; width: 62%;">
+	<Shot light={light} dark={dark} eager={eager} />
+</Window>
+
+<ul class="sources">
+	{
+		platforms.map((name, i) => (
+			<li class:list={[i === platforms.length - 1 && "t-muted", step(i) >= 0 && `tl-src-${step(i)}`]} style={`top: ${top(i)}%`}>
+				{name}
+			</li>
+		))
+	}
+</ul>
+
+<svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+	{platforms.map((_, i) => <path d={wire(i)} />)}
+	{postings.map(({ platform }, i) => <path class={`lit tl-wire-${i}`} d={wire(platform)} />)}
+</svg>
+
+<span class="arrival tl-arrival" style={`top: ${endY(1)}%`}></span>
+
+<Window title="GET /v1/search?title=software+engineer" style="left: 37%; top: 54%; width: 46%;">
+	<div class="posts">
+		{
+			postings.map((posting, i) => (
+				<div class:list={["post", `tl-post-${i}`, i < postings.length - 1 && "incoming"]}>
+					<p class="t-muted">{"{"}</p>
+					<p>  <span class="t-muted">"title":</span> "{posting.title}",</p>
+					<p>  <span class="t-muted">"company":</span> "{posting.company}",</p>
+					<p>  <span class="t-muted">"workMode":</span> "{posting.workMode}",</p>
+					<p>  <span class="t-muted">"postedAt":</span> "{posting.postedAt}",</p>
+					<p>  <span class="t-muted">"applyUrl":</span> <span class="t-accent">"{posting.applyUrl}"</span></p>
+					<p class="t-muted">{"}"}</p>
+				</div>
+			))
+		}
+	</div>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.sources li {
+		position: absolute;
+		left: 4%;
+		width: 15%;
+		translate: 0 -50%;
+		padding: 0.35em 0.8em;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.wires {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		fill: none;
+		stroke: var(--color-line-strong);
+		stroke-width: 1;
+	}
+	.wires path {
+		vector-effect: non-scaling-stroke;
+	}
+	.wires .lit {
+		stroke: var(--color-accent);
+		stroke-width: 1.75;
+		opacity: 0;
+	}
+	/* Where postings land: a ring that pulses once per arrival. */
+	.arrival {
+		position: absolute;
+		left: 37%;
+		width: 1.2em;
+		height: 1.2em;
+		translate: -50% -50%;
+		border: 2px solid var(--color-accent);
+		border-radius: 999px;
+		opacity: 0;
+	}
+	.posts {
+		display: grid;
+	}
+	.post {
+		grid-area: 1 / 1;
+	}
+	.post p {
+		min-height: 1.75em;
+		white-space: pre;
+	}
+	.incoming {
+		opacity: 0;
+	}
+</style>

@@ -1,0 +1,28 @@
+---
+title: JobMatch
+description: "A job search that writes a tailored resume and cover letter for the posting you pick, and exports a one-page ATS-safe PDF."
+kind: AI resume app
+stack: [Astro 7, Cloudflare Workers, D1, Vercel AI SDK, Better Auth]
+metrics:
+  - { value: "~20 s", label: "Job post to tailored resume" }
+date: "2026-05-13"
+repository: nandan-varma/resume
+url: https://job.nandan.fyi
+published: true
+---
+
+Writing a resume per job is the part of job hunting I hated most, and most "AI resume" tools I tried invented things. JobMatch at [job.nandan.fyi](https://job.nandan.fyi) starts from a master profile you import from a PDF or pasted text, searches live openings through [Tallo](/projects/tallo), and writes a resume and cover letter for the one you pick. Everything it writes comes from your profile.
+
+## Making a page fit
+
+A resume that spills two lines onto page two is a failed resume. The model can't see pixels, so `src/lib/layout.ts` simulates Arial glyph widths, calibrated in a test to stay within 0.4 line of Chrome, and uses that to budget the model's output and trim to fit. The editor then measures the real DOM for the final layout and exports A4 or US Letter, one or two pages. The PDF is single column, Arial 10pt, with real headings and text in reading order, because ATS parsers are not forgiving.
+
+## Models misbehave, so the pipeline expects it
+
+The pipeline in `src/lib/pipeline/` wraps every model call with guards, fallbacks and JSON repair. The tests don't use a friendly mock. They use fake models that are dead, sloppy, lying and hostile, so output quality doesn't depend on which provider is plugged in. `src/lib/ai.ts` is the only file that talks to a provider.
+
+AI costs money, so each account gets 25 actions per UTC day, enforced atomically in a single SQL statement rather than a read-then-write race. AI actions are single-flight. Uploaded PDFs are read once and never stored, and settings offer a full data export and account deletion.
+
+## Stack notes
+
+Astro 7 server-rendered on Cloudflare Workers, React islands only where something is interactive, D1 through Drizzle, and Better Auth with GitHub sign-in in production. 87 Vitest tests run in a pre-commit hook alongside Biome and `astro check`. There's no CI workflow yet; the hook is the gate.

@@ -1,0 +1,65 @@
+/*
+  Design tokens: the one source for site-wide color, type, radius, shadow and motion values.
+  Tailwind turns each into utilities (bg-surface, text-muted, border-line, font-mono, rounded-lg,
+  ease-out-quart, ...) and every component can read them as CSS variables (var(--color-ink)).
+  Light is the default; dark overrides the same names, so components never branch on the theme.
+  See DESIGN.md before adding or changing one.
+*/
+@theme static {
+  /* Surfaces */
+  --color-bg: oklch(0.985 0.002 85);
+  --color-surface: oklch(1 0 0);
+  --color-subtle: oklch(0.962 0.003 85);
+  /* Text: ink for content, muted for secondary text (>= 6:1), faint only for decoration and large text */
+  --color-ink: oklch(0.2 0.006 85);
+  --color-muted: oklch(0.48 0.008 85);
+  --color-faint: oklch(0.62 0.008 85);
+  /* Lines */
+  --color-line: oklch(0.915 0.004 85);
+  --color-line-strong: oklch(0.85 0.005 85);
+  /* Accent: marks, focus and hover. accent-ink is the text-safe shade (>= 5:1). */
+  --color-accent: oklch(0.62 0.19 40);
+  --color-accent-ink: oklch(0.53 0.17 40);
+  --color-accent-soft: oklch(0.62 0.19 40 / 0.12);
+
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Display sizes scale with the viewport; everything else uses Tailwind's scale. */
+  --text-display: clamp(3.25rem, 1.6rem + 6.4vw, 6.75rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.035em;
+  --text-title: clamp(2.125rem, 1.6rem + 2.4vw, 3.25rem);
+  --text-title--line-height: 1.06;
+  --text-title--letter-spacing: -0.03em;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  --shadow-card: 0 1px 2px oklch(0.2 0.006 85 / 0.04), 0 12px 32px -16px oklch(0.2 0.006 85 / 0.16);
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-slow: 480ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: oklch(0.165 0.004 85);
+    --color-surface: oklch(0.2 0.005 85);
+    --color-subtle: oklch(0.225 0.005 85);
+    --color-ink: oklch(0.955 0.003 85);
+    --color-muted: oklch(0.74 0.006 85);
+    --color-faint: oklch(0.58 0.006 85);
+    --color-line: oklch(0.285 0.005 85);
+    --color-line-strong: oklch(0.36 0.006 85);
+    --color-accent: oklch(0.74 0.16 52);
+    --color-accent-ink: oklch(0.78 0.14 55);
+    --color-accent-soft: oklch(0.74 0.16 52 / 0.14);
+    --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3), 0 16px 40px -20px oklch(0 0 0 / 0.6);
+  }
+}

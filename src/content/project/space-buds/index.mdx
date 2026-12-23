@@ -1,0 +1,33 @@
+---
+title: space-buds
+description: "Mac menu-bar and iPhone control for Moondrop Space Travel 2 earbuds, built on a Qualcomm GAIA V3 protocol I reverse-engineered myself."
+kind: Reverse-engineered app
+stack: [Swift 6, SwiftUI, GAIA V3, RFCOMM, BLE]
+metrics:
+  - { value: "2 days", label: "Logs to working apps" }
+  - { value: "8", label: "Protocol features decoded" }
+date: "2026-12-02"
+published: true
+---
+
+My Moondrop Space Travel 2 earbuds have no Mac app, and the iPhone app is the only way to change noise control or EQ. I wanted both on my Mac, and in widgets, Shortcuts and Focus modes. There was no documentation, so I wrote the protocol down myself.
+
+It is private and unreleased.
+
+## Reading the protocol off the wire
+
+The earbuds speak Qualcomm GAIA V3. I captured frame logs from the hardware and from the vendor app, then decoded them. `docs/PROTOCOL.md` covers features 0, 1, 5, 8, 13, 14, 15 and 20 for firmware 1.6.0, with byte layouts and the quirks I hit: prompt volume is quantised to 17 steps, the device list comes back one device per reply, and noise mode is a bitmask.
+
+The transport differs by platform. macOS talks RFCOMM and iOS talks BLE GATT, but both carry the same GAIA frames, so the codec and engine are shared Swift packages (`SpaceProtocol`, `SpaceKit`, `SpaceUI`).
+
+## Testing against hardware I do not have in CI
+
+Bluetooth bugs are timing bugs, and I cannot put earbuds in a test runner. So I wrote `FakeBuds`, a model of the firmware that reproduces its quirks, and ran the engine against it. 134 Swift Testing tests finish in about two seconds, 36 of them fault-injection and regression cases. One fix came straight from this style: an RFCOMM open the buds never answer now times out, so the retry runs instead of hanging forever.
+
+Every profile change is read back from the device to confirm it applied, with one-step undo. AutoEQ and Equalizer APO imports recalculate pre-gain so a boosted EQ does not clip.
+
+## Built for agents too
+
+The Mac app hosts a Unix-socket API, and a `spacebuds` CLI sits on top: status, battery, doctor, raw frames, profiles. An always-on JSONL log records every frame, link and Bluetooth change. When something breaks I read the log, not guess.
+
+The rest is the part users see: profiles with timers and on-connect automation, low-battery alerts, widgets, App Intents, Focus Filters and iCloud profile sync.

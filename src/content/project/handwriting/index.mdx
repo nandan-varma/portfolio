@@ -1,0 +1,24 @@
+---
+title: Handwriting
+description: "A web app that turns typed text into a PDF that looks handwritten, while keeping the text selectable."
+kind: PDF generator
+stack: [React, pdf-lib, Tailwind CSS, TypeScript, Cloudflare Workers]
+date: "2023-06-16"
+repository: nandan-varma/handwriting
+url: https://writing.nandanvarma.com
+published: true
+---
+
+College assignments sometimes had to be handwritten, and I kept forgetting. So I built something that takes typed text and gives back a PDF that looks like I wrote it.
+
+## How it works
+
+The PDF is built with pdf-lib, not by screenshotting a canvas. Handwriting-style fonts are embedded in the document and the text is drawn as real text, so you can still select and copy it.
+
+A single font looks fake fast, so the generator embeds five handwriting fonts and picks between them with a seeded random number generator. The seed is hashed from a string (FNV-1a) and fed into a small PRNG, which means the same input gives the same page every time. Letter gap, font size, line height, margin and ink colour are all parameters, so the output can match whatever ruled paper the assignment expects. Characters the handwriting fonts don't cover fall back to a plain font.
+
+pdf-lib and the fonts load on demand, and the preview updates as soon as the PDF is ready.
+
+## The neural version
+
+I also built a second version with TensorFlow and a recurrent neural network behind Flask and Docker. It learns stroke patterns from a dataset and varies spacing and slant more naturally than fonts can. It works locally, but hosting the model costs money, so the live site runs the font version.

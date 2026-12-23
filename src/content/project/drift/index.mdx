@@ -1,0 +1,29 @@
+---
+title: Drift
+description: "A native macOS YouTube client that never talks to Google, with zero third-party Swift packages, Invidious for metadata and a yt-dlp bridge for playback."
+kind: macOS app
+stack: [Swift, SwiftUI, AVPlayer, Invidious, yt-dlp]
+date: "2026-06-26"
+repository: nandan-varma/drift
+published: true
+---
+
+I wanted a YouTube client for macOS that doesn't hand my viewing habits to Google. I also wanted to see how far I'd get with zero third-party Swift packages: no networking library, no image loader, nothing.
+
+Drift is a SwiftUI app. Browsing and metadata come from [Invidious](https://docs.invidious.io), a privacy-respecting frontend. The video stream itself is resolved by a `yt-dlp` subprocess.
+
+## Public instances go down
+
+Invidious instances are volunteer-run and fall over or rate-limit without warning. One instance would make the app exactly as reliable as its worst day.
+
+So `InvidiousAPIClient` fires each request at several configured instances at once with `withThrowingTaskGroup`. An actor-based `APICache` sits in front, in memory and on disk, with a per-endpoint TTL. Everything sits behind a protocol, so a mock client drives previews and tests with no network.
+
+Playback follows the same idea. `YtDlpBridge` resolves the stream URL, and if that fails the app falls back to Invidious's direct URL or HLS.
+
+## The mini-player problem
+
+Drift has a mini-player that survives navigation. That means `AVPlayer` time observers, notification observers and remote-command handlers have to be removed and re-attached as playback moves between the full view and the mini-player. Miss one and they pile up with every navigation.
+
+`AVPlayer.rate`, `currentTime()` and `timeControlStatus` aren't `@Observable`, and a time-observer closure can't safely mutate SwiftUI state. So the UI reads them through `TimelineView(.periodic)` instead.
+
+Per-video metadata (channel, comments, SponsorBlock segments, chapters, captions) loads in parallel with `async let`, not loose `Task { }` blocks. Navigate away mid-load and the requests actually cancel.

@@ -1,0 +1,29 @@
+---
+title: ponder
+description: "A keyboard-first macOS file manager for developers, built on Tauri with a git-aware preview pane, fast search and a terminal that follows your folder."
+kind: macOS app
+stack: [Tauri v2, Rust, React 19, TypeScript, xterm.js]
+date: "2026-10-05"
+repository: nandan-varma/ponder
+published: true
+---
+
+Every hour in a project I bounced between Finder, an editor, a terminal and `git status`, just to look at a folder. ponder puts those in one window: browse, preview, see what git thinks, and drop into a shell that is already in the right directory.
+
+It is Apple Silicon only, macOS 13.3 or newer, and keyboard first. The source is on GitHub and signed builds are in the releases.
+
+## Search that stays out of the way
+
+Search walks the tree in parallel with the `ignore` crate, so `.gitignore` is respected and `node_modules` and `.git` never show up as hits. Names are matched with `nucleo`, the fuzzy matcher from the Helix editor. A cold index streams partial results every 20,000 entries, so you see matches before the walk finishes. Keystrokes within 30 seconds reuse the walked index instead of walking again. Content search is capped by file count, file size and total bytes read, so a rare query over a huge tree cannot run away.
+
+## Native where it counts
+
+Tauri keeps the shell small, but a file manager that feels fake is useless. Previews use Quick Look, icons are the real Finder icons, and copy, paste and drag work with Finder and other apps. Finder tags show in the sidebar in Finder's colours. Copying a folder leaves out sockets and FIFOs, as Finder does, because a stray FIFO can hang a preview or a copy.
+
+The Rust types are exported to TypeScript with `ts-rs`, so the frontend and backend cannot disagree about a payload.
+
+## Shipping it
+
+Four GitHub Actions workflows cover frontend checks, macOS native checks (clippy with warnings as errors), a weekly `cargo deny` advisory scan, and release. Releasing is a tag: checks and one signed, notarized Apple Silicon build run in parallel, then the DMG and updater archive land in a draft release that publishes itself when every job passes.
+
+The part nobody warns you about is permissions. macOS forgets privacy grants whenever an ad-hoc signature changes, so every local rebuild re-asked for folder access. The first-run guide now walks people through Full Disk Access once, and the README explains how to sign local builds with a stable identity.

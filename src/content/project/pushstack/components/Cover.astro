@@ -1,0 +1,100 @@
+---
+// A live terminal against PushStack: each command types, its output lands, and the session scrolls,
+// like using any forge. When the push lands, the pack appears in R2 and the repository page (a real
+// screenshot of git.nandan.fyi) gets a "just now" toast. Loops seamlessly while on screen.
+import Window from "@/components/cover/Window.astro";
+import Shot from "@/components/cover/Shot.astro";
+import repo from "../assets/repo.jpg";
+import { during, motionSafe, ticker } from "@/lib/coverLoop";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+
+const events = [
+	{ cmd: "git push origin main", out: "   41d2c07..9e3a1f8  main -> main" },
+	{ cmd: "gh pr create --fill", out: "Created pull request #42", accent: true },
+	{ cmd: "git fetch", out: "From git.nandan.fyi:nandan-varma/pushstack" },
+	{ cmd: "gh repo view pushstack", out: "A GitHub-compatible forge on Workers" },
+];
+const N = events.length;
+const STEP = 1500;
+const MOVE = 0.2;
+const LINES = 3; // command, output, gap
+const visible = 3; // blocks on screen at once
+// Blocks are rendered twice. Block b scrolls in during step b - visible and types as it enters.
+const blocks = [...events, ...events];
+const enters = (b: number) => (b - visible + 1 - MOVE) / N;
+const typed = (b: number) => enters(b) + 0.22 / N;
+const pushBlock = visible + ((events.findIndex((e) => e.cmd.startsWith("git push")) - visible + N) % N);
+const landed = typed(pushBlock) + 0.06 / N;
+
+let css = ticker("ps-scroll", N, `${LINES * 1.75}em`, MOVE);
+css += `.ps-track { animation: ps-scroll ${N * STEP}ms var(--ease-out-quart) infinite; }`;
+for (let b = visible; b < visible + N; b++) {
+	css += `@keyframes ps-cmd-${b} { 0%, ${enters(b) * 100}% { clip-path: inset(0 100% 0 0); animation-timing-function: steps(18, end); } ${typed(b) * 100}%, 100% { clip-path: inset(0 0 0 0); } }`;
+	css += `@keyframes ps-out-${b} { 0%, ${(typed(b) + 0.02 / N) * 100}% { opacity: 0; } ${(typed(b) + 0.05 / N) * 100}%, 100% { opacity: 1; } }`;
+	css += `.ps-b${b} .ps-cmd { animation: ps-cmd-${b} ${N * STEP}ms linear infinite; } .ps-b${b} .ps-out { animation: ps-out-${b} ${N * STEP}ms linear infinite; }`;
+}
+css += during("ps-landed", landed, landed + 0.45, "opacity: 1; transform: none;", "opacity: 0; transform: translateY(0.4em);");
+css += `.ps-landed { animation: ps-landed ${N * STEP}ms var(--ease-out-quart) infinite; }`;
+---
+
+<Window title="git.nandan.fyi/nandan-varma/pushstack" flush class="cover-drift" style="left: 30%; top: 9%; width: 74%;">
+	<Shot light={repo} eager={eager} />
+</Window>
+
+<p class="toast ps-landed">main → 9e3a1f8 · just now</p>
+
+<Window title="zsh" style="left: 5%; top: 30%; width: 50%;">
+	<div class="ps-view">
+	<div class="ps-track">
+		{
+			blocks.map((event, b) => (
+				<div class={`ps-b${b}`}>
+					<p class="ps-cmd"><span class="t-faint">$</span> {event.cmd}</p>
+					<p class:list={["ps-out", event.accent ? "t-accent" : "t-muted"]}>{event.out}</p>
+					<p />
+				</div>
+			))
+		}
+	</div>
+	</div>
+</Window>
+
+<Window title="R2 bucket" class="cover-lift" style="left: 57%; top: 62%; width: 41%;">
+	<div class="t-muted">git/objects/pack/</div>
+	<div>  pack-5b0e…c41.pack <span class="t-accent ps-landed new">+ new</span></div>
+	<div>  pack-5b0e…c41.idx  <span class="t-accent ps-landed new">+ new</span></div>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	/* Exactly three command blocks tall (the last gap line hidden), so no line is ever cut. */
+	.ps-view {
+		height: calc(8 * 1.75em);
+		overflow: hidden;
+		white-space: normal !important;
+	}
+	.ps-track p {
+		min-height: 1.75em;
+		white-space: pre;
+	}
+	.new {
+		display: inline-block;
+	}
+	.toast {
+		position: absolute;
+		left: 60%;
+		top: 17%;
+		padding: 0.5em 0.9em;
+		border: 1px solid var(--color-accent);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		color: var(--color-accent-ink);
+		box-shadow: var(--shadow-card);
+		white-space: nowrap;
+	}
+</style>

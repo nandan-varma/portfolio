@@ -1,0 +1,23 @@
+---
+title: Atlas
+description: "A local desktop app for editing video metadata and chapters, with drag-and-drop reordering, cover art and no network calls, built on Tauri, Rust and ffmpeg."
+kind: Desktop app
+stack: [Tauri v2, Rust, React 19, TypeScript, ffmpeg]
+date: "2026-05-16"
+repository: nandan-varma/atlas
+published: true
+---
+
+I had a folder of video files whose chapters needed cleaning up: retitle a few, reorder others, swap a cover image. Every tool I found wanted a subscription or an upload for a job that's entirely local.
+
+So Atlas is a small desktop app. Open a video, edit its metadata and chapters, export. The Rust backend shells out to ffmpeg and ffprobe, which need to be on your PATH, and nothing in the app talks to the network.
+
+## Rust touches files, React draws things
+
+The Tauri v2 backend owns the file dialogs, filesystem access and every ffmpeg call. The React frontend only calls typed `invoke` commands and renders what comes back. It never builds a shell command, which keeps the risky part in one small place.
+
+Containers differ a lot in what metadata they can hold, and finding out at export time is rude. So the backend checks compatibility right after a file loads. Open a WebM and a toast tells you up front that metadata support is limited and cover art can't be embedded. MP4, MKV, MOV, AVI, WebM and M4V get explicit handling.
+
+## Undo that doesn't fall apart
+
+State lives in Zustand stores split by domain (video, chapters, metadata), updated with Immer. Immer gives cheap immutable snapshots, so undo and redo on metadata edits is "restore a snapshot" instead of writing an inverse for every kind of edit. Chapters reorder with dnd-kit, and a dirty-state guard stops you opening another file over unsaved changes.

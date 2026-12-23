@@ -1,0 +1,34 @@
+---
+title: ipa-forge
+description: "A code-signing-safe IPA patcher that applies YAML-defined patches and re-signs the app for AltStore, with no app-specific code in the engine."
+kind: Patching engine
+stack: [Python, LIEF, Typer, FastAPI, pydantic, pytest]
+metrics:
+  - { value: "17", label: "Pipeline stages" }
+date: "2026-08-12"
+repository: nandan-varma/ipa-forge
+url: https://ipa-forge.nandan.fyi
+published: true
+---
+
+Patching an iOS app for sideloading usually means a throwaway script per app. Hardcoded byte offsets, a hand-rolled re-sign step, and no way to tell whether the patch still applies after the app updates. I wrote the script three times and got tired of it.
+
+ipa-forge is what is left when you remove the app. You give it an `.ipa` and a YAML patch definition. It gives back a re-signed IPA that AltStore Classic can install and refresh. The engine ships no patches for any app. Those live in directories you bring yourself.
+
+## Patches are data
+
+A definition names a bundle id and a version range, then lists operations: `binary_replace` (with wildcards and an `expected_matches` count), `resource_replace`, resource add and remove, dylib injection, plist edits. The count matters. A pattern that suddenly matches zero or five places is the app telling you it changed, and the engine fails instead of guessing.
+
+Every operation has to pass a dry run before any of them runs for real. Dylib injection goes last, because LIEF rewrites a Mach-O binary and can shift the very offsets the byte patches depend on.
+
+## Signing without reimplementing signing
+
+Apple's signature format (CodeDirectory, CMS, resource sealing) is internal and has changed under people before. So the engine never writes one. After patching it reconciles entitlements, embeds the provisioning profile, signs bottom-up (frameworks and extensions before the app) by shelling out to `codesign` and `security`, then extracts its own output again and validates that.
+
+## Hooks instead of version pins
+
+Pinning a patch to an exact app version is brittle in both directions. Instead, hook verification checks that the Objective-C classes and selectors a tweak relies on still exist in the new binary. That answers "will this hook still work" better than a version string does.
+
+## What I learned
+
+Most of the 17 stages exist because of a failure I hit on a real device. The architecture docs at [ipa-forge.nandan.fyi](https://ipa-forge.nandan.fyi) record two of those bugs, found empirically. There is also a `forge demo` command that runs a synthetic patch-and-verify offline, so you can see the whole thing work without an IPA or an Apple account.

@@ -1,0 +1,63 @@
+---
+title: PushStack
+description: "A GitHub-compatible code forge that runs on Cloudflare R2 with no git binary and no disk, and that the stock git and gh clients can't tell from the real thing."
+kind: Code forge
+tagline: "A GitHub-compatible forge that lives in a storage bucket."
+stack: [TanStack Start, isomorphic-git, Cloudflare R2, Durable Objects, D1, TypeScript]
+metrics:
+  - { value: "~3 s", before: "39 s", label: "Cold repository page" }
+  - { value: "45 ms", before: "2.2 s", label: "Warm file read" }
+  - { value: "8", before: "156", label: "R2 calls, cold PR view" }
+date: "2026-03-10"
+repository: nandan-varma/pushstack
+url: https://git.nandan.fyi
+coverAlt: "A terminal pushing to git.nandan.fyi and opening a pull request with gh, beside the R2 bucket where the new pack lands and the Durable Object where main moves."
+published: true
+---
+
+I had used GitHub for years without knowing what happens on the other end of `git push`. What does the server receive? How does it store it? How does a pile of objects become a file tree in a browser? The only way I trusted myself to find out was to build one.
+
+So PushStack is a forge: Git over HTTPS, repositories, issues, pull requests, forks, a code browser, and a GitHub-shaped REST and GraphQL API. It is live at [git.nandan.fyi](https://git.nandan.fyi) and hosts its own source, issues and pull requests. [The docs are here](https://docs.git.nandan.fyi) and [the story of building it is here](/blog/pushstack).
+
+The constraint that shaped everything: no native `git` binary and no durable disk. It runs on serverless Workers, so every git operation is JavaScript ([isomorphic-git](https://isomorphic-git.org)) and every byte lives in Cloudflare R2.
+
+## Making a bucket look like a disk
+
+isomorphic-git expects a filesystem: reads, writes, stats, directory listings. Object storage gives you none of that. So I wrote an `fs`-shaped adapter that maps the paths git touches onto R2 keys like `repos/{owner}/{repo}/git/objects/...`, and stacked it: retry with a circuit breaker closest to the network, then a bounded LRU cache that coalesces concurrent identical reads, then the git filesystem on top.
+
+Git's own storage model helps. Objects are content-addressed and immutable, so they cache forever and never need invalidating. The mutable parts, refs and HEAD, live elsewhere: one SQLite Durable Object per repository. Pushes take a lease, write a pack, and only then move the ref with a compare-and-swap. A function killed mid-push leaves some unreachable objects behind, never a ref pointing at nothing.
+
+On top sits a smart-HTTP implementation: `info/refs`, `upload-pack`, `receive-pack`, pkt-line framing, side-band pack streaming. Real `git clone` and `git push` work against it. So does `gh auth login` through a device flow, because the `/api/v3` and `/api/graphql` surfaces match what the stock CLI sends.
+
+## Most of the work was counting R2 calls
+
+The first working version took about three minutes to load a repository page. It worked, which is the dangerous kind of broken. Once I timed every server function and every R2 call instead of guessing, the problems were small and a bit embarrassing:
+
+- A storage key with a double slash meant the git directory root never matched a single cache entry. One character, months of misses.
+- Pack cleanup refused to run once a repo's packs overlapped, which happens almost immediately. Every repo got slower forever.
+- Commit history was fetched one commit at a time, each waiting on the last, with no data dependency between them.
+
+Later fixes were more structural. Receive-pack now verifies blobs from object headers instead of inflating them, which took a full push from 2.1 s to 1.2 s. Range reads slice a cached whole object, which took a cold pull request view from 156 R2 calls to 8. isomorphic-git probes for files that structurally can't exist, like `packed-refs`, so the filesystem answers those from a declared list at zero cost. Repeated file views hit R2 zero times.
+
+The design rule I kept coming back to: every request should make one read for mutable state (a RepoStore snapshot) and as few reads as possible for immutable state, with everything independent running in parallel.
+
+## Two packages fell out
+
+Once the adapter and the edge-safe git operations had survived real clones, pushes and merges, there was no PushStack-specific logic left in them. So I published them:
+
+- [git-fs-s3](https://www.npmjs.com/package/git-fs-s3): the S3/R2 filesystem adapter with caching and retry layers, the smart-HTTP handler, and higher-level operations for branches, commits, trees, history and diffs.
+- [git-edge](https://www.npmjs.com/package/git-edge): a three-way merge that works on objects with no worktree, plus a parsed-object cache.
+
+Neither imports the other. Both just agree on isomorphic-git's plain `{ fs, gitdir, cache }` shape, so either works alone. Every slow-path bug I fixed for PushStack is now fixed for anyone running isomorphic-git against object storage.
+
+## Testing a protocol
+
+Unit tests can't cover the git wire format or the exact response shapes `gh` expects, so two smoke suites run the real `git` binary and the real `gh` CLI over loopback HTTPS against the app. Around them sit about 2,400 Vitest cases and a handful of Playwright flows. Git has more edge cases than you'd guess: empty repositories, force pushes, binary files, concurrent pushes to the same ref. CI also runs CodeQL and gitleaks, and the two packages publish to npm through OIDC trusted publishing on tags.
+
+## Security
+
+A forge takes untrusted names and turns them into storage keys, which is how path traversal happens. Every segment of a repo name, branch or ref is validated before it reaches a key, in one module that is the only place keys are built. isomorphic-git's `commit`, `merge` and `deleteBranch` don't validate ref names the way `branch` does, so I validate them first. Markdown rendering got an XSS fix, CSP uses a per-request nonce, and blob viewing is pinned to a SHA.
+
+## What I'd say honestly
+
+PushStack is not faster or more reliable than GitHub, and that was never the point. The point was to find out whether git hosting on the edge is possible. It is, one bug at a time. The architecture has also moved since the first version: early on, pushes hydrated a scratch directory, and now they stream packs straight into R2 with refs in Durable Objects. That change alone deleted a whole class of problems.

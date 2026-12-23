@@ -1,0 +1,40 @@
+---
+title: Calendar SDK
+description: "A zero-dependency TypeScript SDK that puts Google Calendar, Microsoft Graph and CalDAV behind one typed API, with no storage or auth layer imposed."
+kind: TypeScript SDK
+stack: [TypeScript, pnpm workspace, tsup, Vitest, Starlight]
+date: "2026-05-12"
+repository: nandan-varma/calendar-sdk
+url: https://www.npmjs.com/package/@calendar-sdk/core
+published: true
+---
+
+Google Calendar, Microsoft Graph and CalDAV each model events, pagination and errors differently, and none of them agree. After wiring up one integration, I didn't want to bolt a second vendor SDK next to it just to support Outlook. So I wrote the abstraction I wanted.
+
+```ts
+const google = createGoogleProvider({ getAccessToken });
+
+for await (const event of google.events.iterate(calendarId, { timeMin, timeMax })) {
+  console.log(event.title, event.start);
+}
+```
+
+Swap `createGoogleProvider` for the Microsoft or CalDAV provider and the rest of that code stays the same. Docs are at [nandan-varma.github.io/calendar-sdk](https://nandan-varma.github.io/calendar-sdk/).
+
+## Stateless on purpose
+
+The first version (0.0.1) shipped a storage adapter, a token cache and an accounts service. It was a lot of framework, and everyone already has a database and an auth layer. I rewrote it as v0.1.0 and threw most of that out.
+
+Now a provider is a client plus a `getAccessToken` callback, called once per HTTP request. You pass calendar and event ids explicitly. The SDK keeps no state, so it runs anywhere with `fetch`: Node, Workers, Bun, Deno, the browser. If you use Better Auth, you call its token API inside the callback and the SDK never learns about your auth at all. `@calendar-sdk/auth` is optional, for apps without an auth framework.
+
+## Retries that don't double-book you
+
+The shared transport retries on 408, 429 and 5xx with backoff, and honours `Retry-After`. The catch is POST. If an event-create times out, you don't know whether Google created it. Retrying could put the meeting on the calendar twice.
+
+So retries depend on the operation. GET, PUT, PATCH and DELETE retry by default. POST doesn't, unless it's marked idempotent or the provider explicitly refused it with 429 or 503. Errors are typed (`AuthenticationError`, `RateLimitError`, `NotFoundError`) and carry `status`, `retryable`, `retryAfterMs` and the original payload as `raw`.
+
+## Packages
+
+Six packages, so you install only what you use: `core`, `google`, `microsoft`, `caldav`, `auth` and `mock`. The mock provider is an in-memory calendar with the same API, so examples and tests run with no network and no credentials. Writing your own provider means implementing `list` and the event methods and letting `defineProvider()` derive the async iterator.
+
+CalDAV is marked experimental, since servers disagree about a lot. Incremental sync and webhooks are deferred, and the git history keeps the 0.0.1 stateful version if you want to see what I cut.

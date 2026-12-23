@@ -1,0 +1,31 @@
+---
+title: CronView
+description: "A self-hosted dashboard that shows when your cron jobs fail, using a one-file Python wrapper you put in front of existing crontab entries."
+kind: Cron monitoring
+stack: [Fastify, TypeScript, React, SQLite, Python]
+date: "2026-01-12"
+repository: nandan-varma/cronview
+published: true
+---
+
+Cron jobs fail quietly. A script starts erroring at 2am and nobody finds out until something downstream breaks. I wanted to see every scheduled job without rewriting any of them, so the design rule was that the agent has to be a wrapper, not a library.
+
+## Wrap the command, keep the job
+
+```
+# Before
+0 2 * * *  /usr/bin/find /tmp -delete
+
+# After
+0 2 * * *  /path/to/agent.py --job "cleanup:temp-files" -- /usr/bin/find /tmp -delete
+```
+
+The agent is a single Python file using only the standard library. It runs your command as a subprocess, passes its output and exit code through unchanged, and POSTs a run report to the API: start, end, exit code and the last 10,000 characters of stdout and stderr. Onboarding an existing crontab is one edit per line.
+
+If the API is down, the agent prints a warning to stderr and exits with the job's real exit code. Monitoring being broken should never be the reason a job doesn't run.
+
+## What you see
+
+A Fastify API takes the reports, authenticated by a per-server agent key, and stores history in SQLite through Node's built-in `node:sqlite`. A leaked key exposes one machine, and you can deregister servers one at a time. The React dashboard shows a 28-day heatmap for each job, output for every run, and an email or webhook alert when something fails. You can also import an existing crontab.
+
+When a job fails, you can ask Claude for a first-pass diagnosis from its recent output and run history. It won't fix anything, but it often saves the first round of log-grepping.

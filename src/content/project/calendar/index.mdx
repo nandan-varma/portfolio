@@ -1,0 +1,32 @@
+---
+title: Friday
+description: "An AI calendar on Google Calendar where you type what you want, like two hours on Thursday for deep work, and an agent edits your schedule."
+kind: AI calendar app
+stack: [Next.js, Vercel AI SDK, Google Calendar, Better Auth, Cloudflare Workers]
+date: "2024-07-07"
+repository: nandan-varma/friday
+url: https://friday.nandanvarma.com
+published: true
+---
+
+Calendar apps make you do all the work. You work out when you're free, fill in the fields and remember to add things. I wanted to type "block two hours Thursday afternoon for deep work" and have it done.
+
+I led a 3-person team as technical lead on Friday: I scoped the features, split the work across three engineers and shipped it. The repository holds my side of that work, not the whole team's.
+
+## An agent with four tools
+
+The model doesn't parse dates out of prose. It calls structured functions: `listEvents`, `createEvent`, `updateEvent` and `deleteEvent`, run by a Vercel AI SDK `ToolLoopAgent`.
+
+"Sometime next week" and "after my morning meetings" are vague, so the agent reads your existing events first and then writes. That's the list, reason, mutate loop, and it's capped at 10 steps to bound cost and latency.
+
+The part I care about most is scoping. The agent's tools don't take a user id from the model. A per-request context injects the authenticated user's id server-side, so the model has no way to ask for someone else's calendar.
+
+## Where it runs
+
+Friday runs as a Cloudflare Worker. Chat history is stored per user and streamed with resumable streams, using a Durable Object per chat, so a dropped connection picks up where it left off. Chat requests are rate limited with a Workers binding.
+
+Sign-in is Better Auth with passkeys, which suits an app that can write to your calendar: there's no password to leak. Google Calendar access goes through [Calendar SDK](/projects/calendar-sdk), which I wrote for exactly this. OAuth tokens are encrypted before they're stored.
+
+## Tests
+
+Unit and integration tests run on Node's built-in test runner and cover API routes, streaming, timezones, rate limiting and schemas. Playwright specs cover auth, compliance and the landing page.

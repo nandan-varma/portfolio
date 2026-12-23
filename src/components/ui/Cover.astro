@@ -1,0 +1,88 @@
+---
+// The frame around a project's cover drawing (the entry's components/Cover.astro, see lib/covers.ts).
+// The frame is a size container: drawings size text in cqw-scaled em, so one drawing works on a
+// phone card and a wide page header alike.
+import type { CollectionEntry } from "astro:content";
+import { coverFor } from "@/lib/covers";
+
+export interface Props {
+	project: CollectionEntry<"project">;
+	/** Cards crop the drawing into a frame; the page header shows more of it. */
+	size: "card" | "hero";
+	/** The first card on a page is above the fold: load its images eagerly. */
+	eager?: boolean;
+}
+const { project, size, eager = false } = Astro.props;
+const Drawing = coverFor(project.id);
+if (Drawing && !project.data.coverAlt) throw new Error(`Project "${project.id}" has a cover but no coverAlt.`);
+---
+
+{
+	Drawing && (
+		<div
+			role="img"
+			aria-label={project.data.coverAlt}
+			data-loop
+			class:list={[
+				"cover relative isolate overflow-hidden bg-subtle",
+				size === "card" ? "aspect-[16/10] border-b border-line" : "aspect-[16/10] rounded-xl border border-line sm:aspect-[2/1]",
+			]}
+		>
+			<div class="cover-grid pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
+			{/* inert: the drawing is a picture; nothing inside it may take focus. */}
+			<div class="cover-stage" aria-hidden="true" inert>
+				<Drawing size={size} eager={eager} />
+			</div>
+		</div>
+	)
+}
+
+<style>
+	.cover {
+		container-type: inline-size;
+	}
+	.cover-grid {
+		background-image: radial-gradient(var(--color-line-strong) 1px, transparent 1px);
+		background-size: 18px 18px;
+		mask-image: linear-gradient(180deg, black, transparent 85%);
+		opacity: 0.7;
+	}
+	/* Drawings place everything in % of the cover and size it in em, so this one value scales them. */
+	.cover-stage {
+		position: absolute;
+		inset: 0;
+		font-family: var(--font-mono);
+		font-size: clamp(6.5px, 1.65cqw, 15px);
+		color: var(--color-ink);
+	}
+	/* Shared text roles for drawings (they render in child components, hence :global). */
+	.cover-stage :global(.t-muted) { color: var(--color-muted); }
+	.cover-stage :global(.t-faint) { color: var(--color-faint); }
+	.cover-stage :global(.t-accent) { color: var(--color-accent-ink); }
+	/* Elements marked cover-lift shift toward the reader when the card is hovered. */
+	/*
+	  Hover is a light lift, nothing more: cover-lift (the front panel) comes forward and
+	  cover-drift (the layer behind) eases back. The story itself is the drawing's loop.
+	*/
+	.cover-stage :global(:is(.cover-lift, .cover-drift)) {
+		transition: transform var(--duration-slow) var(--ease-out-quart);
+	}
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		:global(.group:hover) .cover-stage :global(.cover-lift),
+		.cover:hover .cover-stage :global(.cover-lift) {
+			transform: translate(-0.4em, -0.4em);
+		}
+		:global(.group:hover) .cover-stage :global(.cover-drift),
+		.cover:hover .cover-stage :global(.cover-drift) {
+			transform: translate(0.4em, -0.2em);
+		}
+	}
+	/* Loops run only while the cover is on screen (src/lib/play.ts sets data-live). */
+	.cover:not([data-live]) .cover-stage :global(*) {
+		animation-play-state: paused !important;
+	}
+</style>
+
+<script>
+	import "@/lib/play";
+</script>

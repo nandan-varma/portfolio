@@ -1,0 +1,33 @@
+---
+title: "Twilight: Warm Display"
+description: "A macOS menu-bar app that warms your display on a sunrise and sunset schedule, with no dependencies and sunlight maths computed offline."
+kind: macOS app
+stack: [Swift, SwiftUI, AppKit, CoreGraphics, App Intents]
+metrics:
+  - { value: "Aug 2026", label: "On the App Store since" }
+  - { value: "0", label: "Dependencies" }
+date: "2026-07-16"
+repository: nandan-varma/NightShift
+url: https://apps.apple.com/us/app/twilight-warm-display/id6796829257?mt=12
+published: true
+---
+
+I like f.lux and macOS's Night Shift, but I wanted to know exactly when the transitions happen and how hard the bedtime warming hits. So I wrote one I fully understand: a menu-bar app with no SPM packages and no CocoaPods, only Apple frameworks.
+
+It is on the Mac App Store as **Twilight: Warm Display**. It was called NightShift until App Review rejected the name under Guideline 5.2.5 for trademark confusion. I renamed it and resubmitted. The repo and bundle ID still say NightShift. v1.0 has been live since August 8, 2026.
+
+## Maths you can test
+
+The schedule engine is built from pure value types (`SolarTimes`, `ColorTemperature` with Kelvin-to-RGB via Tanner Helland's black-body approximation) and one service per system API. The core functions, `interpolatedKelvin`, `phase`, `nextTransition` and the taper maths, are static and take everything as parameters. Tests never need live CoreLocation or a real display. That is where the 64 unit tests live.
+
+Sunrise and sunset come from NOAA's low-precision formulas, computed offline. The only network-adjacent call is a one-time geocode when you type a location by hand.
+
+The warm-up is a smoothstep-eased window centred on the solar event, not a linear ramp, so the change has no visible start or stop. An opt-in bedtime taper can only make auto mode warmer. It never overrides a forced day, night or off mode.
+
+## The bug that took longest
+
+macOS silently resets display transfer functions when an external display reconfigures and when the Mac wakes from sleep. The screen just goes back to cold white. Twilight re-applies its state on both events, debounced through a cancellable `Task` so a burst of reconfiguration events does not flicker.
+
+The opposite failure is worse: leaving someone's display stuck orange. So `restoreNeutral()` runs on quit, on SIGINT and SIGTERM, and from every quit path in the UI.
+
+v1.0 also added a wake-up taper, fixed-clock schedules for night shifts, per-display warmth offsets, and App Intents for Shortcuts.

@@ -1,0 +1,31 @@
+---
+title: Textedit
+description: "A text editor in Rust that draws every pixel itself through wgpu, with a rope buffer and a core that knows nothing about the renderer."
+kind: GPU text editor
+stack: [Rust, wgpu, ropey, syntect, winit]
+date: "2026-02-27"
+repository: nandan-varma/textedit
+published: true
+---
+
+VS Code is Electron. Electron is Chromium plus Node.js: a JavaScript engine, an HTML renderer, a CSS layout engine and a GPU compositor, all running to show a blinking cursor and some coloured text.
+
+I am not saying VS Code is bad. I wanted to know what an editor needs once all of that is gone. So I built one with no GUI framework and no WebView, just Rust and the GPU.
+
+## Drawing it all
+
+Every pixel goes through wgpu. I wrote each primitive by hand: glyph cache, text layout, cursor, scrollbar, line numbers, status bar and find modal. `fontdue` rasterizes glyphs at startup into GPU textures, and text then becomes quads looked up from that cache and batched per frame. Rectangles for the UI chrome go through a separate small renderer.
+
+That is more work than a widget toolkit. The upside is that nothing between me and the screen makes layout decisions I cannot see.
+
+## The text underneath
+
+The buffer is a rope (`ropey`), so inserts and deletes cost O(log n) wherever the cursor is. A gap buffer has to shift data on edits far from the gap. On a 50-line config you will not notice. On a 100 MB log you will.
+
+Cursor movement uses `unicode-segmentation`: the right arrow moves one grapheme cluster, not one byte or code point. Highlighting is `syntect` with two themes, Dark and Light.
+
+## One boundary, drawn on purpose
+
+The code follows hexagonal architecture. The domain (buffer, cursor, edit operations) does no I/O. Application services orchestrate it. Traits for clipboard, files, rendering and windowing are the ports, and the wgpu renderer is just one implementation of `RenderPort`. The editor core has no dependency on wgpu, so swapping the renderer is a port substitution, and the 297 tests run without a GPU or a window.
+
+v0.1.1 shipped for Linux and macOS in July 2026.

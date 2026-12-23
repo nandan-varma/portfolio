@@ -1,56 +1,311 @@
 ---
+import Layout from "@/components/layout/Layout.astro";
+import ProjectCard from "@/components/ui/ProjectCard.astro";
+import PostList from "@/components/ui/PostList.astro";
+import SectionHeader from "@/components/ui/SectionHeader.astro";
+import Icon from "@/components/ui/Icon.astro";
 import { clickEvent } from "@/lib/analyticsEvents";
-import BackgroundAnimation from "@/components/animations/BackgroundAnimation.astro";
-import LandingHead from "@/components/layout/LandingHead.astro";
-import { SITE_TITLE, SITE_DESCRIPTION } from "../consts";
+import { getBlogPosts, getProjects } from "@/lib/markdown";
+import { isFeatured } from "@/lib/projectOrder";
+import { mergedPullRequests } from "@/lib/openSource";
+import { experience, profile } from "@/lib/profile";
+import { SITE_DESCRIPTION } from "@/consts";
+
+const projects = await getProjects();
+const featured = projects.filter(isFeatured);
+const posts = (await getBlogPosts()).slice(0, 3);
 ---
 
-<!doctype html>
-<html lang="en">
-	<head>
-		<LandingHead
-			title={SITE_TITLE}
-			description={SITE_DESCRIPTION}
-			image="/og/index.png"
-			preloadDisplayFont={false}
-		/>
-	</head>
-	<body class="m-0 p-0 flex flex-col min-h-screen relative">
-		<BackgroundAnimation text="Nandan Varma" />
-		<h1 class="sr-only">Nandan Varma</h1>
-		<p class="sr-only">
-			Reading this as an LLM or agent? A markdown version of every page is available by appending .md to its URL
-			(this page: https://www.nandan.fyi/index.md), or send an Accept: text/markdown header. Full index:
-			https://www.nandan.fyi/llms.txt
-		</p>
-		<div
-			id="content"
-			class="flex-1 flex justify-center items-end pb-40 gap-4 md:gap-12 text-2xl md:text-3xl font-bold z-20"
-		>
-			<a
-				href="/projects"
-				{...clickEvent("navigation_link_clicked", { nav_destination: "/projects", nav_label: "Projects", nav_location: "home" })}
-				class="duration-500 text-white/50 hover:text-white/80 drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]"
-				transition:name={"Projects"}>Projects</a
-			>
-			<a
-				href="/blog"
-				{...clickEvent("navigation_link_clicked", { nav_destination: "/blog", nav_label: "Blog", nav_location: "home" })}
-				class="duration-500 text-white/50 hover:text-white/80 drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]"
-				transition:name={"Blog"}>Blog</a
-			>
-			<a
-				href="/contact"
-				{...clickEvent("navigation_link_clicked", { nav_destination: "/contact", nav_label: "Contact", nav_location: "home" })}
-				class="duration-500 text-white/50 hover:text-white/80 drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]"
-				transition:name={"Contact"}>Contact</a
-			>
+<Layout title={`${profile.name} · Software engineer`} description={SITE_DESCRIPTION} image="/og/index.png">
+	<p class="sr-only">
+		Reading this as an LLM or agent? Every page has a markdown version at its URL plus .md (this page: https://www.nandan.fyi/index.md), or
+		send an Accept: text/markdown header. Full index: https://www.nandan.fyi/llms.txt
+	</p>
+
+	<!--
+	  The hero holds the name and the site navigation. On home the header stays empty until the hero
+	  scrolls away; navigating elsewhere moves each item into its header slot (matching
+	  view-transition-names: site-name, nav-work, nav-writing, nav-resume, nav-contact).
+	-->
+	<section class="hero relative container-page pt-14 pb-16 sm:pt-20 sm:pb-24" aria-labelledby="intro">
+		<p class="rise font-mono text-[0.8125rem] text-muted" style="--i: 0">Software engineer · Seattle</p>
+		<h1 id="intro" class="hero-name mt-4 w-fit text-display font-semibold whitespace-nowrap" data-dock="site-name" style="view-transition-name: site-name">{profile.name}</h1>
+		<div class="rise mt-10 flex flex-wrap items-center gap-x-2 gap-y-3 sm:mt-12" style="--i: 1">
+		<ul class="-ml-3.5 flex items-center sm:mr-2">
+			{
+				[
+					{ href: "/projects", label: "Work" },
+					{ href: "/blog", label: "Writing" },
+				].map(({ href, label }) => (
+					<li>
+						<a
+							href={href}
+							class="hero-link"
+							data-dock={`nav-${label.toLowerCase()}`}
+							style={`view-transition-name: nav-${label.toLowerCase()}`}
+							{...clickEvent("navigation_link_clicked", { nav_destination: href, nav_label: label, nav_location: "hero" })}
+						>
+							{label}
+							<Icon name="arrow-right" class="arrow size-4" />
+						</a>
+					</li>
+				))
+			}
+		</ul>
+		<ul class="flex flex-wrap items-center gap-2">
+			<li>
+				<a
+					href="/resume"
+					data-astro-prefetch="false"
+					target="_blank"
+					rel="noopener"
+					class="btn btn-secondary"
+					data-dock="nav-resume"
+					style="view-transition-name: nav-resume"
+					{...clickEvent("cta_clicked", { cta: "resume", cta_location: "hero" })}
+				>
+					Resume<Icon name="arrow-up-right" class="arrow arrow-ne size-4" /><span class="sr-only"> (PDF, opens in a new tab)</span>
+				</a>
+			</li>
+			<li>
+				<a href="/contact" class="btn btn-primary" data-dock="nav-contact" style="view-transition-name: nav-contact" {...clickEvent("cta_clicked", { cta: "hire", cta_location: "hero" })}>
+					{profile.availability && <span class="status-dot" aria-hidden="true" />}
+					{profile.availability ? "Hire me" : "Contact"}
+				</a>
+			</li>
+		</ul>
 		</div>
-	</body>
-</html>
+	</section>
+
+	<section id="work" class="container-page scroll-mt-20" aria-labelledby="work-title">
+		<SectionHeader id="work-title" title="Selected work" link={{ href: "/projects", label: `All ${projects.length} projects` }} quiet />
+		<ul class="grid gap-4 md:grid-cols-2 lg:gap-5">
+			{
+				featured.map((project, index) => (
+					<li class:list={[(index === 0 || index === featured.length - 1) && "md:col-span-2"]}>
+						<ProjectCard project={project} placement="home" wide={index === 0 || index === featured.length - 1} eager={index === 0} />
+					</li>
+				))
+			}
+		</ul>
+		<a href="/projects" class="btn btn-secondary mt-6 w-full sm:hidden">All {projects.length} projects</a>
+	</section>
+
+	<div class="container-page mt-24 grid gap-16 sm:mt-28 lg:grid-cols-2 lg:gap-20">
+		<section aria-labelledby="experience-title">
+			<SectionHeader id="experience-title" title="Experience" quiet />
+			<ol class="border-t border-line">
+				{
+					experience.map((item) => (
+						<li class="flex items-baseline justify-between gap-6 border-b border-line py-4">
+							<p class="min-w-0">
+								{item.href ? (
+									<a href={item.href} class="link font-medium">{item.org}</a>
+								) : (
+									<span class="font-medium">{item.org}</span>
+								)}
+								<span class="text-muted"> &middot; {item.role}</span>
+							</p>
+							<p class="eyebrow shrink-0">{item.period}</p>
+						</li>
+					))
+				}
+			</ol>
+		</section>
+
+		<section aria-labelledby="writing-title">
+			<SectionHeader id="writing-title" title="Writing" link={{ href: "/blog", label: "All writing" }} quiet />
+			<PostList posts={posts} placement="home" compact />
+		</section>
+	</div>
+
+	<section class="container-page mt-24 sm:mt-28" aria-labelledby="oss-title">
+		<SectionHeader id="oss-title" title="Merged upstream" link={{ href: "/open-source", label: "Details" }} quiet />
+		<ul class="border-t border-line">
+			{
+				mergedPullRequests.map((pr) => (
+					<li class="border-b border-line">
+						<a href={pr.url} target="_blank" rel="noopener" class="group -mx-3 flex min-h-11 items-baseline gap-x-6 rounded-md px-3 py-4 transition-colors hover:bg-subtle max-sm:flex-col max-sm:gap-y-1">
+							<span class="shrink-0 font-mono text-xs text-muted sm:w-64">{pr.repo} #{pr.number}</span>
+							<span class="min-w-0 flex-1 text-[0.9375rem] font-medium"><span class="sweep">{pr.title}</span></span>
+							<Icon name="arrow-up-right" class="arrow arrow-ne size-3.5 shrink-0 self-center text-faint group-hover:text-ink max-sm:hidden" />
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+</Layout>
+
+<script>
+	// Docking (see the style below): measure each hero item and its header slot, so scrolling moves
+	// one onto the other. Docked items are already where the header shows them, so on navigation
+	// their transition names move to the header copies and nothing flies across the screen.
+	const pairs = [...document.querySelectorAll<HTMLElement>("main [data-dock]")].flatMap((from) => {
+		const to = document.querySelector<HTMLElement>(`header [data-dock-target="${from.dataset.dock}"]`);
+		return to ? [{ from, to, name: from.dataset.dock! }] : [];
+	});
+	const root = document.documentElement;
+	let range = 0;
+
+	function measure() {
+		root.toggleAttribute("data-dock-measuring", true);
+		const name = pairs.find((pair) => pair.name === "site-name");
+		if (!name) return root.removeAttribute("data-dock-measuring");
+		const top = (element: HTMLElement) => element.getBoundingClientRect().top + scrollY;
+		const center = (element: HTMLElement) => top(element) + element.offsetHeight / 2;
+		// The name docks when its natural scroll brings it level with the header's name.
+		const headerY = (element: HTMLElement) => element.getBoundingClientRect().top + element.offsetHeight / 2;
+		range = Math.max(center(name.from) - headerY(name.to), 1);
+		for (const { from, to } of pairs) {
+			const a = from.getBoundingClientRect();
+			const b = to.getBoundingClientRect();
+			const fontRatio = parseFloat(getComputedStyle(to).fontSize) / parseFloat(getComputedStyle(from).fontSize);
+			const scale = from.classList.contains("btn") ? b.height / a.height : fontRatio;
+			const visible = b.width > 0;
+			// No header slot at this width (Resume on phones): it fades out early instead of drifting.
+			from.toggleAttribute("data-dock-orphan", !visible);
+			from.style.setProperty("--s", String(visible ? scale : 1));
+			from.style.setProperty("--dx", `${visible ? b.left + b.width / 2 - a.left - (a.width * scale) / 2 : 0}px`);
+			from.style.setProperty("--dy", `${visible ? b.top + b.height / 2 - (a.top + scrollY) - (a.height * scale) / 2 + range : 0}px`);
+		}
+		root.style.setProperty("--dock-range", `${range}px`);
+		root.removeAttribute("data-dock-measuring");
+	}
+
+	// Decided fresh on every navigation, both ways: a page restored from the back/forward cache may
+	// have been handed off before, and the reader may have scrolled back up since.
+	function handOff() {
+		const docked = scrollY >= range - 1;
+		for (const { from, to, name } of pairs) {
+			from.style.viewTransitionName = docked ? "none" : name;
+			to.style.viewTransitionName = docked ? name : "";
+		}
+	}
+
+	measure();
+	/*
+	  Snapping: never rest halfway docked. When scrolling stops inside the docking range, glide to
+	  the end the reader was heading for: down docks, up returns to the hero. CSS scroll snapping
+	  can't do this reliably (proximity ignores trackpad momentum; mandatory would trap the page).
+	*/
+	const docks = CSS.supports("animation-timeline: scroll()") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+	let lastY = scrollY;
+	let heading = 0;
+	function settle() {
+		const y = scrollY;
+		if (!docks || y <= 0 || y >= range - 1) return;
+		scrollTo({ top: heading < 0 ? 0 : range, behavior: "smooth" });
+	}
+	// Safari before 26 has no scrollend; there a short pause after the last scroll event stands in.
+	const hasScrollEnd = "onscrollend" in document;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	addEventListener(
+		"scroll",
+		() => {
+			if (scrollY !== lastY) heading = Math.sign(scrollY - lastY);
+			lastY = scrollY;
+			if (!hasScrollEnd) {
+				clearTimeout(timer);
+				timer = setTimeout(settle, 150);
+			}
+		},
+		{ passive: true },
+	);
+	addEventListener("scrollend", settle);
+
+	// Positions depend only on the viewport and the fonts, not on content loading further down.
+	addEventListener("resize", measure);
+	document.fonts.ready.then(measure);
+	addEventListener("pageswap", handOff);
+	addEventListener("pagereveal", handOff);
+</script>
 
 <style>
-	body {
-		background-color: black;
+	:global(html[data-dock-measuring]) [data-dock] {
+		animation: none !important;
+	}
+	/* One line at every width, so it can dock into the header's one-line name. */
+	.hero-name {
+		font-size: min(var(--text-display), 12.5vw);
+	}
+	/*
+	  Docking: as home scrolls, each hero item travels and shrinks into its header slot, tied to the
+	  scroll position (0 to --dock-range). The script below measures each pair and sets --dx, --dy and
+	  --s; the header copies take over as the hero copies land (Header.astro, .after-hero).
+	*/
+	@media (prefers-reduced-motion: no-preference) {
+		@supports (animation-timeline: scroll()) {
+			[data-dock] {
+				transform-origin: 0 0;
+				animation: dock linear both;
+			}
+			/* Separate rule: see DESIGN.md, "Keep animation-timeline in its own rule". */
+			.hero [data-dock] {
+				animation-timeline: scroll();
+				animation-range: 0 var(--dock-range, 200px);
+			}
+			.hero [data-dock]:focus-visible {
+				animation: none;
+			}
+		}
+	}
+	.hero [data-dock-orphan] {
+		animation-name: dock-out;
+	}
+	@keyframes dock-out {
+		40%,
+		to {
+			opacity: 0;
+			transform: translateY(-0.5rem);
+		}
+	}
+	@keyframes dock {
+		96% {
+			opacity: 1;
+		}
+		to {
+			opacity: 0;
+			transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s, 1));
+		}
+	}
+	.hero-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-height: 2.75rem;
+		padding-inline: 0.875rem;
+		border-radius: 999px;
+		color: var(--color-muted);
+		font-weight: 500;
+		transition: color var(--duration-fast) var(--ease-out-quart);
+	}
+	.hero-link:hover {
+		color: var(--color-ink);
+	}
+	/* Available for work: a live green dot on the Hire me button (one-off status color). */
+	.status-dot {
+		position: relative;
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 999px;
+		background-color: oklch(0.72 0.17 150);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.status-dot::after {
+			content: "";
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+			background-color: inherit;
+			animation: ping 2.4s var(--ease-out-quart) infinite;
+		}
+	}
+	@keyframes ping {
+		75%,
+		100% {
+			transform: scale(2.4);
+			opacity: 0;
+		}
 	}
 </style>

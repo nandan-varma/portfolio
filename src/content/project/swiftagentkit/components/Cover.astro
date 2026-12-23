@@ -1,0 +1,82 @@
+---
+// One contract, five backends: the same generateText call, whichever provider makes the model.
+// Calls are from the README's provider table. While on screen the model line cycles through all
+// five providers and the matching chip lights up; nothing else in the code changes.
+import Window from "@/components/cover/Window.astro";
+import { during, motionSafe, ticker } from "@/lib/coverLoop";
+
+const providers: [string, string][] = [
+	["OpenAI Responses", 'openAI.responses("gpt-4.1")'],
+	["OpenAI Chat", 'openAI.chat("gpt-4.1")'],
+	["Ollama · LM Studio", 'OpenAICompatibleProvider(baseURL: ollama).chat("llama3.2")'],
+	["Anthropic", 'AnthropicProvider(apiKey: key).model("claude-sonnet-4-5")'],
+	["Apple on-device", "try AppleFoundationModelsProvider().onDevice()"],
+];
+const STEP = 1100;
+const MOVE = 0.18;
+const N = providers.length;
+let css = ticker("sw-slot", N, "1.75em", MOVE) + `.sw-track { animation: sw-slot ${N * STEP}ms var(--ease-in-out-soft) infinite; }`;
+const on = "border-color: var(--color-accent); color: var(--color-accent-ink); background-color: var(--color-accent-soft);";
+const off = "border-color: var(--color-line); color: var(--color-ink); background-color: var(--color-surface);";
+providers.forEach((_, i) => {
+	// Provider i is on the line from the end of the previous move to the start of the next.
+	const from = (i - MOVE / 2) / N;
+	const to = (i + 1 - MOVE / 2) / N;
+	css += during(`sw-chip-${i}`, from < 0 ? from + 1 : from, to, on, off, 0.02) + `.sw-chip-${i} { animation: sw-chip-${i} ${N * STEP}ms linear infinite; }`;
+});
+---
+
+<Window title="Sources/App/Ask.swift" style="left: 6%; top: 10%; width: 74%;">
+	<div class="t-muted">// Swap the model. Nothing else changes.</div>
+	<div><span class="t-accent">let</span> model = <span class="slot"><span class="track sw-track">{[...providers, providers[0]].map(([, call]) => <span>{call}</span>)}</span></span></div>
+	<div></div>
+	<div><span class="t-accent">let</span> answer = <span class="t-accent">try await</span> generateText(</div>
+	<div>    model: model,</div>
+	<div>    prompt: <span class="t-muted">"Why is the sky blue?"</span></div>
+	<div>)</div>
+	<div>print(answer.text)</div>
+</Window>
+
+<ul class="cover-lift providers">
+	{providers.map(([name], i) => <li class:list={[`sw-chip-${i}`, i === 0 && "active"]}>{name}</li>)}
+</ul>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.slot {
+		display: inline-block;
+		height: 1.75em;
+		overflow: hidden;
+		vertical-align: top;
+	}
+	.track {
+		display: flex;
+		flex-direction: column;
+	}
+	.track > span {
+		height: 1.75em;
+	}
+	.providers {
+		position: absolute;
+		right: 4%;
+		top: 18%;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.7em;
+	}
+	.providers li {
+		padding: 0.55em 1em;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+		white-space: nowrap;
+	}
+	.providers .active {
+		border-color: var(--color-accent);
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent-ink);
+	}
+</style>

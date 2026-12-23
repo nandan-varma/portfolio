@@ -1,0 +1,32 @@
+---
+title: Flagbase
+description: "A self-hosted feature flag platform with ordered targeting rules, deterministic percentage rollouts, audience segments and an audit log."
+kind: Feature flags
+stack: [Fastify, TypeScript, PostgreSQL, Drizzle, React]
+date: "2026-06-15"
+repository: nandan-varma/flagbase
+published: true
+---
+
+"Turn this on for 10% of users" is one button in every feature flag product. I wanted to know what's behind it, so I built the whole thing: the targeting engine, the API, a dashboard and a Node SDK.
+
+Flags can be boolean, string, number or JSON, each with its own state per environment. There's an audit log of who changed what, and the dashboard flags anything untouched for 90 days or more, since flags that hit 100% tend to get forgotten.
+
+## Rules, then a dial
+
+Each flag has an ordered list of rules. A rule is a set of conditions, all of which must match: equals, contains, starts with, list membership, semver (>=) or percentile. The first matching rule wins. If nothing matches, the flag's percentage rollout decides.
+
+The rollout has to be sticky. Someone in the 10% should stay in it on every request, with no state stored. So the evaluator hashes instead of rolling dice. It runs FNV-1a over `userId:flagKey` and takes the result modulo 100. Including the flag key matters: without it, the same users would land in every flag's first 10%.
+
+```ts
+const bucket = fnv1a(`${userId}:${flag.key}`) % 100
+if (bucket < flag.rolloutPercentage) { /* serve the on value */ }
+```
+
+Rules can carry their own rollout too, so you can say "iOS users on 2.4.0 or later, 25% of them", hashed with the rule's id so each rule buckets independently. Segments let you define an audience once and reuse it across flags.
+
+## SDK and API
+
+SDK tokens are stored as bcrypt hashes. `@flagbase/sdk-node` is a workspace package, not on npm. It fetches evaluated flags once per unique user context and caches them for a refresh interval (30 seconds by default), so a flag check in a hot path isn't a network call.
+
+The API is Fastify with JWT auth and Drizzle on Postgres. The dashboard is React with TanStack Query. It has no test suite yet, and the evaluator is the first place I'd add one.

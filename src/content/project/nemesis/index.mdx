@@ -1,0 +1,32 @@
+---
+title: Nemesis
+description: "An AlphaZero-style chess engine in PyTorch: a 12.4M-parameter ResNet plus Monte Carlo tree search, with a UCI mode, a terminal UI and a training pipeline."
+kind: Chess engine
+stack: [Python, PyTorch, MCTS, python-chess, Textual]
+metrics:
+  - { value: "800", before: "1,600", label: "Network calls per move" }
+  - { value: "12.4M", label: "Network parameters" }
+date: "2026-04-05"
+repository: nandan-varma/nemesis
+published: true
+---
+
+Stockfish is better than every human alive, so building another chess engine needs a reason. Mine: Stockfish is alpha-beta search tuned by years of hand-written heuristics, while in 2017 AlphaZero started from nothing, played itself, and beat it. I didn't want to read that paper again. I wanted to build the thing.
+
+Nemesis is the engine, the search, the training loop, a UCI mode and a terminal UI. To be straight about scope: no full training run is logged and the repo ships no checkpoint, so it's a working framework, not a claim about playing strength.
+
+## The network
+
+A 10-block residual tower with two heads. The policy head scores 4,672 moves: 4,096 from-to pairs, plus 576 slots for knight, bishop and rook underpromotions. Without those extra slots an underpromotion collides with a queen promotion and the engine can't express it, which was a real bug I fixed. The value head outputs a number from -1 to 1: how good the position is for the side to move.
+
+The board is a 19-plane 8x8 tensor: pieces, castling rights, en passant, side to move, move number. Converting bitboards with `numpy.unpackbits` was about 12x faster than the naive loop.
+
+## Search
+
+Play uses MCTS with PUCT selection. The policy is only a prior, and visit counts choose the move. Merging expand and evaluate into one network call per simulation halves inference: 800 simulations cost 800 calls instead of 1,600, about 4.5 seconds saved per position on Apple Silicon. Self-play adds Dirichlet noise at the root so games don't repeat. A batched path exists for CUDA.
+
+## Training
+
+The plan is behavior cloning on Lichess Elite games first, then self-play from round 5. `nemesis parse` turns PGNs into positions, and `overnight.sh` runs parse, train and self-play in a loop while I sleep. Training uses bfloat16 on MPS (about 1.5x throughput), label smoothing and early stopping.
+
+`nemesis engine` speaks UCI for any chess GUI, and `nemesis elo` estimates strength by binary-searching Stockfish skill levels. 26 pytest tests cover the encoder, MCTS, parser, dataset and trainer.

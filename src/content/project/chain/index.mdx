@@ -1,0 +1,26 @@
+---
+title: Chain Reaction
+description: "A 3D, multiplayer take on the Android game Chain Reaction, where orbs explode into their neighbours and one move can flip the whole board."
+kind: Browser game
+stack: [React Three Fiber, Three.js, React, Firebase, TypeScript]
+date: "2023-11-03"
+repository: nandan-varma/chain
+url: https://chain.nandanvarma.com
+published: true
+---
+
+I played Chain Reaction on Android constantly as a kid, until the app got abandoned. So I rebuilt it for the browser, this time in 3D.
+
+The rules fit in one line: put an orb in a cell, and when a cell holds as many orbs as it has neighbours, it explodes and pushes one orb into each of them. Corners explode at 2, edges at 3, everything else at 4. Explosions capture the neighbouring cells, which can push those over their limit too. That cascade is the whole game.
+
+## How it works
+
+The game logic is a handful of pure functions in `src/lib/game-logic.ts`. `applyMove` clones the board, drops the orb, then resolves explosions in rounds until nothing is over its limit. Each round is recorded, so the UI gets the board and the exact list of explosions that produced it.
+
+That list is what makes the 3D part easy. The renderer never has to work out what happened. It replays the rounds and flies orbs from the exploding cell to each neighbour, then settles on the final board. Game state lives in Firebase Realtime Database, so a second player joins the same game and sees the same board without me running a server.
+
+The board is drawn with React Three Fiber, which keeps the scene as plain React components instead of imperative Three.js setup code.
+
+## Notes
+
+The page and the README used to say three players. The types say `Player = 1 | 2`, so it is two. The app started on Next.js and is now a Vite and React Router SPA served as a static Cloudflare Worker.

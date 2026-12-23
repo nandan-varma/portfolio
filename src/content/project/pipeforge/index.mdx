@@ -1,0 +1,30 @@
+---
+title: PipeForge
+description: "Describe your stack in plain English and Claude streams back a CI pipeline for GitHub Actions, GitLab, CircleCI, Bitbucket or Jenkins."
+kind: AI pipeline generator
+stack: [Claude API, Fastify, React, CodeMirror, Drizzle]
+date: "2026-04-11"
+repository: nandan-varma/pipeforge
+published: true
+---
+
+Every CI config I write starts the same way. I copy a similar pipeline from another repo, then spend twenty minutes remembering the YAML for caching, matrix builds or a Docker push. I wanted to say what I need and get a correct pipeline back, on whichever platform the project uses.
+
+## Four narrow modes
+
+There is no chat box. There are four modes, each with its own system prompt:
+
+- Generate: describe the stack, pick a platform, watch the YAML appear.
+- Migrate: paste a pipeline from one platform and convert it to another, with comments on mappings that are only approximate.
+- Debug: paste a broken pipeline and the error, get a diagnosis and a fixed config.
+- Explain: click a step in the YAML and get a plain-English explanation.
+
+A prompt tuned for one job gives steadier YAML than one prompt guessing what you meant. Generate bakes in the habits I'd want anyway: pinned action versions, cached dependencies, secrets from environment variables, and a test step.
+
+## Streaming, and keeping the cache warm
+
+Responses stream over SSE into a CodeMirror editor, so the pipeline fills in as Claude writes it instead of after a spinner. The server also saves generated configs to libSQL through Drizzle.
+
+The extras checkboxes (Docker build, Slack alerts, matrix testing, Trivy scan, auto-versioning) are the small trick. Ticking one adds a requirement to the user message, not the system prompt. That keeps the system prompt identical per mode, so Anthropic's prompt caching stays valid however many extras you tick. Explain marks its system prompt cacheable, so repeated clicks reuse it.
+
+The API is Fastify with `/generate`, `/migrate`, `/debug`, `/explain` and `/configs`, and the client is a React and Vite app. It calls `claude-sonnet-4-5`.
