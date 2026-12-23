@@ -1,6 +1,7 @@
 ---
 // Linux apps as Mac apps: each window is a real Mac window with its own Dock tile. The two app
 // frames are real ones crosswind rendered in its compatibility run (docs/compat/screenshots).
+// On hover the apps launch: Dock tiles bounce, windows open, the menu bar takes the app's name.
 import Window from "@/components/cover/Window.astro";
 import vscodium from "../assets/vscodium.jpg";
 import calculator from "../assets/calculator.jpg";
@@ -11,26 +12,35 @@ export interface Props {
 }
 const { eager = false } = Astro.props;
 const loading = eager ? "eager" : "lazy";
-const dock = ["VS", "Ca", "Ka", "GI"];
+const dock: [string, number | null][] = [["VS", 0], ["Ca", 380], ["Ka", null], ["GI", null]];
 ---
 
-<div class="menubar">
-	<span class="apple" />
+<div class="menubar cv-in-down" style="--d: 120">
+	<span class="apple"></span>
 	<b>VSCodium</b>
 	<span>File</span><span>Edit</span><span>Selection</span><span>View</span>
 </div>
 
-<Window chrome="mac" title="VSCodium" style="left: 7%; top: 15%; width: 58%;">
+<Window chrome="mac" title="VSCodium" flush class="cv-open" style="left: 7%; top: 15%; width: 58%; --d: 260;">
 	<img src={vscodium.src} width={vscodium.width} height={vscodium.height} alt="" loading={loading} decoding="async" />
 </Window>
 
-<Window chrome="mac" title="Calculator" class="cover-lift" style="left: 57%; top: 31%; width: 33%;">
-	<img src={calculator.src} width={calculator.width} height={calculator.height} alt="" loading={loading} decoding="async" />
-</Window>
+<div class="cover-lift calc">
+	<Window chrome="mac" title="Calculator" flush class="cv-open" style="position: relative; width: 100%; --d: 640;">
+		<img src={calculator.src} width={calculator.width} height={calculator.height} alt="" loading={loading} decoding="async" />
+	</Window>
+</div>
 
 <div class="dock">
 	<img src={icon.src} width={icon.width} height={icon.height} alt="" loading={loading} decoding="async" />
-	{dock.map((name, i) => <span class:list={["tile", i < 2 && "running"]}>{name}</span>)}
+	{
+		dock.map(([name, launch]) => (
+			<span class:list={["tile", launch !== null && "cv-bounce running"]} style={launch !== null ? `--d: ${launch}` : undefined}>
+				{name}
+				{launch !== null && <i class="cv-pop" style={`--d: ${launch + 700}`} />}
+			</span>
+		))
+	}
 </div>
 
 <style>
@@ -39,8 +49,11 @@ const dock = ["VS", "Ca", "Ka", "GI"];
 		width: 100%;
 		height: auto;
 	}
-	:global(.cv-body):has(> img) {
-		padding: 0;
+	.calc {
+		position: absolute;
+		left: 57%;
+		top: 31%;
+		width: 33%;
 	}
 	.menubar {
 		position: absolute;
@@ -76,7 +89,7 @@ const dock = ["VS", "Ca", "Ka", "GI"];
 		box-shadow: var(--shadow-card);
 		backdrop-filter: blur(8px);
 	}
-	.dock img,
+	.dock > img,
 	.tile {
 		width: 3.6em;
 		height: 3.6em;
@@ -92,10 +105,9 @@ const dock = ["VS", "Ca", "Ka", "GI"];
 		font-weight: 600;
 		color: var(--color-muted);
 	}
-	.running::after {
-		content: "";
+	.running i {
 		position: absolute;
-		bottom: -0.45em;
+		bottom: -0.5em;
 		width: 0.3em;
 		height: 0.3em;
 		border-radius: 999px;

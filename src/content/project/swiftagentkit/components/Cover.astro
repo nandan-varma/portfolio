@@ -1,32 +1,50 @@
 ---
 // One contract, five backends: the same generateText call, whichever provider makes the model.
-// Calls are from the README's provider table.
+// Calls are from the README's provider table. On hover the model line cycles through all five
+// providers while the matching chip lights up, and keeps cycling while hovered.
 import Window from "@/components/cover/Window.astro";
 
-const lines = [
-	"<span class=\"t-accent\">let</span> model = openAI.responses(<span class=\"t-muted\">\"gpt-4.1\"</span>)",
-	"<span class=\"t-muted\">// or AnthropicProvider(apiKey: key).model(\"claude-sonnet-4-5\")</span>",
-	"<span class=\"t-muted\">// or OpenAICompatibleProvider(baseURL: ollama).chat(\"llama3.2\")</span>",
-	"<span class=\"t-muted\">// or try AppleFoundationModelsProvider().onDevice()</span>",
-	"",
-	"<span class=\"t-accent\">let</span> answer = <span class=\"t-accent\">try await</span> generateText(",
-	"    model: model,",
-	"    prompt: <span class=\"t-muted\">\"Why is the sky blue?\"</span>",
-	")",
-	"print(answer.text)"
+const providers: [string, string][] = [
+	["OpenAI Responses", 'openAI.responses("gpt-4.1")'],
+	["OpenAI Chat", 'openAI.chat("gpt-4.1")'],
+	["Ollama · LM Studio", 'OpenAICompatibleProvider(baseURL: ollama).chat("llama3.2")'],
+	["Anthropic", 'AnthropicProvider(apiKey: key).model("claude-sonnet-4-5")'],
+	["Apple on-device", "try AppleFoundationModelsProvider().onDevice()"],
 ];
-const providers = ["OpenAI Responses", "OpenAI Chat", "Ollama · LM Studio", "Anthropic", "Apple on-device"];
+const cycle = 6000;
 ---
 
 <Window title="Sources/App/Ask.swift" style="left: 6%; top: 10%; width: 74%;">
-	{lines.map((line) => <div set:html={line} />)}
+	<div class="t-muted">// Swap the model. Nothing else changes.</div>
+	<div><span class="t-accent">let</span> model = <span class="slot"><span class="track" style={`--cycle: ${cycle}ms`}>{providers.map(([, call]) => <span>{call}</span>)}</span></span></div>
+	<div></div>
+	<div><span class="t-accent">let</span> answer = <span class="t-accent">try await</span> generateText(</div>
+	<div>    model: model,</div>
+	<div>    prompt: <span class="t-muted">"Why is the sky blue?"</span></div>
+	<div>)</div>
+	<div>print(answer.text)</div>
 </Window>
 
+<i data-play-loop data-play-rest="0" hidden></i>
+
 <ul class="cover-lift providers">
-	{providers.map((name, i) => <li class:list={[i === 0 && "active"]}>{name}</li>)}
+	{providers.map(([name], i) => <li class:list={[i === 0 && "active"]} style={`--d: ${(i * cycle) / providers.length}; --step: ${cycle / providers.length}ms`}>{name}</li>)}
 </ul>
 
 <style>
+	.slot {
+		display: inline-block;
+		height: 1.75em;
+		overflow: hidden;
+		vertical-align: top;
+	}
+	.track {
+		display: flex;
+		flex-direction: column;
+	}
+	.track > span {
+		height: 1.75em;
+	}
 	.providers {
 		position: absolute;
 		right: 4%;
@@ -46,6 +64,20 @@ const providers = ["OpenAI Responses", "OpenAI Chat", "Ollama · LM Studio", "An
 	}
 	.providers .active {
 		border-color: var(--color-accent);
+		background-color: var(--color-accent-soft);
 		color: var(--color-accent-ink);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		:global(.cover[data-play]) .track {
+			animation: cv-slot var(--cycle) var(--ease-in-out-soft) both;
+		}
+		:global(.cover[data-play]) .providers li {
+			animation: cv-chip var(--step) linear calc(var(--d) * 1ms) forwards;
+		}
+		:global(.cover[data-play]) .providers .active {
+			border-color: var(--color-line);
+			background-color: var(--color-surface);
+			color: var(--color-ink);
+		}
 	}
 </style>

@@ -5,10 +5,12 @@ export interface Props {
 	title?: string;
 	/** "mac" draws traffic lights, for covers that depict macOS. */
 	chrome?: "plain" | "mac";
+	/** No padding: for a screenshot that fills the window. */
+	flush?: boolean;
 	class?: string;
 	style?: string;
 }
-const { title, chrome = "plain", class: className, style } = Astro.props;
+const { title, chrome = "plain", flush = false, class: className, style } = Astro.props;
 ---
 
 <div class:list={["cv-window", className]} style={style}>
@@ -17,7 +19,7 @@ const { title, chrome = "plain", class: className, style } = Astro.props;
 		{title && <span class="cv-title">{title}</span>}
 		<slot name="bar" />
 	</div>
-	<div class="cv-body"><slot /></div>
+	<div class:list={["cv-body", flush && "cv-flush"]}><slot /></div>
 </div>
 
 <style>
@@ -65,8 +67,11 @@ const { title, chrome = "plain", class: className, style } = Astro.props;
 		padding: 0.9em 1.1em;
 		line-height: 1.75;
 	}
+	.cv-flush {
+		padding: 0;
+	}
 	/* Each direct child is one line; template whitespace between them must not render. */
-	.cv-body > :global(*) {
+	.cv-body:not(.cv-flush) > :global(*) {
 		min-height: 1.75em;
 		white-space: pre;
 	}

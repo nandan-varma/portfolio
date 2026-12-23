@@ -54,7 +54,7 @@ const lead = wide ? (comparisons[0] ?? stats[0]) : undefined;
 		<Heading class:list={["mt-3 font-semibold tracking-tight", wide ? "text-2xl lg:text-4xl" : "text-2xl"]} style={`view-transition-name: project-${project.id}`}>
 			<a
 				href={`/projects/${project.id}`}
-				class="after:absolute after:inset-0 focus-visible:outline-none"
+				class="sweep after:absolute after:inset-0 focus-visible:outline-none"
 				{...clickEvent("project_card_clicked", { project_id: project.id, project_title: title, card_placement: placement })}
 			>
 				{title}

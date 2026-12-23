@@ -28,7 +28,7 @@ const { posts, placement, as: Heading = "h3", compact = false } = Astro.props;
 					</p>
 					<div>
 						<Heading class="text-lg leading-snug font-medium tracking-tight text-balance" style={`view-transition-name: post-${post.id}`}>
-							{post.data.title}
+							<span class="sweep">{post.data.title}</span>
 						</Heading>
 						{!compact && <p class="mt-1.5 line-clamp-2 text-[0.9375rem] leading-relaxed text-muted">{post.data.description}</p>}
 						<p class="mt-2 font-mono text-xs text-muted">{readingMinutes(post.body)} min read</p>

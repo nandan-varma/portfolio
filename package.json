@@ -10,6 +10,7 @@
     "check": "astro check",
     "deploy": "astro build && wrangler deploy",
     "cf-typegen": "wrangler types",
+    "screenshot": "node scripts/screenshot.mjs",
     "new": "node scripts/new-entry.mjs",
     "test:e2e": "ANALYTICS=production PUBLIC_POSTHOG_KEY=phc_e2e_test pnpm build && playwright test"
   },
