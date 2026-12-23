@@ -22,32 +22,62 @@ const posts = (await getBlogPosts()).slice(0, 3);
 		send an Accept: text/markdown header. Full index: https://www.nandan.fyi/llms.txt
 	</p>
 
-	<section class="container-page pt-14 pb-12 sm:pt-20 sm:pb-16" aria-labelledby="intro">
-		<h1 id="intro" class="rise max-w-4xl text-display font-semibold" style="--i: 0">
-			I learn how things work by building them.
-		</h1>
-		<p class="rise mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.9375rem] text-muted" style="--i: 1">
+	<!--
+	  The hero holds the name and the site navigation. On home the header stays empty until the hero
+	  scrolls away; navigating elsewhere moves each item into its header slot (matching
+	  view-transition-names: site-name, nav-work, nav-writing, nav-resume, nav-contact).
+	-->
+	<section class="hero relative container-page pt-14 pb-16 sm:pt-20 sm:pb-24" aria-labelledby="intro">
+		<!-- Scroll rests either on the hero or fully docked, never halfway (snap points set by the script). -->
+		<span class="dock-snap" data-dock-snap="0" aria-hidden="true"></span>
+		<span class="dock-snap" data-dock-snap="1" aria-hidden="true"></span>
+		<p class="rise font-mono text-[0.8125rem] text-muted" style="--i: 0">Software engineer · Seattle</p>
+		<h1 id="intro" class="hero-name mt-4 w-fit text-display font-semibold whitespace-nowrap" data-dock="site-name" style="view-transition-name: site-name">{profile.name}</h1>
+		<div class="rise mt-10 flex flex-wrap items-center gap-x-2 gap-y-3 sm:mt-12" style="--i: 1">
+		<ul class="-ml-3.5 flex items-center sm:mr-2">
 			{
-				profile.availability && (
-					<span class="inline-flex items-center gap-2.5 text-ink">
-						<span class="status-dot" aria-hidden="true" />
-						{profile.availability}
-					</span>
-				)
+				[
+					{ href: "/projects", label: "Work" },
+					{ href: "/blog", label: "Writing" },
+				].map(({ href, label }) => (
+					<li>
+						<a
+							href={href}
+							class="hero-link"
+							data-dock={`nav-${label.toLowerCase()}`}
+							style={`view-transition-name: nav-${label.toLowerCase()}`}
+							{...clickEvent("navigation_link_clicked", { nav_destination: href, nav_label: label, nav_location: "hero" })}
+						>
+							{label}
+							<Icon name="arrow-right" class="arrow size-4" />
+						</a>
+					</li>
+				))
 			}
-			<span>Software engineer, Seattle</span>
-			<a
-				href="/resume"
-				data-astro-prefetch="false"
-				target="_blank"
-				rel="noopener"
-				class="link inline-flex items-center gap-1"
-				{...clickEvent("cta_clicked", { cta: "resume", cta_location: "hero" })}
-			>
-				Resume<Icon name="arrow-up-right" class="arrow arrow-ne size-3.5" />
-				<span class="sr-only">(PDF, opens in a new tab)</span>
-			</a>
-		</p>
+		</ul>
+		<ul class="flex flex-wrap items-center gap-2">
+			<li>
+				<a
+					href="/resume"
+					data-astro-prefetch="false"
+					target="_blank"
+					rel="noopener"
+					class="btn btn-secondary"
+					data-dock="nav-resume"
+					style="view-transition-name: nav-resume"
+					{...clickEvent("cta_clicked", { cta: "resume", cta_location: "hero" })}
+				>
+					Resume<Icon name="arrow-up-right" class="arrow arrow-ne size-4" /><span class="sr-only"> (PDF, opens in a new tab)</span>
+				</a>
+			</li>
+			<li>
+				<a href="/contact" class="btn btn-primary" data-dock="nav-contact" style="view-transition-name: nav-contact" {...clickEvent("cta_clicked", { cta: "hire", cta_location: "hero" })}>
+					{profile.availability && <span class="status-dot" aria-hidden="true" />}
+					{profile.availability ? "Hire me" : "Contact"}
+				</a>
+			</li>
+		</ul>
+		</div>
 	</section>
 
 	<section id="work" class="container-page scroll-mt-20" aria-labelledby="work-title">
@@ -110,13 +140,152 @@ const posts = (await getBlogPosts()).slice(0, 3);
 	</section>
 </Layout>
 
+<script>
+	// Docking (see the style below): measure each hero item and its header slot, so scrolling moves
+	// one onto the other. Docked items are already where the header shows them, so on navigation
+	// their transition names move to the header copies and nothing flies across the screen.
+	const pairs = [...document.querySelectorAll<HTMLElement>("main [data-dock]")].flatMap((from) => {
+		const to = document.querySelector<HTMLElement>(`header [data-dock-target="${from.dataset.dock}"]`);
+		return to ? [{ from, to, name: from.dataset.dock! }] : [];
+	});
+	const root = document.documentElement;
+	let range = 0;
+
+	function measure() {
+		root.toggleAttribute("data-dock-measuring", true);
+		const name = pairs.find((pair) => pair.name === "site-name");
+		if (!name) return root.removeAttribute("data-dock-measuring");
+		const top = (element: HTMLElement) => element.getBoundingClientRect().top + scrollY;
+		const center = (element: HTMLElement) => top(element) + element.offsetHeight / 2;
+		// The name docks when its natural scroll brings it level with the header's name.
+		const headerY = (element: HTMLElement) => element.getBoundingClientRect().top + element.offsetHeight / 2;
+		range = Math.max(center(name.from) - headerY(name.to), 1);
+		for (const { from, to } of pairs) {
+			const a = from.getBoundingClientRect();
+			const b = to.getBoundingClientRect();
+			const fontRatio = parseFloat(getComputedStyle(to).fontSize) / parseFloat(getComputedStyle(from).fontSize);
+			const scale = from.classList.contains("btn") ? b.height / a.height : fontRatio;
+			const visible = b.width > 0;
+			// No header slot at this width (Resume on phones): it fades out early instead of drifting.
+			from.toggleAttribute("data-dock-orphan", !visible);
+			from.style.setProperty("--s", String(visible ? scale : 1));
+			from.style.setProperty("--dx", `${visible ? b.left + b.width / 2 - a.left - (a.width * scale) / 2 : 0}px`);
+			from.style.setProperty("--dy", `${visible ? b.top + b.height / 2 - (a.top + scrollY) - (a.height * scale) / 2 + range : 0}px`);
+		}
+		root.style.setProperty("--dock-range", `${range}px`);
+		// Snap points at scroll 0 and at the docked scroll, as offsets inside the hero. Snapping
+		// subtracts the page's scroll-padding-top (room for the sticky header), so add it back.
+		const hero = name.from.closest<HTMLElement>(".hero")!;
+		const heroTop = hero.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0);
+		for (const snap of hero.querySelectorAll<HTMLElement>("[data-dock-snap]")) {
+			snap.style.top = `${(snap.dataset.dockSnap === "1" ? range : 0) - heroTop}px`;
+		}
+		root.removeAttribute("data-dock-measuring");
+	}
+
+	// Decided fresh on every navigation, both ways: a page restored from the back/forward cache may
+	// have been handed off before, and the reader may have scrolled back up since.
+	function handOff() {
+		const docked = scrollY >= range - 1;
+		for (const { from, to, name } of pairs) {
+			from.style.viewTransitionName = docked ? "none" : name;
+			to.style.viewTransitionName = docked ? name : "";
+		}
+	}
+
+	measure();
+	// Positions depend only on the viewport and the fonts, not on content loading further down.
+	addEventListener("resize", measure);
+	document.fonts.ready.then(measure);
+	addEventListener("pageswap", handOff);
+	addEventListener("pagereveal", handOff);
+</script>
+
 <style>
+	:global(html[data-dock-measuring]) [data-dock] {
+		animation: none !important;
+	}
+	/* One line at every width, so it can dock into the header's one-line name. */
+	.hero-name {
+		font-size: min(var(--text-display), 12.5vw);
+	}
+	/*
+	  Docking: as home scrolls, each hero item travels and shrinks into its header slot, tied to the
+	  scroll position (0 to --dock-range). The script below measures each pair and sets --dx, --dy and
+	  --s; the header copies take over as the hero copies land (Header.astro, .after-hero).
+	*/
+	@media (prefers-reduced-motion: no-preference) {
+		@supports (animation-timeline: scroll()) {
+			[data-dock] {
+				transform-origin: 0 0;
+				animation: dock linear both;
+			}
+			/* Separate rule: see DESIGN.md, "Keep animation-timeline in its own rule". */
+			.hero [data-dock] {
+				animation-timeline: scroll();
+				animation-range: 0 var(--dock-range, 200px);
+			}
+			.hero [data-dock]:focus-visible {
+				animation: none;
+			}
+		}
+	}
+	.hero [data-dock-orphan] {
+		animation-name: dock-out;
+	}
+	@keyframes dock-out {
+		40%,
+		to {
+			opacity: 0;
+			transform: translateY(-0.5rem);
+		}
+	}
+	@keyframes dock {
+		96% {
+			opacity: 1;
+		}
+		to {
+			opacity: 0;
+			transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s, 1));
+		}
+	}
+	/* Proximity snapping keeps the scroll off the halfway states near the hero; below it, scrolling is free. */
+	.dock-snap {
+		position: absolute;
+		left: 0;
+		height: 1px;
+		width: 1px;
+		pointer-events: none;
+		scroll-snap-align: start;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		@supports (animation-timeline: scroll()) {
+			:global(html:has([data-dock-snap])) {
+				scroll-snap-type: y proximity;
+			}
+		}
+	}
+	.hero-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-height: 2.75rem;
+		padding-inline: 0.875rem;
+		border-radius: 999px;
+		color: var(--color-muted);
+		font-weight: 500;
+		transition: color var(--duration-fast) var(--ease-out-quart);
+	}
+	.hero-link:hover {
+		color: var(--color-ink);
+	}
+	/* Available for work: a live green dot on the Hire me button (one-off status color). */
 	.status-dot {
 		position: relative;
 		width: 0.5rem;
 		height: 0.5rem;
 		border-radius: 999px;
-		background-color: oklch(0.68 0.17 150);
+		background-color: oklch(0.72 0.17 150);
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.status-dot::after {

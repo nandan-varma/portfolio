@@ -1,11 +1,12 @@
 ---
 // Career sites on 32 platforms, mapped into one shape: the public API and the search site on top
-// of it (a real screenshot). While hovered it runs live: a posting arrives from one platform, its
-// wire carries it, a pulse lands at the API and the response shows it, then the next platform.
+// of it (a real screenshot). Live while on screen: a posting arrives from one platform, its wire
+// carries it, a pulse lands at the API and the response shows it, then the next platform.
 // The three postings are real /v1/search results (Dec 2026), trimmed; the last is the resting state.
 import Window from "@/components/cover/Window.astro";
 import Shot from "@/components/cover/Shot.astro";
 import light from "../assets/search-light.jpg";
+import { during, motionSafe } from "@/lib/coverLoop";
 import dark from "../assets/search-dark.jpg";
 
 export interface Props {
@@ -19,16 +20,35 @@ const endY = (i: number) => 63 + i * 1.6;
 // Wires leave each pill and land spread along the API window's left edge, with room to curve.
 const wire = (i: number) => `M 19 ${top(i)} C 28 ${top(i)}, 27 ${endY(i)}, 37 ${endY(i)}`;
 
-const STEP = 1800;
+const STEP = 1200;
 const postings = [
 	{ platform: 0, title: "Software Engineer, Payments", company: "Airbnb", workMode: "remote", postedAt: "2026-10-21", applyUrl: "careers.airbnb.com/positions/8274152" },
 	{ platform: 1, title: "Senior Software Engineer", company: "Spotify", workMode: "remote", postedAt: "2026-10-02", applyUrl: "jobs.lever.co/spotify/e04833c0…" },
 	{ platform: 3, title: "Software Engineer, Security", company: "Cohere", workMode: "remote", postedAt: "2026-09-17", applyUrl: "jobs.ashbyhq.com/cohere/a10a96b5…" },
 ];
 const step = (platform: number) => postings.findIndex((posting) => posting.platform === platform);
----
 
-<i data-play-loop data-play-rest="400" hidden></i>
+// Four slots: three arrivals, then a beat on the last one. The loop ends where it starts.
+const SLOTS = postings.length + 1;
+const LOOP = SLOTS * STEP;
+const lit = "border-color: var(--color-accent); color: var(--color-accent-ink); background-color: var(--color-accent-soft);";
+const plain = "border-color: var(--color-line); color: var(--color-ink); background-color: var(--color-surface);";
+let css = "";
+postings.forEach((_, i) => {
+	const from = i / SLOTS + 0.01;
+	css += during(`tl-src-${i}`, from, from + 0.16, lit, plain) + during(`tl-wire-${i}`, from, from + 0.16, "opacity: 1;", "opacity: 0;");
+	css += `.tl-src-${i} { animation: tl-src-${i} ${LOOP}ms linear infinite; } .tl-wire-${i} { animation: tl-wire-${i} ${LOOP}ms linear infinite; }`;
+	const arrive = (i + 0.45) / SLOTS;
+	const next = (i + 1.45) / SLOTS;
+	css += i < postings.length - 1
+		? during(`tl-post-${i}`, arrive, next, "opacity: 1;", "opacity: 0;")
+		: during(`tl-post-${i}`, arrive, 0.45 / SLOTS, "opacity: 1;", "opacity: 0;");
+	css += `.tl-post-${i} { animation: tl-post-${i} ${LOOP}ms ease infinite; }`;
+});
+const pulses = postings.map((_, i) => (i + 0.38) / SLOTS);
+css += `@keyframes tl-arrival { 0% { opacity: 0; } ${pulses.map((at) => `${at * 100}% { opacity: 0; transform: scale(0.4); } ${(at + 0.02) * 100}% { opacity: 1; } ${(at + 0.12) * 100}% { opacity: 0; transform: scale(2.4); }`).join(" ")} 100% { opacity: 0; } }`;
+css += `.tl-arrival { animation: tl-arrival ${LOOP}ms var(--ease-out-quart) infinite; }`;
+---
 
 <Window title="tallo.nandan.fyi" flush class="cover-drift" style="left: 44%; top: 9%; width: 62%;">
 	<Shot light={light} dark={dark} eager={eager} />
@@ -37,7 +57,7 @@ const step = (platform: number) => postings.findIndex((posting) => posting.platf
 <ul class="sources">
 	{
 		platforms.map((name, i) => (
-			<li class:list={[i === platforms.length - 1 && "t-muted", step(i) >= 0 && "source"]} style={`top: ${top(i)}%; --d: ${step(i) * STEP}`}>
+			<li class:list={[i === platforms.length - 1 && "t-muted", step(i) >= 0 && `tl-src-${step(i)}`]} style={`top: ${top(i)}%`}>
 				{name}
 			</li>
 		))
@@ -46,16 +66,16 @@ const step = (platform: number) => postings.findIndex((posting) => posting.platf
 
 <svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
 	{platforms.map((_, i) => <path d={wire(i)} />)}
-	{postings.map(({ platform }, i) => <path class="lit" d={wire(platform)} style={`--d: ${i * STEP}`} />)}
+	{postings.map(({ platform }, i) => <path class={`lit tl-wire-${i}`} d={wire(platform)} />)}
 </svg>
 
-<span class="arrival" style={`top: ${endY(1)}%; --step: ${STEP}ms`}></span>
+<span class="arrival tl-arrival" style={`top: ${endY(1)}%`}></span>
 
 <Window title="GET /v1/search?title=software+engineer" style="left: 37%; top: 54%; width: 46%;">
-	<div class="posts" style={`--step: ${STEP}ms`}>
+	<div class="posts">
 		{
 			postings.map((posting, i) => (
-				<div class:list={["post", i === postings.length - 1 ? "resting" : "incoming"]} style={`--d: ${i * STEP + 550}`}>
+				<div class:list={["post", `tl-post-${i}`, i < postings.length - 1 && "incoming"]}>
 					<p class="t-muted">{"{"}</p>
 					<p>  <span class="t-muted">"title":</span> "{posting.title}",</p>
 					<p>  <span class="t-muted">"company":</span> "{posting.company}",</p>
@@ -68,6 +88,8 @@ const step = (platform: number) => postings.findIndex((posting) => posting.platf
 		}
 	</div>
 </Window>
+
+<Fragment set:html={motionSafe(css)} />
 
 <style>
 	.sources li {
@@ -123,47 +145,5 @@ const step = (platform: number) => postings.findIndex((posting) => posting.platf
 	}
 	.incoming {
 		opacity: 0;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		:global(.cover[data-play]) .source {
-			animation: tallo-source 1800ms var(--ease-out-quart) calc(var(--d) * 1ms);
-		}
-		:global(.cover[data-play]) .wires .lit {
-			animation: tallo-wire 1800ms ease-out calc(var(--d) * 1ms);
-		}
-		:global(.cover[data-play]) .arrival {
-			animation: tallo-arrival var(--step) var(--ease-out-quart) 520ms 3;
-		}
-		:global(.cover[data-play]) .incoming {
-			animation: tallo-incoming var(--step) ease calc(var(--d) * 1ms);
-		}
-		:global(.cover[data-play]) .resting {
-			animation: tallo-resting calc(var(--step) * 3) ease both;
-		}
-	}
-	/* One platform's turn: lit while its posting travels, then plain again. */
-	@keyframes tallo-source {
-		0%, 100% { border-color: var(--color-line); color: var(--color-ink); background-color: var(--color-surface); }
-		12%, 60% { border-color: var(--color-accent); color: var(--color-accent-ink); background-color: var(--color-accent-soft); }
-	}
-	@keyframes tallo-wire {
-		0%, 100% { opacity: 0; }
-		12%, 55% { opacity: 1; }
-	}
-	@keyframes tallo-arrival {
-		0% { opacity: 0; transform: scale(0.4); }
-		12% { opacity: 1; }
-		55%, 100% { opacity: 0; transform: scale(2.4); }
-	}
-	/* A response is on screen from its arrival until the next one replaces it. */
-	@keyframes tallo-incoming {
-		0%, 100% { opacity: 0; }
-		10%, 90% { opacity: 1; }
-	}
-	/* The resting response steps aside for the first arrival and returns with the last. */
-	@keyframes tallo-resting {
-		0%, 8% { opacity: 1; }
-		12%, 76% { opacity: 0; }
-		80%, 100% { opacity: 1; }
 	}
 </style>

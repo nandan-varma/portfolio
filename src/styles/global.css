@@ -170,6 +170,14 @@
     animation-duration: 360ms;
     animation-timing-function: var(--ease-out-quart);
   }
+  /* The name and navigation travel between the home hero and the header: slower, so the move reads. */
+  ::view-transition-group(site-name),
+  ::view-transition-group(nav-work),
+  ::view-transition-group(nav-writing),
+  ::view-transition-group(nav-resume),
+  ::view-transition-group(nav-contact) {
+    animation-duration: 560ms;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -190,46 +198,10 @@
 @keyframes fade-in {
   from { opacity: 0; }
 }
-/* Cover and results animations (see DESIGN.md, Motion). Played by src/lib/play.ts via [data-play]. */
+/* Cover loops (see DESIGN.md, Cover motion). An integer custom property can be animated, so a
+   counter (MarsOS's boot stage) can follow a loop step by step. */
 @property --cv-count {
   syntax: "<integer>";
   inherits: false;
   initial-value: 200;
-}
-@keyframes cv-in { from { opacity: 0; transform: translateY(0.5em); } }
-@keyframes cv-in-down { from { opacity: 0; transform: translateY(-100%); } }
-@keyframes cv-in-left { from { opacity: 0; transform: translateX(-1.2em); } }
-@keyframes cv-in-right { from { opacity: 0; transform: translateX(2em); } }
-@keyframes cv-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes cv-pop {
-  0% { opacity: 0; transform: scale(0.4); }
-  65% { opacity: 1; transform: scale(1.12); }
-  100% { transform: none; }
-}
-@keyframes cv-open { from { opacity: 0; transform: translateY(0.8em) scale(0.94); } }
-@keyframes cv-bounce {
-  0%, 100% { transform: none; }
-  22% { transform: translateY(-1em); }
-  44% { transform: none; }
-  62% { transform: translateY(-0.45em); }
-  80% { transform: none; }
-}
-@keyframes cv-flash {
-  0%, 100% { background-color: transparent; }
-  25%, 70% { background-color: var(--color-accent-soft); }
-}
-@keyframes cv-flow { to { stroke-dashoffset: -24; } }
-@keyframes cv-count { from { --cv-count: 0; } to { --cv-count: 200; } }
-@keyframes cv-slot {
-  0%, 17% { transform: translateY(0); }
-  20%, 37% { transform: translateY(-1.75em); }
-  40%, 57% { transform: translateY(-3.5em); }
-  60%, 77% { transform: translateY(-5.25em); }
-  80%, 97% { transform: translateY(-7em); }
-  100% { transform: translateY(0); }
-}
-/* One provider's turn in the SwiftAgentKit cycle: lit, then back to plain. */
-@keyframes cv-chip {
-  0%, 85% { border-color: var(--color-accent); color: var(--color-accent-ink); background-color: var(--color-accent-soft); }
-  100% { border-color: var(--color-line); color: var(--color-ink); background-color: var(--color-surface); }
 }

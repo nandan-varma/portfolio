@@ -7,8 +7,8 @@ import { profile } from "@/lib/profile";
 import { SITE_TITLE } from "@/consts";
 
 const channels = [
-	{ type: "github" as const, label: "GitHub", value: "nandan-varma", href: profile.github, note: "Code, issues and everything open source" },
-	{ type: "linkedin" as const, label: "LinkedIn", value: "in/nandanvarma", href: profile.linkedin, note: "Work history and recommendations" },
+	{ type: "github" as const, label: "GitHub", value: "nandan-varma", href: profile.github },
+	{ type: "linkedin" as const, label: "LinkedIn", value: "in/nandanvarma", href: profile.linkedin },
 ];
 ---
 
@@ -16,9 +16,6 @@ const channels = [
 	<section class="container-page max-w-4xl pt-16 sm:pt-24" aria-labelledby="contact-title">
 		<p class="eyebrow rise" style="--i: 0">Contact</p>
 		<h1 id="contact-title" class="rise mt-3 text-title font-semibold" style="--i: 1">Let's talk.</h1>
-		<p class="rise mt-5 max-w-2xl text-lg leading-relaxed text-muted" style="--i: 2">
-			Roles, collaborations, a question about something I wrote, or a bug you found in one of my projects. Email reaches me fastest.
-		</p>
 
 		<div class="rise mt-12 rounded-xl border border-line bg-surface p-6 sm:p-8" style="--i: 3">
 			<p class="eyebrow">Email</p>
@@ -32,7 +29,7 @@ const channels = [
 			<div class="mt-6 flex flex-wrap gap-3">
 				<a href={`mailto:${profile.email}`} class="btn btn-primary" {...clickEvent("cta_clicked", { cta: "email", cta_location: "contact" })}>
 					<Icon name="mail" class="size-4" />
-					Write an email
+					Email me
 				</a>
 				<CopyEmail location="contact" />
 			</div>
@@ -58,16 +55,11 @@ const channels = [
 									<Icon name="arrow-up-right" class="arrow arrow-ne size-4 text-faint group-hover:text-ink" />
 								</span>
 								<span class="mt-0.5 block font-mono text-sm text-muted">{channel.value}</span>
-								<span class="mt-2 block text-sm text-muted">{channel.note}</span>
 							</span>
 						</a>
 					</li>
 				))
 			}
 		</ul>
-
-		<p class="mt-10 text-[0.9375rem] text-muted">
-			Hiring? My <a href="/resume" data-astro-prefetch="false" target="_blank" rel="noopener" class="link">resume</a> has the short version, and <a href="/projects" class="link">my work</a> has the long one.
-		</p>
 	</section>
 </Layout>

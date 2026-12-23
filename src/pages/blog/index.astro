@@ -1,5 +1,6 @@
 ---
 import Layout from "@/components/layout/Layout.astro";
+import Icon from "@/components/ui/Icon.astro";
 import PostList from "@/components/ui/PostList.astro";
 import { getBlogPosts } from "@/lib/markdown";
 import { SITE_TITLE } from "@/consts";
@@ -12,12 +13,15 @@ const posts = await getBlogPosts();
 	description="Writing by Nandan Varma on building software: git hosts, AI agents, apps, and what each one taught him."
 	image="/og/blog.png"
 >
-	<section class="container-page max-w-4xl pt-16 pb-14 sm:pt-24 sm:pb-16" aria-labelledby="writing-title">
-		<p class="eyebrow rise" style="--i: 0">{posts.length} posts</p>
-		<h1 id="writing-title" class="rise mt-3 text-title font-semibold" style="--i: 1">Writing</h1>
-		<p class="rise mt-5 max-w-2xl text-lg leading-relaxed text-muted" style="--i: 2">
-			Long-form notes on things I built: what I tried, what broke, and what I'd do again. Subscribe with <a href="/blog/rss.xml" class="link">RSS</a>.
-		</p>
+	<section class="container-page max-w-4xl flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pt-10 pb-8 sm:pt-14 sm:pb-10" aria-labelledby="writing-title">
+		<div class="rise flex items-baseline gap-3">
+			<h1 id="writing-title" class="text-3xl font-semibold tracking-tight sm:text-4xl">Writing</h1>
+			<span class="font-mono text-sm text-muted">{posts.length}</span>
+		</div>
+		<a href="/blog/rss.xml" class="rise group inline-flex items-center gap-1.5 text-[0.9375rem] text-muted hover:text-ink" style="--i: 1">
+			RSS
+			<Icon name="arrow-up-right" class="arrow arrow-ne size-4" />
+		</a>
 	</section>
 	<section class="container-page max-w-4xl" aria-label="All posts">
 		<PostList posts={posts} placement="list" as="h2" />
