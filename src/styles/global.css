@@ -104,7 +104,7 @@
       color var(--duration-fast) var(--ease-out-quart),
       transform var(--duration-fast) var(--ease-out-quart);
   }
-  .btn:active { transform: scale(0.97); }
+
   .btn-primary {
     background-color: var(--color-ink);
     color: var(--color-bg);
@@ -128,19 +128,21 @@
   }
   .link:hover { text-decoration-color: var(--color-accent); }
 
-  /* Arrow that nudges when its link or card is hovered. */
+  /* Arrow that nudges when its link or card is hovered (not under reduced motion). */
   .arrow {
     display: inline-block;
-    transition: transform var(--duration-base) var(--ease-out-quart);
   }
-  :is(a, button):hover > .arrow,
-  .group:hover .arrow { transform: translateX(3px); }
-  :is(a, button):hover > .arrow-ne,
-  .group:hover .arrow-ne { transform: translate(2px, -2px); }
 }
 
 /* Entrance: content rises into place once per page load, staggered with --i. */
 @media (prefers-reduced-motion: no-preference) {
+  .btn:active { transform: scale(0.97); }
+  .arrow { transition: transform var(--duration-base) var(--ease-out-quart); }
+  :is(a, button):hover > .arrow,
+  .group:hover .arrow { transform: translateX(3px); }
+  :is(a, button):hover > .arrow-ne,
+  .group:hover .arrow-ne { transform: translate(2px, -2px); }
+
   .rise {
     animation: rise var(--duration-slow) var(--ease-out-quart) both;
     animation-delay: calc(var(--i, 0) * 70ms);

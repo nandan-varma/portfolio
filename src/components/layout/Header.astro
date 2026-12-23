@@ -8,7 +8,8 @@ const links = [
 	{ href: "/projects", label: "Work" },
 	{ href: "/blog", label: "Writing" },
 ];
-const current = (href: string) => path === href || path.startsWith(`${href}/`);
+// aria-current="page" only on the exact page; data-active marks the section (e.g. Work on a project page).
+const inSection = (href: string) => path === href || path.startsWith(`${href}/`);
 ---
 
 <header class="site-header sticky top-0 z-40 border-b border-transparent bg-bg/85 backdrop-blur-md">
@@ -28,7 +29,8 @@ const current = (href: string) => path === href || path.startsWith(`${href}/`);
 						<li>
 							<a
 								href={href}
-								aria-current={current(href) ? "page" : undefined}
+								aria-current={path === href ? "page" : undefined}
+								data-active={inSection(href) ? "" : undefined}
 								class="nav-link"
 								{...clickEvent("navigation_link_clicked", { nav_destination: href, nav_label: label, nav_location: "header" })}
 							>
@@ -37,7 +39,7 @@ const current = (href: string) => path === href || path.startsWith(`${href}/`);
 						</li>
 					))
 				}
-				<li>
+				<li class="max-[359px]:hidden">
 					<a
 						href="/resume" data-astro-prefetch="false"
 						target="_blank"
@@ -51,6 +53,7 @@ const current = (href: string) => path === href || path.startsWith(`${href}/`);
 				<li class="ml-1 sm:ml-1.5">
 					<a
 						href="/contact"
+						aria-current={path === "/contact" ? "page" : undefined}
 						class="btn btn-primary min-h-9 px-3.5 text-sm sm:px-4"
 						{...clickEvent("navigation_link_clicked", { nav_destination: "/contact", nav_label: "Contact", nav_location: "header" })}
 					>
@@ -77,16 +80,16 @@ const current = (href: string) => path === href || path.startsWith(`${href}/`);
 		.nav-link {
 			padding-inline: 0.625rem;
 		}
-		.nav-link[aria-current="page"]::after {
+		.nav-link[data-active]::after {
 			left: 0.625rem;
 			right: 0.625rem;
 		}
 	}
 	.nav-link:hover,
-	.nav-link[aria-current="page"] {
+	.nav-link[data-active] {
 		color: var(--color-ink);
 	}
-	.nav-link[aria-current="page"]::after {
+	.nav-link[data-active]::after {
 		content: "";
 		position: absolute;
 		left: 0.5rem;

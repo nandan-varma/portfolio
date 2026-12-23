@@ -18,9 +18,10 @@ const { project, placement, as: Heading = "h3", wide = false, eager = false } = 
 const { title, description, kind, date } = project.data;
 ---
 
+<!-- The title link stretches over the card; the card draws its focus ring, since overflow-hidden would clip one on the link. -->
 <article
 	class:list={[
-		"group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-[border-color,box-shadow] duration-(--duration-base) ease-out-quart hover:border-line-strong hover:shadow-card",
+		"group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-[border-color,box-shadow] duration-(--duration-base) ease-out-quart hover:border-line-strong hover:shadow-card has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent",
 		wide && "lg:grid lg:grid-cols-[2fr_3fr]",
 	]}
 >
@@ -35,7 +36,7 @@ const { title, description, kind, date } = project.data;
 		<Heading class:list={["mt-3 font-semibold tracking-tight", wide ? "text-2xl lg:text-4xl" : "text-2xl"]} style={`view-transition-name: project-${project.id}`}>
 			<a
 				href={`/projects/${project.id}`}
-				class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent"
+				class="after:absolute after:inset-0 focus-visible:outline-none"
 				{...clickEvent("project_card_clicked", { project_id: project.id, project_title: title, card_placement: placement })}
 			>
 				{title}

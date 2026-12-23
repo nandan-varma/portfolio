@@ -70,8 +70,18 @@ test('counts email copies and finished articles', async ({ page }) => {
   await page.goto('/blog/how');
   expect(await captured(page, 'article_finished')).toHaveLength(0);
   await page.locator('[data-analytics-read-end]').scrollIntoViewIfNeeded();
-  await expect.poll(async () => (await captured(page, 'article_finished')).length).toBe(1);
+  await page.waitForTimeout(1500);
+  expect(await captured(page, 'article_finished')).toHaveLength(0); // needs a few seconds at the end
+  await expect.poll(async () => (await captured(page, 'article_finished')).length, { timeout: 6000 }).toBe(1);
   expect((await captured(page, 'article_finished'))[0].properties).toMatchObject({ post_id: 'how' });
+});
+
+test('a short article that fits on screen is not counted as finished at a glance', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 2400 });
+  await page.goto('/projects/podcasts');
+  await expect(page.locator('[data-analytics-read-end]')).toBeInViewport();
+  await page.waitForTimeout(4000);
+  expect(await captured(page, 'article_finished')).toHaveLength(0);
 });
 
 test('records 404s and keeps private recommendation values out of analytics', async ({ page }) => {

@@ -53,15 +53,27 @@ function trackClick(event: MouseEvent) {
   }
 }
 
-// Reading to the end of an article is the strongest signal that a page worked.
+// Reading to the end of an article is the strongest signal that a page worked. The end has to
+// stay on screen for a while: briefly after scrolling to it, longer when the whole article fit
+// on the first screen (or the visitor landed below it), so a glance is never counted as a read.
+const DWELL_AFTER_SCROLL_MS = 3000;
+const DWELL_WITHOUT_SCROLL_MS = 20000;
+
 function trackReadEnd() {
   const end = document.querySelector("[data-analytics-read-end]");
   if (!end) return;
   const started = performance.now();
+  const startY = scrollY;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const observer = new IntersectionObserver((entries) => {
+    clearTimeout(timer);
     if (!entries.some((entry) => entry.isIntersecting)) return;
-    observer.disconnect();
-    capture("article_finished", { ...readProps(document.body), seconds_on_page: Math.round((performance.now() - started) / 1000) });
+    const scrolled = Math.abs(scrollY - startY) > innerHeight / 2;
+    timer = setTimeout(() => {
+      if (document.visibilityState !== "visible") return;
+      observer.disconnect();
+      capture("article_finished", { ...readProps(document.body), seconds_on_page: Math.round((performance.now() - started) / 1000) });
+    }, scrolled ? DWELL_AFTER_SCROLL_MS : DWELL_WITHOUT_SCROLL_MS);
   });
   observer.observe(end);
 }
