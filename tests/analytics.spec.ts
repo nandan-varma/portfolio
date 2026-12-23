@@ -89,3 +89,11 @@ test('records 404s and keeps private recommendation values out of analytics', as
   expect(JSON.stringify(await captured(page))).not.toContain(privateValue!);
   await expect(page.locator('.ph-no-capture')).toHaveCount(1);
 });
+test('resume links never prefetch, so a hover is not counted as a resume open', async ({ page }) => {
+  for (const path of ['/', '/contact', '/projects']) {
+    await page.goto(path);
+    const links = page.locator('a[href="/resume"]');
+    expect(await links.count()).toBeGreaterThan(0);
+    for (const link of await links.all()) await expect(link).toHaveAttribute('data-astro-prefetch', 'false');
+  }
+});
