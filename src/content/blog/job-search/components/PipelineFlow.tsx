@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { prefersReducedMotion, useMounted } from "./motion";
+import { prefersReducedMotion, useLoop, useMounted } from "./motion";
 
 const CAP = 5;
 const INTERVAL_MS = 450;
@@ -56,14 +56,12 @@ export default function PipelineFlow() {
   const [flashKey, setFlashKey] = useState(0);
   const prevConcurrency = useRef(0);
 
+  const root = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    if (prefersReducedMotion()) {
-      setTick(STATIC_TICK);
-      return;
-    }
-    const id = setInterval(() => setTick((t) => t + 1), INTERVAL_MS);
-    return () => clearInterval(id);
+    if (prefersReducedMotion()) setTick(STATIC_TICK);
   }, []);
+  const live = useLoop(root, () => setTick((t) => t + 1), INTERVAL_MS);
 
   const idx = tick % CONCURRENCY.length;
   const concurrency = CONCURRENCY[idx];
@@ -78,7 +76,7 @@ export default function PipelineFlow() {
   }, [concurrency]);
 
   return (
-    <div className="my-8 rounded-xl border border-line bg-surface p-5 shadow-card sm:p-7">
+    <div ref={root} data-live={live || undefined} className="pf-root my-8 rounded-xl border border-line bg-surface p-5 shadow-card sm:p-7">
       <div className="mb-1 flex items-center justify-between">
         <span className="font-mono text-xs text-muted">Live swarm</span>
         <span className="flex items-center gap-1.5 font-mono text-xs text-emerald-700 dark:text-emerald-400">
@@ -158,24 +156,26 @@ export default function PipelineFlow() {
           border-radius: 9999px; background: var(--color-accent);
           transform: translate(-50%, -50%);
         }
-        .pf-dot-h { top: 50%; }
-        .pf-dot-v { left: 50%; }
+        .pf-dot-h { top: 50%; left: 0; }
+        .pf-dot-v { left: 50%; top: 0; }
+        .pf-root:not([data-live]) :is(.pf-dot-h, .pf-dot-v) { animation-play-state: paused; }
         @media (prefers-reduced-motion: no-preference) {
           .pf-dot-h { animation: pf-flow-x 1.8s linear infinite; }
           .pf-dot-v { animation: pf-flow-y 1.8s linear infinite; }
           .pf-db-flash { animation: pf-db-pulse 600ms var(--ease-out-quart); }
         }
+        /* Transform, not left/top: the line lengths are w-8 (2rem) and h-6 (1.5rem). */
         @keyframes pf-flow-x {
-          0% { left: 0%; opacity: 0; }
+          0% { transform: translate(-50%, -50%); opacity: 0; }
           15% { opacity: 1; }
           85% { opacity: 1; }
-          100% { left: 100%; opacity: 0; }
+          100% { transform: translate(calc(2rem - 50%), -50%); opacity: 0; }
         }
         @keyframes pf-flow-y {
-          0% { top: 0%; opacity: 0; }
+          0% { transform: translate(-50%, -50%); opacity: 0; }
           15% { opacity: 1; }
           85% { opacity: 1; }
-          100% { top: 100%; opacity: 0; }
+          100% { transform: translate(-50%, calc(1.5rem - 50%)); opacity: 0; }
         }
         @keyframes pf-db-pulse {
           0% { background: var(--color-accent); color: var(--color-bg); transform: scale(1.18); }

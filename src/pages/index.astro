@@ -77,9 +77,9 @@ const posts = (await getBlogPosts()).slice(0, 3);
 		</div>
 	</section>
 
-	<!-- scroll-margin-top is also where docking rests: Selected work this far under the header's top. -->
+	<!-- scroll-margin-top is also where docking rests: the Work section this far under the header's top. -->
 	<section id="work" class="container-page scroll-mt-26 sm:scroll-mt-30" aria-labelledby="work-title">
-		<SectionHeader id="work-title" title="Selected work" link={{ href: "/projects", label: `All ${projects.length} projects` }} quiet />
+		<SectionHeader id="work-title" title="Work" link={{ href: "/projects", label: "More" }} quiet />
 		<ul class="grid gap-4 md:grid-cols-2 lg:gap-5">
 			{
 				featured.map((project, index) => (
@@ -89,7 +89,7 @@ const posts = (await getBlogPosts()).slice(0, 3);
 				))
 			}
 		</ul>
-		<a href="/projects" class="btn btn-secondary mt-6 w-full sm:hidden">All {projects.length} projects</a>
+		<a href="/projects" class="btn btn-secondary mt-6 w-full sm:hidden">More work</a>
 	</section>
 
 	<div class="container-page mt-24 grid gap-16 sm:mt-28 lg:grid-cols-2 lg:gap-20">
@@ -115,7 +115,7 @@ const posts = (await getBlogPosts()).slice(0, 3);
 		</section>
 
 		<section aria-labelledby="writing-title">
-			<SectionHeader id="writing-title" title="Writing" link={{ href: "/blog", label: "All writing" }} quiet />
+			<SectionHeader id="writing-title" title="Writing" link={{ href: "/blog", label: "More" }} quiet />
 			<PostList posts={posts} placement="home" compact />
 		</section>
 	</div>
@@ -129,8 +129,9 @@ const posts = (await getBlogPosts()).slice(0, 3);
 			class="group -mx-3 flex min-h-11 items-baseline justify-between gap-6 rounded-md border-y border-line px-3 py-5 transition-colors hover:bg-subtle"
 		>
 			<span class="text-[0.9375rem] text-muted">
-				<strong class="text-lg font-semibold text-accent-ink tabular-nums">{upstream.merged}</strong> merged and{" "}
-				<strong class="text-lg font-semibold text-accent-ink tabular-nums">{upstream.open}</strong> open pull requests to other open-source projects
+				Open source:{" "}
+				<strong class="text-lg font-semibold text-accent-ink tabular-nums">{upstream.merged}</strong> merged,{" "}
+				<strong class="text-lg font-semibold text-accent-ink tabular-nums">{upstream.open}</strong> in review
 			</span>
 			<Icon name="arrow-up-right" class="arrow arrow-ne size-4 shrink-0 self-center text-faint group-hover:text-ink" />
 		</a>
@@ -152,7 +153,7 @@ const posts = (await getBlogPosts()).slice(0, 3);
 		root.toggleAttribute("data-dock-measuring", true);
 		const work = document.getElementById("work");
 		if (!pairs.length || !work) return root.removeAttribute("data-dock-measuring");
-		// Docking ends where the hero has scrolled away and Selected work sits under the header, so
+		// Docking ends where the hero has scrolled away and the Work section sits under the header, so
 		// the docked rest is the start of the content, never an empty gap. Items glide in screen
 		// space from their hero spot to their header slot across the whole range.
 		// Whole pixels: scroll positions are integers, so a fractional end would never fully dock.
@@ -195,15 +196,43 @@ const posts = (await getBlogPosts()).slice(0, 3);
 	// Only the reader's own scrolling has a direction worth following. Scrolls the browser makes
 	// (restoring the position on reload, anchoring while fonts load) jump to the nearest end instead.
 	let lastInput = -Infinity;
-	for (const type of ["wheel", "touchmove", "keydown", "pointerdown"]) {
-		addEventListener(type, () => (lastInput = performance.now()), { passive: true });
+	let glideFrame = 0;
+	for (const type of ["wheel", "touchstart", "touchmove", "keydown", "pointerdown"]) {
+		addEventListener(
+			type,
+			() => {
+				lastInput = performance.now();
+				// The reader takes over: a glide in progress stops where it is.
+				cancelAnimationFrame(glideFrame);
+				glideFrame = 0;
+			},
+			{ passive: true },
+		);
+	}
+	/*
+	  The glide: our own curve instead of the browser's flat "smooth" scroll. It leaves quickly and
+	  eases into a soft landing (ease-out quart), a little longer for longer distances.
+	*/
+	const easeOutQuart = (t: number) => 1 - (1 - t) ** 4;
+	function glide(top: number) {
+		const from = scrollY;
+		const distance = top - from;
+		const duration = Math.min(720, 480 + Math.abs(distance) * 0.6);
+		const start = performance.now();
+		const step = (now: number) => {
+			const t = Math.min((now - start) / duration, 1);
+			scrollTo({ top: from + distance * easeOutQuart(t), behavior: "instant" });
+			glideFrame = t < 1 ? requestAnimationFrame(step) : 0;
+		};
+		glideFrame = requestAnimationFrame(step);
 	}
 	function settle() {
 		const y = scrollY;
-		if (!docks || y <= 0 || y >= range - 1) return;
+		if (!docks || glideFrame || y <= 0 || y >= range - 1) return;
 		const byReader = performance.now() - lastInput < 1000 && heading !== 0;
 		const top = byReader ? (heading < 0 ? 0 : range) : y < range / 2 ? 0 : range;
-		scrollTo({ top, behavior: byReader ? "smooth" : "instant" });
+		if (byReader) glide(top);
+		else scrollTo({ top, behavior: "instant" });
 	}
 	// Safari before 26 has no scrollend; there a short pause after the last scroll event stands in.
 	const hasScrollEnd = "onscrollend" in document;

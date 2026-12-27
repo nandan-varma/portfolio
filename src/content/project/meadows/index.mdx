@@ -14,6 +14,8 @@ coverAlt: "A Fibonacci program in Meadows and its identical output from the nati
 published: true
 ---
 
+import Pipeline from "./components/Pipeline.astro";
+
 I wanted to understand how a language actually works, all of it: text to tokens, tokens to a tree, a tree to something a CPU runs. Reading about it wasn't enough, so I built Meadows. It is small, dynamically typed and C-like.
 
 ```meadows
@@ -31,10 +33,7 @@ You can compile that to a native executable, interpret it, or [run it in the bro
 
 ## One front end, two back ends
 
-```
-source > Lexer > Parser > ModuleLoader > SemanticAnalyzer > BytecodeCompiler > Interpreter   (CLI, browser)
-                                                          > CodeGen > LLVM IR > clang       (native)
-```
+<Pipeline />
 
 The front end is hand-written. The parser is recursive descent with statement-level error recovery, so one run reports many syntax errors instead of one. Nesting is capped at 256, which bounds the recursion of every later pass. The module loader splices an imported file's statements in place of its `import` and keeps each diagnostic attached to the file it came from. A lexical error stops the pipeline before parsing, so a stray character doesn't cascade into fifty fake errors.
 

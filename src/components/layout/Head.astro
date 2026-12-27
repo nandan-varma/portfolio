@@ -34,18 +34,58 @@ const isoDate = (date?: string) => (date && !Number.isNaN(Date.parse(date)) ? ne
 <!--
   Navigation motion is one system: the view transition (global.css). A page reached through one
   enters as part of it, so its .rise entrance is switched off (data-arrived), and going back in
-  history runs the transition in reverse (type "back"). Inline in <head> so it is registered
-  before pagereveal, which fires before the first frame.
+  history runs the transition in reverse (type "back").
+
+  Entity morphs: a project or post page names its own title (and cover) statically. Lists don't:
+  their titles and covers carry data-vt, and only the entry being opened (on pageswap) or the one
+  just left (on pagereveal) gets the name, and only while it's on screen. So exactly one card
+  morphs into its page and back, and every other entry leaves with the page instead of flying to
+  wherever the same entry happens to sit on the next page.
+
+  Inline in <head> so the listeners exist before pagereveal, which fires before the first frame;
+  the render-blocking link below waits for the end of <body> so list items exist by then.
 -->
+<link rel="expect" href="#page-end" blocking="render" />
 <script is:inline>
-	addEventListener("pagereveal", (event) => {
-		const transition = event.viewTransition;
-		if (!transition) return;
-		document.documentElement.setAttribute("data-arrived", "");
-		const activation = window.navigation?.activation;
-		const back = activation?.navigationType === "traverse" && activation.from && activation.from.index > activation.entry.index;
-		transition.types?.add(back ? "back" : "forward");
-	});
+	(() => {
+		const entity = (url) => {
+			const match = url && new URL(url, location.href).pathname.match(/^\/(projects|blog)\/([^/.]+)$/);
+			if (!match) return [];
+			return match[1] === "projects" ? [`project-${match[2]}`, `cover-${match[2]}`] : [`post-${match[2]}`];
+		};
+		const onScreen = (element) => {
+			const box = element.getBoundingClientRect();
+			return box.width > 0 && box.bottom > 0 && box.top < innerHeight;
+		};
+		const nameFor = (names, transition) => {
+			const named = names.flatMap((name) => {
+				const element = document.querySelector(`[data-vt="${name}"]`);
+				if (!element || !onScreen(element)) return [];
+				element.style.viewTransitionName = name;
+				return [element];
+			});
+			const clear = () => named.forEach((element) => (element.style.viewTransitionName = ""));
+			transition.finished.then(clear, clear);
+		};
+		// A page restored from the back/forward cache may still hold names from when it was left.
+		const reset = () => document.querySelectorAll("[data-vt]").forEach((element) => (element.style.viewTransitionName = ""));
+
+		addEventListener("pageswap", (event) => {
+			if (!event.viewTransition) return;
+			sessionStorage.setItem("vt-from", location.pathname);
+			nameFor(entity(event.activation?.entry?.url), event.viewTransition);
+		});
+		addEventListener("pagereveal", (event) => {
+			reset();
+			const transition = event.viewTransition;
+			if (!transition) return;
+			document.documentElement.setAttribute("data-arrived", "");
+			const activation = window.navigation?.activation;
+			const back = activation?.navigationType === "traverse" && activation.from && activation.from.index > activation.entry.index;
+			transition.types?.add(back ? "back" : "forward");
+			nameFor(entity(activation?.from?.url ?? sessionStorage.getItem("vt-from")), transition);
+		});
+	})();
 </script>
 
 <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />

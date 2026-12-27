@@ -130,9 +130,11 @@
   .link {
     color: var(--color-ink);
     text-decoration-line: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: var(--color-line-strong);
-    text-underline-offset: 0.22em;
+    /* Readable underline in light and dark: the text color at 45%, accent on hover. */
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+    text-underline-offset: 0.24em;
+    text-decoration-skip-ink: auto;
     transition: text-decoration-color var(--duration-fast) var(--ease-out-quart), color var(--duration-fast);
   }
   .link:hover { text-decoration-color: var(--color-accent); }
@@ -214,6 +216,14 @@
     height: 100%;
     object-fit: cover;
     object-position: top;
+  }
+  /* The card and hero drawings differ in scale, so hand over early instead of a long double
+     exposure: the old one is gone in the first 40% while the box keeps moving. */
+  ::view-transition-old(.cover):not(:only-child) {
+    animation: fade-out 180ms var(--ease-out-quart) both;
+  }
+  ::view-transition-new(.cover):not(:only-child) {
+    animation: fade-in 220ms var(--ease-out-quart) both;
   }
   /* The name and navigation travel between the home hero and the header: slower, so the move reads. */
   ::view-transition-group(site-name),

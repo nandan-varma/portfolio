@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { prefersReducedMotion, useMounted } from "./motion";
+import { useEffect, useRef, useState } from "react";
+import { prefersReducedMotion, useLoop, useMounted } from "./motion";
 
 // Pill tints: translucent fill plus a text shade that clears 4.5:1 in both themes.
 const PILL = "rounded-full px-2 py-0.5 font-mono text-xs";
@@ -86,15 +86,12 @@ const STATIC_FRAME = 10;
 export default function AgentRoster() {
   const mounted = useMounted();
   const [frame, setFrame] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (prefersReducedMotion()) {
-      setFrame(STATIC_FRAME);
-      return;
-    }
-    const id = setInterval(() => setFrame((f) => (f + 1) % FRAME_COUNT), STEP_MS);
-    return () => clearInterval(id);
+    if (prefersReducedMotion()) setFrame(STATIC_FRAME);
   }, []);
+  const live = useLoop(root, () => setFrame((f) => (f + 1) % FRAME_COUNT), STEP_MS);
 
   const counts = AGENTS.map((a) => a.frames[frame]);
   const totalInFlight = counts.reduce<number>((sum, count) => sum + count, 0);
@@ -108,7 +105,7 @@ export default function AgentRoster() {
           .join("  ·  ");
 
   return (
-    <div className="my-8 rounded-xl border border-line bg-surface p-5 shadow-card sm:p-7">
+    <div ref={root} data-live={live || undefined} className="my-8 rounded-xl border border-line bg-surface p-5 shadow-card sm:p-7">
       <div className="mb-1 font-mono text-xs text-muted">The roster</div>
       <p className="mb-6 text-xs leading-relaxed text-muted">
         Not one worker type, and not one at a time. The orchestrator boots

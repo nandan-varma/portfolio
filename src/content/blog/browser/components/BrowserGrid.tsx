@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useState } from "react";
-import { prefersReducedMotion } from "./motion";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { prefersReducedMotion, useLoop } from "./motion";
 
 const ICONS = {
   pin: (
@@ -92,25 +92,23 @@ const CELLS = [
 function RotatingLabel({ items, offset }: { items: string[]; offset: number }) {
   const [index, setIndex] = useState(0);
   const [visible, setVisible] = useState(true);
+  const label = useRef<HTMLSpanElement>(null);
+  const swap = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => {
-    if (items.length < 2 || prefersReducedMotion()) return;
-    let swap: ReturnType<typeof setTimeout>;
-    const interval = setInterval(() => {
-      setVisible(false);
-      swap = setTimeout(() => {
-        setIndex((i) => (i + 1) % items.length);
-        setVisible(true);
-      }, 220);
-    }, 2400 + offset);
-    return () => {
-      clearInterval(interval);
-      clearTimeout(swap);
-    };
-  }, [items.length, offset]);
+  // Fade out, swap the label, fade back in; only while the grid is on screen.
+  useLoop(label, () => {
+    if (items.length < 2) return;
+    setVisible(false);
+    swap.current = setTimeout(() => {
+      setIndex((i) => (i + 1) % items.length);
+      setVisible(true);
+    }, 220);
+  }, 2400 + offset);
+  useEffect(() => () => clearTimeout(swap.current), []);
 
   return (
     <span
+      ref={label}
       className={`block text-xs font-semibold leading-5 text-ink sm:text-sm transition-[opacity,transform] duration-(--duration-base) ease-out-quart ${
         visible ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
       }`}

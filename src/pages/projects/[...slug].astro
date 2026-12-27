@@ -146,10 +146,10 @@ const hasCover = Boolean(coverFor(project.id));
 						{...clickEvent("project_card_clicked", { project_id: next.id, project_title: next.data.title, card_placement: "next" })}
 					>
 						<p class="eyebrow flex items-center justify-between">
-							Next project
+							Up next
 							<Icon name="arrow-right" class="arrow size-4 text-faint group-hover:text-ink" />
 						</p>
-						<p class="mt-3 text-xl font-semibold tracking-tight"><span class="sweep">{next.data.title}</span></p>
+						<p class="mt-3 text-xl font-semibold tracking-tight"><span class="sweep" data-vt={`project-${next.id}`}>{next.data.title}</span></p>
 						<p class="mt-1.5 text-[0.9375rem] leading-relaxed text-muted">{next.data.description}</p>
 					</a>
 				</div>
