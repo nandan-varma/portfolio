@@ -14,6 +14,8 @@ Worker and static assets in workerd, the production runtime).
 
 - **Site:** a Worker with static assets (`wrangler.jsonc`), deployed by Workers Builds on every
   push to `main`. Only `www.nandan.fyi` serves it (no workers.dev or preview URLs). Manual deploy: `pnpm run deploy`.
+  Review builds: `pnpm run deploy:staging` deploys the working tree to `staging.nandan.fyi` (separate
+  `portfolio-staging` Worker, `noindex` via a zone header rule, no analytics).
   Pages, markdown twins, OG images and fonts are static files, so serving them costs nothing.
   The Worker (`src/worker.ts`) only runs for `/resume`, `/resume/apple`, `/cv` and the PostHog
   proxy at `/t/*`.

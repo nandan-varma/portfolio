@@ -5,6 +5,8 @@ import ProjectCard from "@/components/ui/ProjectCard.astro";
 import ProjectList from "@/components/ui/ProjectList.astro";
 import { getProjects } from "@/lib/markdown";
 import { isFeatured } from "@/lib/projectOrder";
+import { clickEvent } from "@/lib/analyticsEvents";
+import { profile } from "@/lib/profile";
 import { SITE_TITLE } from "@/consts";
 
 const projects = await getProjects();
@@ -22,9 +24,16 @@ const rest = projects.filter((project) => !isFeatured(project));
 			<h1 id="work-title" class="text-3xl font-semibold tracking-tight sm:text-4xl">Work</h1>
 			<span class="font-mono text-sm text-muted">{projects.length}</span>
 		</div>
-		<a href="/open-source" class="rise group inline-flex items-center gap-1.5 text-[0.9375rem] text-muted hover:text-ink" style="--i: 1">
-			Open source
-			<Icon name="arrow-right" class="arrow size-4" />
+		<a
+			href={profile.github}
+			target="_blank"
+			rel="noopener"
+			class="rise group inline-flex items-center gap-1.5 text-[0.9375rem] text-muted hover:text-ink"
+			style="--i: 1"
+			{...clickEvent("contact_link_clicked", { contact_type: "github", contact_value: "nandan-varma", contact_location: "work" })}
+		>
+			GitHub
+			<Icon name="arrow-up-right" class="arrow arrow-ne size-4" />
 		</a>
 	</section>
 

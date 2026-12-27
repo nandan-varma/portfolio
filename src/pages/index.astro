@@ -7,8 +7,8 @@ import Icon from "@/components/ui/Icon.astro";
 import { clickEvent } from "@/lib/analyticsEvents";
 import { getBlogPosts, getProjects } from "@/lib/markdown";
 import { isFeatured } from "@/lib/projectOrder";
-import { mergedPullRequests } from "@/lib/openSource";
 import { experience, profile } from "@/lib/profile";
+import { upstream } from "@/lib/openSource";
 import { SITE_DESCRIPTION } from "@/consts";
 
 const projects = await getProjects();
@@ -28,7 +28,7 @@ const posts = (await getBlogPosts()).slice(0, 3);
 	  view-transition-names: site-name, nav-work, nav-writing, nav-resume, nav-contact).
 	-->
 	<section class="hero relative container-page pt-14 pb-16 sm:pt-20 sm:pb-24" aria-labelledby="intro">
-		<p class="rise font-mono text-[0.8125rem] text-muted" style="--i: 0">Software engineer · Seattle</p>
+		<p class="rise font-mono text-[0.8125rem] text-muted" style="--i: 0"><span class="hero-tagline">Software engineer · Seattle</span></p>
 		<h1 id="intro" class="hero-name mt-4 w-fit text-display font-semibold whitespace-nowrap" data-dock="site-name" style="view-transition-name: site-name">{profile.name}</h1>
 		<div class="rise mt-10 flex flex-wrap items-center gap-x-2 gap-y-3 sm:mt-12" style="--i: 1">
 		<ul class="-ml-3.5 flex items-center sm:mr-2">
@@ -77,7 +77,8 @@ const posts = (await getBlogPosts()).slice(0, 3);
 		</div>
 	</section>
 
-	<section id="work" class="container-page scroll-mt-20" aria-labelledby="work-title">
+	<!-- scroll-margin-top is also where docking rests: Selected work this far under the header's top. -->
+	<section id="work" class="container-page scroll-mt-26 sm:scroll-mt-30" aria-labelledby="work-title">
 		<SectionHeader id="work-title" title="Selected work" link={{ href: "/projects", label: `All ${projects.length} projects` }} quiet />
 		<ul class="grid gap-4 md:grid-cols-2 lg:gap-5">
 			{
@@ -119,21 +120,20 @@ const posts = (await getBlogPosts()).slice(0, 3);
 		</section>
 	</div>
 
-	<section class="container-page mt-24 sm:mt-28" aria-labelledby="oss-title">
-		<SectionHeader id="oss-title" title="Merged upstream" link={{ href: "/open-source", label: "Details" }} quiet />
-		<ul class="border-t border-line">
-			{
-				mergedPullRequests.map((pr) => (
-					<li class="border-b border-line">
-						<a href={pr.url} target="_blank" rel="noopener" class="group -mx-3 flex min-h-11 items-baseline gap-x-6 rounded-md px-3 py-4 transition-colors hover:bg-subtle max-sm:flex-col max-sm:gap-y-1">
-							<span class="shrink-0 font-mono text-xs text-muted sm:w-64">{pr.repo} #{pr.number}</span>
-							<span class="min-w-0 flex-1 text-[0.9375rem] font-medium"><span class="sweep">{pr.title}</span></span>
-							<Icon name="arrow-up-right" class="arrow arrow-ne size-3.5 shrink-0 self-center text-faint group-hover:text-ink max-sm:hidden" />
-						</a>
-					</li>
-				))
-			}
-		</ul>
+	<!-- Upstream work as two live numbers, not a list; the link opens the same search on GitHub. -->
+	<section class="container-page mt-24 sm:mt-28" aria-label="Open source">
+		<a
+			href={upstream.href}
+			target="_blank"
+			rel="noopener"
+			class="group -mx-3 flex min-h-11 items-baseline justify-between gap-6 rounded-md border-y border-line px-3 py-5 transition-colors hover:bg-subtle"
+		>
+			<span class="text-[0.9375rem] text-muted">
+				<strong class="text-lg font-semibold text-accent-ink tabular-nums">{upstream.merged}</strong> merged and{" "}
+				<strong class="text-lg font-semibold text-accent-ink tabular-nums">{upstream.open}</strong> open pull requests to other open-source projects
+			</span>
+			<Icon name="arrow-up-right" class="arrow arrow-ne size-4 shrink-0 self-center text-faint group-hover:text-ink" />
+		</a>
 	</section>
 </Layout>
 
@@ -150,13 +150,13 @@ const posts = (await getBlogPosts()).slice(0, 3);
 
 	function measure() {
 		root.toggleAttribute("data-dock-measuring", true);
-		const name = pairs.find((pair) => pair.name === "site-name");
-		if (!name) return root.removeAttribute("data-dock-measuring");
-		const top = (element: HTMLElement) => element.getBoundingClientRect().top + scrollY;
-		const center = (element: HTMLElement) => top(element) + element.offsetHeight / 2;
-		// The name docks when its natural scroll brings it level with the header's name.
-		const headerY = (element: HTMLElement) => element.getBoundingClientRect().top + element.offsetHeight / 2;
-		range = Math.max(center(name.from) - headerY(name.to), 1);
+		const work = document.getElementById("work");
+		if (!pairs.length || !work) return root.removeAttribute("data-dock-measuring");
+		// Docking ends where the hero has scrolled away and Selected work sits under the header, so
+		// the docked rest is the start of the content, never an empty gap. Items glide in screen
+		// space from their hero spot to their header slot across the whole range.
+		// Whole pixels: scroll positions are integers, so a fractional end would never fully dock.
+		range = Math.ceil(Math.max(work.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(work).scrollMarginTop), 1));
 		for (const { from, to } of pairs) {
 			const a = from.getBoundingClientRect();
 			const b = to.getBoundingClientRect();
@@ -192,10 +192,18 @@ const posts = (await getBlogPosts()).slice(0, 3);
 	const docks = CSS.supports("animation-timeline: scroll()") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 	let lastY = scrollY;
 	let heading = 0;
+	// Only the reader's own scrolling has a direction worth following. Scrolls the browser makes
+	// (restoring the position on reload, anchoring while fonts load) jump to the nearest end instead.
+	let lastInput = -Infinity;
+	for (const type of ["wheel", "touchmove", "keydown", "pointerdown"]) {
+		addEventListener(type, () => (lastInput = performance.now()), { passive: true });
+	}
 	function settle() {
 		const y = scrollY;
 		if (!docks || y <= 0 || y >= range - 1) return;
-		scrollTo({ top: heading < 0 ? 0 : range, behavior: "smooth" });
+		const byReader = performance.now() - lastInput < 1000 && heading !== 0;
+		const top = byReader ? (heading < 0 ? 0 : range) : y < range / 2 ? 0 : range;
+		scrollTo({ top, behavior: byReader ? "smooth" : "instant" });
 	}
 	// Safari before 26 has no scrollend; there a short pause after the last scroll event stands in.
 	const hasScrollEnd = "onscrollend" in document;
@@ -225,6 +233,11 @@ const posts = (await getBlogPosts()).slice(0, 3);
 	:global(html[data-dock-measuring]) [data-dock] {
 		animation: none !important;
 	}
+	/* No scroll anchoring on home: while fonts load the hero changes height, and anchoring would
+	   nudge a reloaded page off the top, which reads as a scroll and docks the hero. */
+	:global(html) {
+		overflow-anchor: none;
+	}
 	/* One line at every width, so it can dock into the header's one-line name. */
 	.hero-name {
 		font-size: min(var(--text-display), 12.5vw);
@@ -248,6 +261,21 @@ const posts = (await getBlogPosts()).slice(0, 3);
 			.hero [data-dock]:focus-visible {
 				animation: none;
 			}
+			/* The tagline has no header slot: it fades early rather than sliding under the header. */
+			.hero-tagline {
+				display: inline-block;
+				animation: tagline-out linear both;
+			}
+			.hero .hero-tagline {
+				animation-timeline: scroll();
+				animation-range: 0 calc(var(--dock-range, 200px) * 0.4);
+			}
+		}
+	}
+	@keyframes tagline-out {
+		to {
+			opacity: 0;
+			transform: translateY(-0.5rem);
 		}
 	}
 	.hero [data-dock-orphan] {

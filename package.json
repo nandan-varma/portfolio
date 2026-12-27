@@ -9,6 +9,7 @@
     "astro": "astro",
     "check": "astro check",
     "deploy": "astro build && wrangler deploy",
+    "deploy:staging": "CLOUDFLARE_ENV=staging astro build && wrangler deploy",
     "cf-typegen": "wrangler types",
     "screenshot": "node scripts/screenshot.mjs",
     "new": "node scripts/new-entry.mjs",

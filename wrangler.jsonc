@@ -17,5 +17,13 @@
 	"routes": [{ "pattern": "www.nandan.fyi", "custom_domain": true }],
 	"workers_dev": false,
 	"preview_urls": false,
-	"observability": { "enabled": true }
+	"observability": { "enabled": true },
+	"env": {
+		// Review deploys: `pnpm run deploy:staging` builds this env into its own Worker. The zone
+		// sends `X-Robots-Tag: noindex` for this host; analytics stay off (not a main build).
+		"staging": {
+			"name": "portfolio-staging",
+			"routes": [{ "pattern": "staging.nandan.fyi", "custom_domain": true }]
+		}
+	}
 }

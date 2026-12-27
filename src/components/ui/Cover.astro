@@ -23,6 +23,7 @@ if (Drawing && !project.data.coverAlt) throw new Error(`Project "${project.id}" 
 			role="img"
 			aria-label={project.data.coverAlt}
 			data-loop
+			style={`view-transition-name: cover-${project.id}; view-transition-class: cover`}
 			class:list={[
 				"cover relative isolate overflow-hidden bg-subtle",
 				size === "card" ? "aspect-[16/10] border-b border-line" : "aspect-[16/10] rounded-xl border border-line sm:aspect-[2/1]",

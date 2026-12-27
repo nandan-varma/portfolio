@@ -16,7 +16,8 @@ const inSection = (href: string) => path === href || path.startsWith(`${href}/`)
 const morph = (name: string) => (isHome ? undefined : `view-transition-name: ${name}`);
 ---
 
-<header class="site-header sticky top-0 z-40 border-b border-transparent bg-bg/85 backdrop-blur-md">
+<!-- Its own view-transition group: the header holds still while the page under it changes. -->
+<header class="site-header sticky top-0 z-40 border-b border-transparent bg-bg/85 backdrop-blur-md" style="view-transition-name: site-header">
 	<div class="container-page flex h-16 items-center justify-between gap-4">
 		<a
 			href="/"
@@ -123,7 +124,11 @@ const morph = (name: string) => (isHome ? undefined : `view-transition-name: ${n
 	  (index.astro: same scroll range, --dock-range). Without scroll-driven animations they stay visible.
 	*/
 	@supports (animation-timeline: scroll()) {
+		/* Hidden at rest too, so the first frame after a load (before the scroll timeline starts)
+		   doesn't flash the header copies over the hero. */
 		.after-hero {
+			opacity: 0;
+			visibility: hidden;
 			animation: after-hero linear both;
 		}
 		/* A separate rule on purpose: the minifier folds a same-rule animation-timeline into the
@@ -135,6 +140,8 @@ const morph = (name: string) => (isHome ? undefined : `view-transition-name: ${n
 		/* Keyboard users can always see where they are. */
 		header .after-hero:focus-within {
 			animation: none;
+			opacity: 1;
+			visibility: visible;
 		}
 	}
 	@keyframes after-hero {

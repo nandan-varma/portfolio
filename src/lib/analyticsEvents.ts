@@ -4,7 +4,7 @@
 //   <body {...pageEvent("project_opened", { project_id, project_title })}>
 
 type CardPlacement = "home" | "featured" | "list" | "next";
-type Location = "header" | "hero" | "footer" | "contact" | "not_found";
+type Location = "header" | "hero" | "footer" | "contact" | "work" | "not_found";
 
 type ClickEvents = {
   navigation_link_clicked: { nav_destination: string; nav_label: string; nav_location: Location };

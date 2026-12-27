@@ -49,14 +49,15 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: oklch(0.165 0.004 85);
-    --color-surface: oklch(0.2 0.005 85);
-    --color-subtle: oklch(0.225 0.005 85);
-    --color-ink: oklch(0.955 0.003 85);
-    --color-muted: oklch(0.74 0.006 85);
-    --color-faint: oklch(0.58 0.006 85);
-    --color-line: oklch(0.285 0.005 85);
-    --color-line-strong: oklch(0.36 0.006 85);
+    /* True black with neutral greys (no warm tint); cards lift by a step of grey and a hairline. */
+    --color-bg: oklch(0 0 0);
+    --color-surface: oklch(0.165 0 0);
+    --color-subtle: oklch(0.2 0 0);
+    --color-ink: oklch(0.96 0 0);
+    --color-muted: oklch(0.72 0 0);
+    --color-faint: oklch(0.56 0 0);
+    --color-line: oklch(0.25 0 0);
+    --color-line-strong: oklch(0.34 0 0);
     --color-accent: oklch(0.74 0.16 52);
     --color-accent-ink: oklch(0.78 0.14 55);
     --color-accent-soft: oklch(0.74 0.16 52 / 0.14);

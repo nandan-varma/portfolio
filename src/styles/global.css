@@ -23,6 +23,15 @@
 @view-transition {
   navigation: auto;
 }
+/* The header is its own group (Header.astro) with a translucent, blurred background. Everything
+   that travels must paint above it, or it hides them until the transition ends. */
+::view-transition-group(*) {
+  z-index: 1;
+}
+::view-transition-group(root),
+::view-transition-group(site-header) {
+  z-index: 0;
+}
 
 @layer base {
   :root {
@@ -155,20 +164,56 @@
   :is(a, button):hover > .arrow-ne,
   .group:hover .arrow-ne { transform: translate(2px, -2px); }
 
-  .rise {
+  /* First load and reload only: a page reached through a view transition enters with it. */
+  :root:not([data-arrived]) .rise {
     animation: rise var(--duration-slow) var(--ease-out-quart) both;
     animation-delay: calc(var(--i, 0) * 70ms);
   }
 
+  /*
+    Navigation: the old page fades away while the new one rises into place; going back it settles
+    down from above instead. The header is its own group, so it holds still while the page moves,
+    and named elements (name and links, project titles and covers, post titles) travel to their
+    new spots on top.
+  */
   ::view-transition-old(root) {
     animation: fade-out 160ms var(--ease-in-out-soft) both;
   }
   ::view-transition-new(root) {
-    animation: fade-in 240ms var(--ease-out-quart) both;
+    animation: page-in 320ms var(--ease-out-quart) both;
+  }
+  :root:active-view-transition-type(back)::view-transition-new(root) {
+    animation-name: page-in-back;
+  }
+  /* Named elements with no partner on the other page leave and arrive with the page, so no
+     title lingers after the rest of the old page is gone. */
+  ::view-transition-old(*):only-child {
+    animation: fade-out 160ms var(--ease-in-out-soft) both;
+  }
+  ::view-transition-new(*):only-child {
+    animation: page-in 320ms var(--ease-out-quart) both;
+  }
+  :root:active-view-transition-type(back)::view-transition-new(*):only-child {
+    animation-name: page-in-back;
   }
   ::view-transition-group(*) {
     animation-duration: 360ms;
     animation-timing-function: var(--ease-out-quart);
+  }
+  /* A card's cover grows into the project page header (and back): cropped, never squashed,
+     between the two aspect ratios. */
+  ::view-transition-group(.cover) {
+    animation-duration: 460ms;
+  }
+  /* No radius here: each snapshot carries its own corners (square inner card edges, rounded hero). */
+  ::view-transition-image-pair(.cover) {
+    overflow: hidden;
+  }
+  ::view-transition-old(.cover),
+  ::view-transition-new(.cover) {
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
   }
   /* The name and navigation travel between the home hero and the header: slower, so the move reads. */
   ::view-transition-group(site-name),
@@ -197,6 +242,12 @@
 }
 @keyframes fade-in {
   from { opacity: 0; }
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes page-in-back {
+  from { opacity: 0; transform: translateY(-12px); }
 }
 /* Cover loops (see DESIGN.md, Cover motion). An integer custom property can be animated, so a
    counter (MarsOS's boot stage) can follow a loop step by step. */

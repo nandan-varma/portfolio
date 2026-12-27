@@ -5,18 +5,53 @@ import { SITE_TITLE } from "@/consts";
 ---
 
 <Layout
-	title={`Page not found · ${SITE_TITLE}`}
-	description="The page you're looking for doesn't exist."
-	noindex
-	bodyAttributes={pageEvent("page_not_found")}
+    title={`Page not found · ${SITE_TITLE}`}
+    description="The page you're looking for doesn't exist."
+    noindex
+    bodyAttributes={pageEvent("page_not_found")}
 >
-	<section class="container-page max-w-3xl py-24 sm:py-36" aria-labelledby="nf-title">
-		<p class="eyebrow">404</p>
-		<h1 id="nf-title" class="mt-3 text-title font-semibold">This page doesn't exist.</h1>
-		<div class="mt-9 flex flex-wrap gap-3">
-			<a href="/" class="btn btn-primary" {...clickEvent("navigation_link_clicked", { nav_destination: "/", nav_label: "Home", nav_location: "not_found" })}>Home</a>
-			<a href="/projects" class="btn btn-secondary" {...clickEvent("navigation_link_clicked", { nav_destination: "/projects", nav_label: "Work", nav_location: "not_found" })}>Work</a>
-			<a href="/blog" class="btn btn-secondary" {...clickEvent("navigation_link_clicked", { nav_destination: "/blog", nav_label: "Writing", nav_location: "not_found" })}>Writing</a>
-		</div>
-	</section>
+    <section
+        class="container-page py-24 sm:py-36"
+        aria-labelledby="nf-title"
+    >
+        <p class="eyebrow">404</p>
+        <h1 id="nf-title" class="mt-3 text-title font-semibold">
+            This page doesn't exist.
+        </h1>
+        <div class="mt-9 flex flex-wrap gap-3">
+            <a
+                href="/"
+                class="btn btn-primary"
+                {...clickEvent("navigation_link_clicked", {
+                    nav_destination: "/",
+                    nav_label: "Home",
+                    nav_location: "not_found",
+                })}
+            >
+                Home
+            </a>
+            <a
+                href="/projects"
+                class="btn btn-secondary"
+                {...clickEvent("navigation_link_clicked", {
+                    nav_destination: "/projects",
+                    nav_label: "Work",
+                    nav_location: "not_found",
+                })}
+            >
+                Work
+            </a>
+            <a
+                href="/blog"
+                class="btn btn-secondary"
+                {...clickEvent("navigation_link_clicked", {
+                    nav_destination: "/blog",
+                    nav_label: "Writing",
+                    nav_location: "not_found",
+                })}
+            >
+                Writing
+            </a>
+        </div>
+    </section>
 </Layout>

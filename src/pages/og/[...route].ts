@@ -18,7 +18,6 @@ const SECTION_PAGES: Record<string, Card> = {
 	index: { title: "Nandan Varma", description: "Software engineer, Seattle", kind: "page" },
 	contact: { title: "Let's talk.", description: "Roles, collaborations, or a question about something I built.", kind: "page" },
 	projects: { title: "Work", description: "A code forge, a job data platform, a Swift AI SDK, a compiled language, a hobby OS and more.", kind: "page" },
-	"open-source": { title: "Open source", description: "Pull requests merged into Apple's Swift OpenAPI tools and isomorphic-git.", kind: "page" },
 	blog: { title: "Writing", description: "Long-form notes on things I built: what I tried, what broke, what I'd do again.", kind: "page" },
 };
 
