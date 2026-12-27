@@ -62,13 +62,14 @@ const isoDate = (date?: string) => (date && !Number.isNaN(Date.parse(date)) ? ne
 				const element = document.querySelector(`[data-vt="${name}"]`);
 				if (!element || !onScreen(element)) return [];
 				element.style.viewTransitionName = name;
+				element.style.viewTransitionClass = name.startsWith("cover-") ? "cover" : "title";
 				return [element];
 			});
-			const clear = () => named.forEach((element) => (element.style.viewTransitionName = ""));
+			const clear = () => named.forEach((element) => (element.style.viewTransitionName = element.style.viewTransitionClass = ""));
 			transition.finished.then(clear, clear);
 		};
 		// A page restored from the back/forward cache may still hold names from when it was left.
-		const reset = () => document.querySelectorAll("[data-vt]").forEach((element) => (element.style.viewTransitionName = ""));
+		const reset = () => document.querySelectorAll("[data-vt]").forEach((element) => (element.style.viewTransitionName = element.style.viewTransitionClass = ""));
 
 		addEventListener("pageswap", (event) => {
 			if (!event.viewTransition) return;

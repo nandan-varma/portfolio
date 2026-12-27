@@ -23,7 +23,7 @@ if (Drawing && !project.data.coverAlt) throw new Error(`Project "${project.id}" 
 			role="img"
 			aria-label={project.data.coverAlt}
 			data-loop
-			style={size === "hero" ? `view-transition-name: cover-${project.id}; view-transition-class: cover` : "view-transition-class: cover"}
+			style={size === "hero" ? `view-transition-name: cover-${project.id}; view-transition-class: cover` : undefined}
 			data-vt={size === "card" ? `cover-${project.id}` : undefined}
 			class:list={[
 				"cover relative isolate overflow-hidden bg-subtle",

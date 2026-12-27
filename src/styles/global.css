@@ -202,6 +202,22 @@
     animation-duration: 360ms;
     animation-timing-function: var(--ease-out-quart);
   }
+  /* A title keeps its own shape while it grows or shrinks: the two sides have different line
+     heights, so scale the text to the box height and pin it to the left edge, like the layout. */
+  ::view-transition-old(.title),
+  ::view-transition-new(.title) {
+    height: 100%;
+    object-fit: contain;
+    object-position: left center;
+  }
+  /* Line breaks differ between a list row and a page title and text can't reflow mid-move, so the
+     old snapshot hands over early rather than ghosting under the new one. */
+  ::view-transition-old(.title):not(:only-child) {
+    animation: fade-out 140ms var(--ease-out-quart) both;
+  }
+  ::view-transition-new(.title):not(:only-child) {
+    animation: fade-in 200ms var(--ease-out-quart) both;
+  }
   /* A card's cover grows into the project page header (and back): cropped, never squashed,
      between the two aspect ratios. */
   ::view-transition-group(.cover) {

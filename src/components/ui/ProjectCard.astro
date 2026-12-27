@@ -51,7 +51,7 @@ const lead = wide ? (comparisons[0] ?? stats[0]) : undefined;
 			<span>{kind ?? "Project"} <span aria-hidden="true">&middot;</span> {year(date)}</span>
 			<Icon name="arrow-up-right" class="arrow arrow-ne size-4 text-faint transition-colors group-hover:text-ink" />
 		</p>
-		<Heading class:list={["mt-3 font-semibold tracking-tight", wide ? "text-2xl lg:text-4xl" : "text-2xl"]} data-vt={`project-${project.id}`}>
+		<Heading class:list={["mt-3 w-fit font-semibold tracking-tight", wide ? "text-2xl lg:text-4xl" : "text-2xl"]} data-vt={`project-${project.id}`}>
 			<a
 				href={`/projects/${project.id}`}
 				class="sweep after:absolute after:inset-0 focus-visible:outline-none"
