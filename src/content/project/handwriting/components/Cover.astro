@@ -1,0 +1,68 @@
+---
+// The same typed line rendered by both halves of the project: the live web app's pdf-lib font
+// output ("Making my way downtown" in handwritten glyphs, a real screenshot of the local app's
+// PDF preview) and font-synthesis's Graves-2013 LSTM pen strokes (img/downtown.svg, line 1) being
+// written. When motion is allowed the strokes wipe away and write back in; the last frame is the
+// first one, the full line.
+import Window from "@/components/cover/Window.astro";
+import Shot from "@/components/cover/Shot.astro";
+import sheet from "../assets/handwriting-sheet.jpg";
+import strokes from "../assets/strokes-downtown.svg?raw";
+import { motionSafe } from "@/lib/coverLoop";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+
+const css =
+	"@keyframes hs-write { 0%, 38% { clip-path: inset(-25% 0 -25% 0); } 52%, 57% { clip-path: inset(-25% 0 -25% 100%); } 92%, 100% { clip-path: inset(-25% 0 -25% 0); } }" +
+	".hs-ink { animation: hs-write 5600ms var(--ease-in-out-soft) infinite; }";
+---
+
+<p class="hs-input"><span class="t-muted">text</span> "Making my way downtown"</p>
+
+<Window title="writing.nandanvarma.com" flush class="hs-font cover-drift" style="left: 16%; top: 13%; width: 68%;">
+	<span slot="bar" class="hs-tag">pdf-lib</span>
+	<Shot light={sheet} eager={eager} />
+</Window>
+
+<Window title="font-synthesis" flush class="hs-model cover-lift" style="left: 16%; top: 56%; width: 68%;">
+	<span slot="bar" class="hs-tag">PyTorch · Graves LSTM</span>
+	<div class="hs-paper"><div class="hs-ink" set:html={strokes} /></div>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.hs-input {
+		position: absolute;
+		left: 50%;
+		top: 4%;
+		transform: translateX(-50%);
+		padding: 0.4em 1em;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+		line-height: 1.5;
+		white-space: nowrap;
+	}
+	.hs-tag {
+		margin-left: auto;
+		color: var(--color-muted);
+	}
+	/* Both sheets are white paper with dark ink, like the PDF page, in either theme. */
+	:global(.cv-window.hs-model .cv-body) {
+		background-color: #ffffff;
+	}
+	.hs-paper {
+		padding: 0.35em 0.55em;
+		color: #141414;
+	}
+	.hs-paper :global(svg) {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+</style>
