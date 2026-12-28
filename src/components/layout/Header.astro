@@ -42,6 +42,7 @@ const morph = (name: string) => (isHome ? undefined : `view-transition-name: ${n
 								{...clickEvent("navigation_link_clicked", { nav_destination: href, nav_label: label, nav_location: "header" })}
 							>
 								{label}
+								{inSection(href) && <span class="nav-indicator" aria-hidden="true" />}
 							</a>
 						</li>
 					))
@@ -91,26 +92,19 @@ const morph = (name: string) => (isHome ? undefined : `view-transition-name: ${n
 		.nav-link {
 			padding-inline: 0.25rem;
 		}
-		.nav-link[data-active]::after {
-			left: 0.25rem;
-			right: 0.25rem;
-		}
 	}
 	@media (min-width: 640px) {
 		.nav-link {
 			padding-inline: 0.625rem;
-		}
-		.nav-link[data-active]::after {
-			left: 0.625rem;
-			right: 0.625rem;
 		}
 	}
 	.nav-link:hover,
 	.nav-link[data-active] {
 		color: var(--color-ink);
 	}
-	.nav-link[data-active]::after {
-		content: "";
+	/* The section marker is one element that slides between links when the section changes
+	   (its own view-transition group), instead of disappearing under one and appearing under another. */
+	.nav-indicator {
 		position: absolute;
 		left: 0.375rem;
 		right: 0.375rem;
@@ -118,6 +112,19 @@ const morph = (name: string) => (isHome ? undefined : `view-transition-name: ${n
 		height: 1.5px;
 		border-radius: 1px;
 		background-color: var(--color-accent);
+		view-transition-name: nav-indicator;
+	}
+	@media (max-width: 359px) {
+		.nav-indicator {
+			left: 0.25rem;
+			right: 0.25rem;
+		}
+	}
+	@media (min-width: 640px) {
+		.nav-indicator {
+			left: 0.625rem;
+			right: 0.625rem;
+		}
 	}
 	/*
 	  Home: the header's name and links appear the moment the hero's copies dock into their slots

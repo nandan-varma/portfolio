@@ -3,7 +3,7 @@
 // unauthenticated search rate limit; a failed lookup fails the build rather than showing a wrong number.
 const USER = "nandan-varma";
 const OWN_ORGS = ["TheBrosProj", "Metarics"];
-const base = `is:pr author:${USER} -user:${USER} ${OWN_ORGS.map((org) => `-org:${org}`).join(" ")}`;
+const base = `is:pr is:public author:${USER} -user:${USER} ${OWN_ORGS.map((org) => `-org:${org}`).join(" ")}`;
 
 async function count(state: "merged" | "open"): Promise<number> {
 	const token = process.env.GITHUB_TOKEN;
