@@ -6,8 +6,11 @@ stack: [React, Firebase, Web Crypto, TypeScript, Cloudflare Workers]
 date: "2024-02-14"
 repository: nandan-varma/chat
 url: https://chat.nandanvarma.com
+coverAlt: "Two browsers in room 7f3a: a message is encrypted with AES-GCM, stored in Firebase as base64 of a 12-byte IV and ciphertext, then decrypted by the other client."
 published: true
 ---
+
+import Derivations from "./components/Derivations.astro";
 
 I wanted to learn two things: how real-time database sync works, and how to do encryption without fooling myself. A chat app with password-protected rooms covers both.
 
@@ -23,6 +26,8 @@ deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, ...)
 ```
 
 Joining a room needs a check that doesn't leak the password. The database stores a separate PBKDF2 hash with its own salt, and the client compares against that. The password itself never leaves the browser.
+
+<Derivations />
 
 ## What I learned
 
