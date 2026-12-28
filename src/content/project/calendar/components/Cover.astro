@@ -8,7 +8,6 @@ import { during, motionSafe } from "@/lib/coverLoop";
 export interface Props {
 	eager?: boolean;
 }
-const { eager = false } = Astro.props;
 
 const LOOP = 7200;
 const off = "opacity: 0; transform: translateY(0.35em);";

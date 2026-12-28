@@ -8,14 +8,19 @@ metrics:
 date: "2026-05-13"
 repository: nandan-varma/resume
 url: https://job.nandan.fyi
+coverAlt: "JobMatch's job search with a Software Engineer posting at MEMX, next to tailorPipeline()'s plan, bullets, summary, letter and fit stages and the one-page A4 resume they produce."
 published: true
 ---
+
+import PageFit from "./components/PageFit.astro";
 
 Writing a resume per job is the part of job hunting I hated most, and most "AI resume" tools I tried invented things. JobMatch at [job.nandan.fyi](https://job.nandan.fyi) starts from a master profile you import from a PDF or pasted text, searches live openings through [Tallo](/projects/tallo), and writes a resume and cover letter for the one you pick. Everything it writes comes from your profile.
 
 ## Making a page fit
 
 A resume that spills two lines onto page two is a failed resume. The model can't see pixels, so `src/lib/layout.ts` simulates Arial glyph widths, calibrated in a test to stay within 0.4 line of Chrome, and uses that to budget the model's output and trim to fit. The editor then measures the real DOM for the final layout and exports A4 or US Letter, one or two pages. The PDF is single column, Arial 10pt, with real headings and text in reading order, because ATS parsers are not forgiving.
+
+<PageFit />
 
 ## Models misbehave, so the pipeline expects it
 
