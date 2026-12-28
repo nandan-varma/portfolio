@@ -1,9 +1,12 @@
 ---
-// Markdown and MDX posts become prerendered pages, then the postbuild script writes
-// public/search-index.json. In the browser, Search.svelte loads that JSON into Lunr and searches it.
-// File names, post details, site copy and the search placeholder are from ~/dev/metarics.
+// The live club showcase (a real screenshot of metarics.nandanvarma.com) beside how it is built:
+// four typed content collections become static pages, 12 OG image routes and an 11-URL sitemap,
+// served as an assets-only Cloudflare Worker. Sources: src/content.config.ts, src/pages/og,
+// src/pages/sitemap.xml.ts, cloudflare.config.ts in ~/dev/clubpage.
 import Window from "@/components/cover/Window.astro";
-import logo from "../assets/logo.png";
+import Shot from "@/components/cover/Shot.astro";
+import light from "../assets/home-light.jpg";
+import dark from "../assets/home-dark.jpg";
 import { during, motionSafe } from "@/lib/coverLoop";
 
 export interface Props {
@@ -11,251 +14,155 @@ export interface Props {
 }
 const { eager = false } = Astro.props;
 
-const files = ["communication.md", "getting_started.mdx", "inaguration.md", "promethean_event.md", "register.mdx"];
-const posts = [
-	{ day: "08", month: "Sep 2023", title: "Celebrating the Inauguration of Metarics Club" },
-	{ day: "22", month: "Feb 2023", title: "Promethean" },
+const collections = [
+	{ name: "events", count: 4, fields: "year · type · sources" },
+	{ name: "posts", count: 2, fields: "title · date · author" },
+	{ name: "timeline", count: 8, fields: "year · kind · order" },
+	{ name: "campus", count: 16, fields: "sourceUrl" },
 ];
-const results = [
-	{
-		title: "Promethean",
-		description: "Celebrating Our College's 25 Year Anniversary with 10 Exciting Events!",
-		tag: "event",
-	},
-	{ title: "register", description: "Register for a sample event", tag: "club" },
+const outputs = [
+	{ path: "/", note: "index.html" },
+	{ path: "/events", note: "events/*.html" },
+	{ path: "/blog", note: "blog/*.html" },
+	{ path: "/og/*.png", note: "12 routes" },
+	{ path: "/sitemap.xml", note: "11 URLs" },
 ];
 
-const LOOP = 6600;
+const LOOP = 6400;
 const hi = "background-color: var(--color-accent-soft); color: var(--color-accent-ink);";
 const plain = "background-color: transparent; color: var(--color-ink);";
 let css = "";
-css += during("mt-file", 0.06, 0.2, hi, plain, 0.02);
-css += during("mt-cmd", 0.18, 0.32, hi, plain, 0.02);
-css += during("mt-query", 0.44, 0.56, hi, plain, 0.02);
-css += during("mt-r1", 0.52, 0.63, hi, plain, 0.02);
-css += during("mt-r2", 0.62, 0.73, hi, plain, 0.02);
-for (const name of ["mt-file", "mt-cmd", "mt-query", "mt-r1", "mt-r2"]) {
-	css += `.${name} { animation: ${name} ${LOOP}ms linear infinite; }`;
-}
+collections.forEach((_, i) => {
+	const from = 0.06 + i * 0.06;
+	const to = from + 0.06;
+	css += during(`mt-col-${i}`, from, to, hi, plain, 0.02);
+	css += `.mt-col-${i} { animation: mt-col-${i} ${LOOP}ms linear infinite; }`;
+});
+outputs.forEach((_, i) => {
+	const from = 0.34 + i * 0.06;
+	const to = from + 0.065;
+	css += during(`mt-out-${i}`, from, to, hi, plain, 0.02);
+	css += `.mt-out-${i} { animation: mt-out-${i} ${LOOP}ms linear infinite; }`;
+});
 ---
 
-<Window title="src/content/blog" class="cover-drift mt-files">
+<Window title="metarics.nandanvarma.com" flush class="cover-drift mt-shot">
+	<Shot light={light} dark={dark} eager={eager} />
+</Window>
+
+<Window title="src/content · typed collections" class="mt-content">
+	<div class="rows">
+		{
+			collections.map((entry, i) => (
+				<p class:list={["row", `mt-col-${i}`]}>
+					<span class="name">{entry.name}</span>
+					<span class="count">{entry.count}</span>
+					<span class="t-muted fields">{entry.fields}</span>
+				</p>
+			))
+		}
+		<p class="ph"><span class="t-muted">placeholders.ts</span> → never rendered</p>
+	</div>
+</Window>
+
+<Window title="astro build" class="cover-lift mt-build">
 	{
-		files.map((file) => (
-			<p class:list={[file === "promethean_event.md" && "mt-file"]}>{file}</p>
+		outputs.map((out, i) => (
+			<p class:list={[`mt-out-${i}`]}>
+				<span class="out-path">{out.path}</span>
+				<span class="t-muted">  {out.note}</span>
+			</p>
 		))
 	}
 </Window>
 
-<Window title="zsh · postbuild" class="cover-drift mt-term">
-	<p class="mt-cmd"><span class="t-faint">$</span> {'node scripts/search/prepare-index.js'}</p>
-	<p>Indexed 5 documents</p>
-	<p class="t-accent">→ public/search-index.json</p>
-</Window>
-
-<Window title="metarics.nandanvarma.com" class="cover-lift mt-site">
-	<div class="site">
-		<div class="head">
-			<img class="logo" src={logo.src} width={logo.width} height={logo.height} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
-			<b>Met@rics</b>
-			<nav><span>home</span><span>blog</span><span>tags</span><span>about</span></nav>
-		</div>
-		<p class="tagline">Club where data science enthusiasts chill.</p>
-		{
-			posts.map((post) => (
-				<div class="post">
-					<div class="date">
-						<b>{post.day}</b>
-						<span>{post.month}</span>
-					</div>
-					<p class="title">{post.title}</p>
-				</div>
-			))
-		}
-	</div>
-</Window>
-
-<Window title="Search" class="mt-search">
-	<div class="search">
-		<p class="query mt-query"><span class="t-muted">⌕</span> event<span class="caret"></span></p>
-		{
-			results.map((result, i) => (
-				<div class:list={["result", i === 0 ? "mt-r1" : "mt-r2"]}>
-					<p class="r-title">{result.title} <span class="t-faint">→</span></p>
-					<p class="r-desc">{result.description}</p>
-					<p class="r-tag">{result.tag}</p>
-				</div>
-			))
-		}
-	</div>
-</Window>
+<p class="pill">cloudflare.config.ts · assets-only Worker · no server code</p>
 
 <Fragment set:html={motionSafe(css)} />
 
 <style>
-	:global(.mt-files) {
+	:global(.mt-shot) {
+		left: 45%;
+		top: 6%;
+		width: 53%;
+		z-index: 1;
+	}
+	:global(.mt-content) {
 		left: 4%;
 		top: 8%;
-		width: 30%;
-		font-size: 0.82em;
-		z-index: 1;
-	}
-	:global(.mt-term) {
-		left: 4%;
-		top: 41%;
-		width: 35%;
+		width: 40%;
 		font-size: 0.8em;
-		z-index: 1;
+		z-index: 2;
 	}
-	:global(.mt-site) {
-		left: 41%;
-		top: 6%;
-		width: 55%;
-		font-size: 0.92em;
-		z-index: 1;
+	:global(.mt-build) {
+		left: 6%;
+		top: 47%;
+		width: 43%;
+		font-size: 0.82em;
+		z-index: 3;
 	}
-	:global(.mt-search) {
-		left: 43%;
-		top: 53%;
-		width: 45%;
-		font-size: 0.84em;
-		z-index: 1;
+	.rows,
+	.row {
+		min-height: 1.75em;
 	}
-	@media (max-width: 639px) {
-		:global(.mt-files) {
-			left: 4%;
-			top: 4%;
-			width: 35%;
-			font-size: 0.78em;
-		}
-		:global(.mt-term) {
-			left: 4%;
-			top: 39%;
-			width: 40%;
-			font-size: 0.78em;
-		}
-		:global(.mt-site) {
-			left: 40%;
-			top: 3%;
-			width: 57%;
-			font-size: 0.86em;
-		}
-		:global(.mt-search) {
-			left: 46%;
-			top: 44%;
-			width: 50%;
-			font-size: 0.78em;
-		}
-	}
-	:global(.mt-files) p,
-	:global(.mt-term) p {
-		border-radius: 0.3em;
-		margin-inline: -0.3em;
+	.row {
+		display: grid;
+		grid-template-columns: 6.4em 1.6em 1fr;
+		gap: 0.2em;
 		padding-inline: 0.3em;
-	}
-	.site,
-	.search {
-		white-space: normal;
-	}
-	.head {
-		display: flex;
-		align-items: center;
-		gap: 0.6em;
-		padding-bottom: 0.5em;
-		border-bottom: 1px solid var(--color-line);
-	}
-	.logo {
-		width: 1.8em;
-		height: 1.8em;
-		border-radius: 999px;
-		object-fit: cover;
-	}
-	.head b {
-		font-size: 1.05em;
-		letter-spacing: -0.01em;
-	}
-	.head nav {
-		margin-left: auto;
-		display: flex;
-		gap: 0.8em;
-		font-size: 0.78em;
-		color: var(--color-muted);
-	}
-	.tagline {
-		margin-top: 0.55em;
-		color: var(--color-muted);
-	}
-	.post {
-		display: flex;
-		align-items: center;
-		gap: 0.9em;
-		margin-top: 0.45em;
-	}
-	.date {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		width: 3.4em;
-		flex-shrink: 0;
-		line-height: 1.25;
-	}
-	.date b {
-		font-size: 1.35em;
-		font-weight: 600;
-		color: var(--color-muted);
-	}
-	.date span {
-		font-size: 0.68em;
-		color: var(--color-faint);
+		margin-inline: -0.3em;
+		border-radius: 0.3em;
 		white-space: nowrap;
 	}
-	.title {
-		font-size: 0.95em;
-		line-height: 1.45;
+	.name {
+		font-weight: 500;
+	}
+	.count {
+		color: var(--color-accent-ink);
+	}
+	.fields {
+		font-size: 0.9em;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.ph {
+		white-space: nowrap;
+		font-size: 0.9em;
+	}
+	:global(.mt-build) p {
+		padding-inline: 0.3em;
+		margin-inline: -0.3em;
+		border-radius: 0.3em;
+		white-space: nowrap;
+	}
+	.out-path {
 		color: var(--color-ink);
 	}
-	.search {
-		line-height: 1.6;
-	}
-	.query {
-		display: flex;
-		align-items: center;
-		gap: 0.4em;
-		padding: 0.15em 0.5em;
-		border: 1px solid var(--color-line-strong);
-		border-radius: 0.45em;
-		background-color: var(--color-bg);
-		margin-inline: -0.2em;
-	}
-	.caret {
-		display: inline-block;
-		width: 1px;
-		height: 1.15em;
-		background-color: var(--color-accent);
-	}
-	.result {
-		margin-top: 0.45em;
-		padding: 0.15em 0.45em 0.3em;
-		border-radius: 0.45em;
-		margin-inline: -0.45em;
-	}
-	.r-title {
-		font-size: 0.96em;
-		font-weight: 600;
-		color: var(--color-ink);
-	}
-	.r-desc {
-		font-size: 0.82em;
-		line-height: 1.5;
-		color: var(--color-muted);
-	}
-	.r-tag {
-		display: inline-block;
-		margin-top: 0.25em;
-		padding: 0.05em 0.6em;
+	.pill {
+		position: absolute;
+		left: 8%;
+		top: 82%;
+		z-index: 3;
+		padding: 0.45em 0.95em;
+		border: 1px solid var(--color-line);
 		border-radius: 999px;
-		background-color: var(--color-subtle);
-		font-size: 0.72em;
-		color: var(--color-muted);
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+		font-size: 0.82em;
+		white-space: nowrap;
+	}
+	@media (max-width: 639px) {
+		:global(.mt-content) {
+			font-size: 0.72em;
+		}
+		:global(.mt-build) {
+			top: 48%;
+			font-size: 0.72em;
+		}
+		.pill {
+			left: 7%;
+			top: 87%;
+			font-size: 0.72em;
+		}
 	}
 </style>
