@@ -1,0 +1,91 @@
+---
+// The coach's tools never leave the phone. The Worker only runs inference: streamText with tool
+// definitions from replog-shared. When the model streams a tool call, the app's onToolCall runs
+// it against local SQLite (expo-sqlite + Drizzle) and posts the result back so the reply can
+// continue. Code and strings are from app/src/components/coach/conversation.tsx, app/src/lib/agent.ts
+// and server/src/chat.ts; the wire rows light up in order: tool call, local SQLite write, result.
+import Window from "@/components/cover/Window.astro";
+import { during, motionSafe } from "@/lib/coverLoop";
+
+const LOOP = 4200;
+const on = "background-color: var(--color-accent-soft); color: var(--color-accent-ink);";
+const off = "background-color: transparent; color: var(--color-ink);";
+const css =
+	during("fit-wire-0", 0.02, 0.32, on, off, 0.015) +
+	`.fit-w0 { animation: fit-wire-0 ${LOOP}ms linear infinite; }` +
+	during("fit-wire-1", 0.35, 0.65, on, off, 0.015) +
+	`.fit-w1 { animation: fit-wire-1 ${LOOP}ms linear infinite; }` +
+	during("fit-wire-2", 0.68, 0.98, on, off, 0.015) +
+	`.fit-w2 { animation: fit-wire-2 ${LOOP}ms linear infinite; }`;
+---
+
+<Window title="RepLog · on device" class="fit-app" style="left: 5%; top: 9%; width: 38%;">
+	<p>const output = await <span class="t-accent">runTool</span>(</p>
+	<p>  toolCall.toolName,</p>
+	<p>  toolCall.input,</p>
+	<p>  catalog,</p>
+	<p>)</p>
+	<p><span class="t-accent">addToolOutput</span>(&#123;</p>
+	<p>  tool: toolCall.toolName,</p>
+	<p>  toolCallId: toolCall.toolCallId,</p>
+	<p>  output,</p>
+	<p>&#125;)</p>
+</Window>
+
+<Window title="POST /api/chat · Worker" class="fit-worker" style="left: 48%; top: 9%; width: 47%;">
+	<p class="t-muted">// Definitions only: the app executes</p>
+	<p class="t-muted">// every tool on-device and sends</p>
+	<p class="t-muted">// the results back.</p>
+	<p>const result = <span class="t-accent">streamText</span>(&#123;</p>
+	<p>  model: largeModel(env),</p>
+	<p>  messages: modelMessages,</p>
+	<p>  tools,</p>
+	<p>  stopWhen: isStepCount(8),</p>
+	<p>&#125;)</p>
+</Window>
+
+<Window title="wire · on-device tool call" class="fit-wire" style="left: 5%; width: 90%;">
+	<p class="wrow fit-w0">← stream  tool-call log_sets</p>
+	<p class="wrow fit-w0">          {'{"exerciseId":"Barbell_Bench_Press_-_Medium_Grip",'}</p>
+	<p class="wrow fit-w0">{'           "sets":[{"weight":60,"reps":8}, …]}'}</p>
+	<p class="wrow fit-w1">  phone   runTool → logSets → SQLite: 3 rows ✓</p>
+	<p class="wrow fit-w2">→ POST    tool result: "Logged in the current workout."</p>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	:global(.cv-window.fit-app .cv-body) {
+		font-size: 0.68em;
+	}
+	:global(.cv-window.fit-worker .cv-body) {
+		font-size: 0.74em;
+	}
+	:global(.cv-window.fit-wire) {
+		top: 64%;
+	}
+	:global(.cv-window.fit-wire .cv-body) {
+		font-size: 0.7em;
+	}
+	.wrow {
+		margin-inline: -0.45em;
+		padding-inline: 0.45em;
+		border-radius: 0.35em;
+	}
+	/* 320px phones: a narrower cover needs tighter type so all three panels fit. */
+	@container (max-width: 18.75rem) {
+		:global(.cv-window.fit-app .cv-body) {
+			font-size: 0.56em;
+		}
+		:global(.cv-window.fit-worker .cv-body) {
+			font-size: 0.62em;
+		}
+		:global(.cv-window.fit-wire .cv-body) {
+			font-size: 0.56em;
+		}
+		:global(.cv-window.fit-wire) {
+			top: auto;
+			bottom: 2%;
+		}
+	}
+</style>
