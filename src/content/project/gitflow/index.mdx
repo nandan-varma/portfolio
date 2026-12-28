@@ -5,8 +5,11 @@ kind: Desktop Git client
 stack: [Tauri 2, Rust, libgit2, React 19, TypeScript]
 date: "2026-05-18"
 repository: nandan-varma/gitflow
+coverAlt: "The GitFlow assistant asked to push main to origin. A destructive git_push call waits behind a Confirm destructive action card that asks for a hold on Hold to Approve, while the tool list beside it separates the 44 tools into those that run at once and the 11 that need an 800 ms hold."
 published: true
 ---
+
+import Conflict from "./components/Conflict.astro";
 
 I run `git rebase -i` and resolve three-way conflicts constantly, and I've never enjoyed doing either in a terminal diff or a heavy Electron client. I wanted a Git client that felt native, went past stage-and-commit, and talked to GitHub without me reimplementing GitHub. So I built one on Tauri 2, with Rust doing the git work.
 
@@ -14,16 +17,20 @@ I run `git rebase -i` and resolve three-way conflicts constantly, and I've never
 
 The core is a commit-graph DAG with topological and time sort, hunk- and line-level staging, and merge, rebase, reset and tags. Then the things that usually send people back to the shell: interactive rebase (reorder, fixup, drop), cherry-pick with continue and abort, and stash including untracked files.
 
-Merge, rebase and cherry-pick all produce the same shape of conflict, so they share one three-pane editor (ours, theirs, result) instead of three half-built resolvers. Blame and file history go through libgit2 via the `git2` crate. Only fetch, pull and push shell out to `git`, with validated arguments.
+Merge, rebase and cherry-pick all leave their conflicts in the index, so they share one editor.
+
+<Conflict />
+
+Blame and file history go through libgit2 via the `git2` crate. A few operations still shell out to `git` with validated arguments: fetch, pull and push, plus tag deletion, revert, reset and interactive rebase.
 
 GitHub support goes through the `gh` CLI: list, view, create, check out and merge PRs, plus PR badges on branches. It reuses `gh`'s auth, so there's no OAuth flow and no parallel API client to maintain.
 
 ## An assistant that has to ask
 
-An in-panel assistant on any OpenAI-compatible API can read the open repo's history, diffs and branches to answer questions or propose a rebase plan. Anything destructive (discard, force-delete, push, merge) needs a hold-to-approve gesture first. Giving a model repo access is easy. Making it ask before it hurts you is the actual feature.
+An in-panel assistant on any OpenAI-compatible API can read the open repo's history, diffs and branches to answer questions or propose a rebase plan. Destructive tools wait behind a hold, though rebase and pull are not on that list yet. Giving a model repo access is easy. Making it ask before it hurts you is the actual feature.
 
 ## Testing and shipping
 
-The 54 Rust tests build real temporary repositories instead of mocking git, since detached HEADs, conflicted merges and empty repos are far easier to reproduce for real. 31 Vitest tests cover commands, the diff parser, graph layout and the key store. CI runs clippy with warnings as errors, `cargo test`, `cargo audit` and a production audit of the frontend.
+The 54 Rust tests mostly build real temporary repositories instead of mocking git, since detached HEADs, conflicted merges and empty repos are far easier to reproduce for real; the rest cover the conflict parser, path validation and argument checks. 32 Vitest tests cover commands, the diff parser, graph layout and the key store. CI runs clippy with warnings as errors, `cargo test`, `cargo audit` and a production audit of the frontend.
 
 There are five releases for macOS (Apple Silicon and Intel), Windows and Linux. macOS builds are Developer ID signed and notarized. Windows and Linux assets are updater-signed only, not Authenticode or distro-signed.
