@@ -9,13 +9,11 @@ url: https://replog.nandan.fyi
 published: true
 ---
 
+import Screens from "./components/Screens.astro";
+
 Most fitness apps want an account, a connection and your data before you can log a set of squats. I wanted the opposite: open the app, tap, done. Everything stays on the phone, and Apple Health holds workouts and body weight. There are no accounts and no ads.
 
-<br/>
-
-<video width="320" height="240" controls>
-  <source src="https://files.nandan.fyi/media/c50a0b53d55d-fitness-demo.mov" type="video/mp4"/>
-</video>
+<Screens />
 
 ## A coach with no database
 
@@ -31,4 +29,4 @@ Everything lives in SQLite through `expo-sqlite` and Drizzle, with generated mig
 
 ## Status
 
-It's in the App Store, and the repo is open source. The latest release added a rest-timer Live Activity, Apple Health integration and an overhaul of the launch flow after 1.0 showed a blank screen on fresh installs. I'd rather say that than hide it: shipping to real devices found a bug my simulator never did.
+It's [in the App Store](https://apps.apple.com/app/id6795766755), and the repo is open source. The latest release added a rest-timer Live Activity, Apple Health integration and an overhaul of the launch flow after 1.0 showed a blank screen on fresh installs. I'd rather say that than hide it: shipping to real devices found a bug my simulator never did.
