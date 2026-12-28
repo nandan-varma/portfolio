@@ -1,0 +1,104 @@
+---
+// One entry folder becomes a real page and its markdown twin: src/content/project/pushstack/
+// builds /projects/pushstack (a screenshot of this site's PushStack page) and, when a request
+// carries Accept: text/markdown, the Cloudflare URL rewrite serves /projects/pushstack.md as a
+// static file, no Worker involved. On a loop the accent moves between the page and its twin.
+import Window from "@/components/cover/Window.astro";
+import Shot from "@/components/cover/Shot.astro";
+import light from "../assets/pushstack-page-light.jpg";
+import dark from "../assets/pushstack-page-dark.jpg";
+import { during, motionSafe } from "@/lib/coverLoop";
+
+export interface Props {
+	eager?: boolean;
+	size?: "card" | "hero";
+}
+const { eager = false, size = "hero" } = Astro.props;
+
+const STEP = 1600;
+const LOOP = STEP * 2;
+const on = "border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent), var(--shadow-card);";
+const off = "border-color: var(--color-line); box-shadow: var(--shadow-card);";
+const css =
+	during("pf-page", 0.01, 0.49, on, off, 0.01) +
+	`.pf-page { animation: pf-page ${LOOP}ms linear infinite; }` +
+	during("pf-md", 0.51, 0.99, on, off, 0.01) +
+	`.pf-md { animation: pf-md ${LOOP}ms linear infinite; }`;
+---
+
+<Window title="projects/pushstack" flush class="pf-page cover-drift" style="left: 44%; top: 5%; width: 56%;">
+	<span slot="bar" class="pf-accept">text/html</span>
+	<Shot light={light} dark={dark} eager={eager} />
+</Window>
+
+<Window title="project folder" class="pf-folder" style="left: 5%; top: 10%; width: 34%;">
+	<p>src/content/project/</p>
+	<p>  pushstack/</p>
+	<p>    index.mdx</p>
+	<p>    components/Cover.astro</p>
+	<p>    assets/repo.jpg</p>
+</Window>
+
+<div class="pf-rule">
+	<p><span class="t-accent">Accept: text/markdown</span></p>
+	<p>→ rewrite path to .md</p>
+	<p class="t-muted">static file · no Worker</p>
+</div>
+
+<Window
+	title="projects/pushstack.md"
+	class:list={["pf-md cover-lift", size === "hero" ? "pf-hero" : "pf-card"]}
+	style="left: 44%; width: 56%;"
+>
+	<span slot="bar" class="pf-accept">text/markdown</span>
+	<p><span class="t-accent">#</span> PushStack</p>
+	<p> </p>
+	<p class="t-muted">&gt; A GitHub-compatible code forge that runs on</p>
+	<p class="t-muted">Cloudflare R2 with no git binary and no disk.</p>
+	<p>- Canonical: https://www.nandan.fyi/projects/pushstack</p>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.pf-accept {
+		margin-left: auto;
+		color: var(--color-muted);
+	}
+	@container (max-width: 300px) {
+		.pf-accept {
+			display: none;
+		}
+	}
+	:global(.cv-window.pf-folder .cv-body) {
+		font-size: 0.9em;
+	}
+	:global(.cv-window.pf-md) {
+		top: 55%;
+	}
+	/* Hero covers are 2:1 from sm up; keep the markdown twin clear of the page's buttons. */
+	@media (min-width: 640px) {
+		:global(.cv-window.pf-hero.pf-md) {
+			top: 63.2%;
+		}
+	}
+	:global(.cv-window.pf-md .cv-body) {
+		padding-block: 0.6em;
+		font-size: 0.74em;
+	}
+	.pf-rule {
+		position: absolute;
+		left: 5%;
+		top: 50%;
+		width: 34%;
+		padding: 0.8em 1em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.8em;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+		line-height: 1.75;
+	}
+	.pf-rule p {
+		white-space: nowrap;
+	}
+</style>

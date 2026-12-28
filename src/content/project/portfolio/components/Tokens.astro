@@ -1,0 +1,91 @@
+---
+// The same color token names, with the values from src/styles/tokens.css in both themes.
+// Swatches paint the actual oklch values on purpose: the component's subject is the two themes
+// side by side, so the hex-like content colors are the data, not theme-dependent chrome.
+const tokens = [
+	{ name: "--color-bg", light: "oklch(0.985 0.002 85)", dark: "oklch(0 0 0)" },
+	{ name: "--color-surface", light: "oklch(1 0 0)", dark: "oklch(0.165 0 0)" },
+	{ name: "--color-subtle", light: "oklch(0.962 0.003 85)", dark: "oklch(0.2 0 0)" },
+	{ name: "--color-ink", light: "oklch(0.2 0.006 85)", dark: "oklch(0.96 0 0)" },
+	{ name: "--color-muted", light: "oklch(0.48 0.008 85)", dark: "oklch(0.72 0 0)" },
+	{ name: "--color-line", light: "oklch(0.915 0.004 85)", dark: "oklch(0.25 0 0)" },
+	{ name: "--color-accent", light: "oklch(0.62 0.19 40)", dark: "oklch(0.74 0.16 52)" },
+	{ name: "--color-accent-ink", light: "oklch(0.53 0.17 40)", dark: "oklch(0.78 0.14 55)" },
+];
+---
+
+<figure class="my-10" aria-labelledby="portfolio-tokens-caption">
+	<figcaption id="portfolio-tokens-caption" class="sr-only">
+		Eight color tokens from tokens.css with their light and dark values. For example --color-bg is oklch(0.985 0.002 85) in light and oklch(0 0 0) in dark; --color-accent is
+		oklch(0.62 0.19 40) in light and oklch(0.74 0.16 52) in dark.
+	</figcaption>
+
+	<div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
+		<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+			<span class="eyebrow">src/styles/tokens.css</span>
+			<span class="font-mono text-xs text-muted">same names, two themes</span>
+		</div>
+
+		<div class="mt-4 hidden border-b border-line pb-2 font-mono text-[0.6875rem] uppercase tracking-wide text-muted sm:grid sm:grid-cols-[12rem_1fr_1fr] sm:gap-x-4">
+			<span>token</span><span>light</span><span>dark</span>
+		</div>
+
+		<ul class="tokens">
+			{
+				tokens.map((token) => (
+					<li class="tok-row border-b border-line py-2.5 last:border-b-0 sm:grid sm:grid-cols-[12rem_1fr_1fr] sm:items-center sm:gap-x-4">
+						<span class="font-mono text-[0.75rem] text-ink sm:text-[0.8125rem]">{token.name}</span>
+						{(["light", "dark"] as const).map((theme) => (
+							<div class="tok-cell">
+								<span class="font-mono text-[0.625rem] uppercase tracking-wide text-muted sm:hidden">{theme}</span>
+								<span class="tok-swatch" style={`background-color: ${token[theme]}`} />
+								<span class="font-mono text-[0.625rem] leading-tight text-muted">{token[theme]}</span>
+							</div>
+						))}
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</figure>
+
+<style>
+	/* .prose adds list dashes and indentation to its lists; the token rows are the list. */
+	.tokens {
+		padding-left: 0 !important;
+	}
+	.tokens > li {
+		margin-top: 0 !important;
+	}
+	.tokens > li::before {
+		display: none !important;
+	}
+	.tok-row {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.4rem 0.75rem;
+	}
+	.tok-row > :first-child {
+		grid-column: 1 / -1;
+	}
+	.tok-cell {
+		display: grid;
+		gap: 0.3rem;
+		min-width: 0;
+	}
+	.tok-swatch {
+		display: block;
+		height: 1.5rem;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 0.4rem;
+	}
+	@media (min-width: 640px) {
+		.tok-row {
+			grid-template-columns: 12rem 1fr 1fr;
+			gap: 0.75rem 1rem;
+		}
+		.tok-row > :first-child {
+			grid-column: auto;
+		}
+	}
+</style>
