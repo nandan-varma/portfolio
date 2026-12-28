@@ -15,7 +15,7 @@ checks.forEach((_, i) => {
 });
 ---
 
-<Window title="patches/example.yaml" class="cover-drift" style="left: 5%; top: 9%; width: 58%;">
+<Window title="patches/example.yaml" class="cover-drift" style="left: 5%; top: 8%; width: 62%;">
 	<div class="if-yaml">
 		<p>target:</p>
 		<p>  bundle_id: <span class="t-muted">"com.example.synthetic"</span></p>
@@ -23,13 +23,17 @@ checks.forEach((_, i) => {
 		<p>patches:</p>
 		<p>  - id: <span class="t-muted">"zero-marker-bytes"</span></p>
 		<p>    type: <span class="t-accent">binary_replace</span></p>
+		<p>    executable: <span class="t-muted">"TestApp"</span></p>
+		<p>    arch: <span class="t-muted">"arm64"</span></p>
 		<p>    pattern: <span class="t-muted">"ca fe f0 0d"</span></p>
 		<p>    replacement: <span class="t-muted">"00 00 00 00"</span></p>
 		<p>    expected_matches: 1</p>
+		<p>  - id: <span class="t-muted">"swap-asset"</span></p>
+		<p>    type: <span class="t-accent">resource_replace</span></p>
 	</div>
 </Window>
 
-<Window title="forge demo" class="cover-lift" style="left: 64%; top: 10%; width: 32%;">
+<Window title="forge demo" class="cover-lift" style="left: 53%; top: 40%; width: 50%;">
 	<div class="if-json">
 		<p>{"{"}</p>
 		<p>  <span class="t-muted">"ok":</span> true,</p>
