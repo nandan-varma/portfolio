@@ -1,0 +1,56 @@
+---
+// A patch definition is data, and the engine checks it before anything changes. The YAML is
+// from the README/fixture example. On the right, a real `forge demo --json` result: each of
+// the four checks lights in turn while the loop runs.
+import Window from "@/components/cover/Window.astro";
+import { during, motionSafe } from "@/lib/coverLoop";
+
+const checks = ["lint", "dry_run", "unsigned_patch", "verify_output"];
+const STEP = 1200;
+const LOOP = checks.length * STEP;
+let css = "";
+checks.forEach((_, i) => {
+	css += during(`if-chk-${i}`, i / checks.length, (i + 1) / checks.length, "color: var(--color-accent-ink);", "color: var(--color-ink);", 0.02);
+	css += `.if-chk-${i} { animation: if-chk-${i} ${LOOP}ms linear infinite; }`;
+});
+---
+
+<Window title="patches/example.yaml" class="cover-drift" style="left: 5%; top: 9%; width: 58%;">
+	<div class="if-yaml">
+		<p>target:</p>
+		<p>  bundle_id: <span class="t-muted">"com.example.synthetic"</span></p>
+		<p>  version: {"{"} exact: <span class="t-muted">"1.0.0"</span> {"}"}</p>
+		<p>patches:</p>
+		<p>  - id: <span class="t-muted">"zero-marker-bytes"</span></p>
+		<p>    type: <span class="t-accent">binary_replace</span></p>
+		<p>    pattern: <span class="t-muted">"ca fe f0 0d"</span></p>
+		<p>    replacement: <span class="t-muted">"00 00 00 00"</span></p>
+		<p>    expected_matches: 1</p>
+	</div>
+</Window>
+
+<Window title="forge demo" class="cover-lift" style="left: 64%; top: 10%; width: 32%;">
+	<div class="if-json">
+		<p>{"{"}</p>
+		<p>  <span class="t-muted">"ok":</span> true,</p>
+		<p>  <span class="t-muted">"operations":</span> 2,</p>
+		<p>  <span class="t-muted">"checks":</span> [</p>
+		{checks.map((check, i) => <p><span class:list={["if-chk", `if-chk-${i}`]}>    "{check}"</span>{i < checks.length - 1 ? "," : ""}</p>)}
+		<p>  ]</p>
+		<p>{"}"}</p>
+	</div>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.if-yaml p,
+	.if-json p {
+		height: 1.75em;
+		white-space: pre;
+	}
+	.if-yaml,
+	.if-json {
+		white-space: normal !important;
+	}
+</style>

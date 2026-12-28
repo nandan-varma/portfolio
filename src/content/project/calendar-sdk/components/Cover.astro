@@ -1,0 +1,110 @@
+---
+// One typed API over three calendars. The provider line cycles through Google, Microsoft
+// and CalDAV while the same calls keep running; the terminal shows the real output of
+// examples/quickstart.ts against the in-memory @calendar-sdk/mock provider.
+import Window from "@/components/cover/Window.astro";
+import { during, motionSafe, ticker } from "@/lib/coverLoop";
+
+const providers = [
+	{ name: "Google Calendar", ctor: "createGoogleProvider" },
+	{ name: "Microsoft Graph", ctor: "createMicrosoftProvider" },
+	{ name: "CalDAV", ctor: "createCalDavProvider" },
+];
+const output = [
+	"Calendar: Primary (primary)",
+	"Created event: Coffee (event-1)",
+	"  2026-08-01T10:00:00Z - Coffee",
+	"Updated event: Tea",
+	"Busy blocks: 1",
+	"Deleted event",
+];
+const STEP = 1100;
+const LOOP = output.length * STEP;
+const on = "border-color: var(--color-accent); color: var(--color-accent-ink); background-color: var(--color-accent-soft);";
+const off = "border-color: var(--color-line); color: var(--color-muted); background-color: var(--color-surface);";
+let css = ticker("cs-log", output.length, "1.75em", 0.35) + `.cs-log-track { animation: cs-log ${LOOP}ms var(--ease-out-quart) infinite; }`;
+css += ticker("cs-slot", providers.length, "1.75em", 0.06) + `.cs-slot-track { animation: cs-slot ${LOOP}ms var(--ease-out-quart) infinite; }`;
+providers.forEach((_, i) => {
+	css += during(`cs-on-${i}`, i / providers.length, (i + 1) / providers.length, on, off, 0.02);
+	css += `.cs-on-${i} { animation: cs-on-${i} ${LOOP}ms linear infinite; }`;
+});
+---
+
+<Window title="calendar.ts" class="cover-drift" style="left: 5%; top: 9%; width: 61%;">
+	<div class="cs-code">
+		<p><span class="t-muted">const</span> provider = <span class="slot"><span class="cs-slot-track">{providers.map((p) => <span class="t-accent">{p.ctor}({"{"}</span>)}<span class="t-accent">{providers[0].ctor}({"{"}</span></span></span></p>
+		<p>  <span class="t-muted">getAccessToken</span>: getToken,</p>
+		<p>{"}"});</p>
+		<p><span class="t-muted">for await</span> (<span class="t-muted">const</span> event <span class="t-muted">of</span> provider.events</p>
+		<p>    .iterate(calendarId)) {"{"}</p>
+		<p>  console.<span class="t-muted">log</span>(event.title, event.start);</p>
+		<p>{"}"}</p>
+	</div>
+</Window>
+
+<ul class="cs-providers">
+	{
+		providers.map((provider, i) => (
+			<li class:list={[`cs-on-${i}`, i === 0 && "active"]}>{provider.name}</li>
+		))
+	}
+</ul>
+
+<Window title="pnpm example:quickstart" style="left: 32%; top: 58%; width: 64%;">
+	<div class="cs-view">
+		<div class="cs-log-track">
+			{[...output, ...output].map((line) => <p>{line}</p>)}
+		</div>
+	</div>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.cs-code p,
+	.cs-view p {
+		height: 1.75em;
+		white-space: pre;
+	}
+	.slot {
+		display: inline-block;
+		height: 1.75em;
+		overflow: hidden;
+		vertical-align: top;
+	}
+	.cs-slot-track {
+		display: flex;
+		flex-direction: column;
+	}
+	.cs-slot-track > span {
+		height: 1.75em;
+	}
+	.cs-providers {
+		position: absolute;
+		right: 4%;
+		top: 11%;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.7em;
+	}
+	.cs-providers li {
+		padding: 0.45em 0.9em;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+		color: var(--color-muted);
+		white-space: nowrap;
+	}
+	.cs-providers .active {
+		border-color: var(--color-accent);
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent-ink);
+	}
+	.cs-view {
+		height: calc(4 * 1.75em);
+		overflow: hidden;
+		white-space: normal !important;
+	}
+</style>

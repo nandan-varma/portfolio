@@ -1,0 +1,104 @@
+---
+// The 17 stages from docs/architecture.mdx, grouped into phases. Stages 5 and 9 are the two
+// hard gates; dylib injection runs last because LIEF rewrites shift byte offsets.
+interface Phase {
+	name: string;
+	note?: string;
+	gates?: number[];
+	stages: [number, string][];
+}
+const phases: Phase[] = [
+	{
+		name: "Inspect",
+		stages: [
+			[1, "validate + extract IPA"],
+			[2, "inventory bundle, bottom-up"],
+			[3, "parse Info.plist"],
+			[4, "resolve applicable patches"],
+		],
+	},
+	{
+		name: "Plan",
+		note: "nothing mutates until every operation passes",
+		gates: [5],
+		stages: [[5, "plan + dry-run gate"]],
+	},
+	{
+		name: "Patch",
+		gates: [],
+		stages: [
+			[6, "resource patches"],
+			[7, "binary patches"],
+			[8, "dylib injection"],
+		],
+	},
+	{
+		name: "Check",
+		gates: [9],
+		stages: [
+			[9, "re-validate bundle"],
+			[10, "emit manifest"],
+		],
+	},
+	{
+		name: "Sign",
+		note: "bottom-up: frameworks and extensions before the app",
+		stages: [
+			[11, "validate profile"],
+			[12, "reconcile entitlements"],
+			[13, "embed profile"],
+			[14, "codesign recursively"],
+			[15, "verify, final --deep --strict"],
+		],
+	},
+	{
+		name: "Package",
+		stages: [
+			[16, "repackage Payload/*.app"],
+			[17, "re-extract and validate"],
+		],
+	},
+];
+---
+
+<figure class="my-10" aria-labelledby="ipa-forge-pipeline-caption">
+	<figcaption id="ipa-forge-pipeline-caption" class="sr-only">
+		The 17-stage pipeline: inspect the IPA and resolve patches, pass the dry-run gate, apply resource, binary and last dylib patches,
+		re-validate and emit a manifest, then reconcile entitlements, sign bottom-up with codesign and verify, repackage and validate the
+		final archive. Stages 5 and 9 are hard gates.
+	</figcaption>
+
+	<div class="rounded-xl border border-line bg-surface">
+		{
+			phases.map((phase, index) => (
+				<div class:list={["px-4 py-3.5 sm:px-5", index > 0 && "border-t border-line"]}>
+					<div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+						<span class="text-[0.9375rem] font-semibold tracking-tight text-ink">{phase.name}</span>
+						{phase.note && <span class="text-xs leading-5 text-muted">{phase.note}</span>}
+					</div>
+					<div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+						{phase.stages.map(([number, label]) => {
+							const gate = phase.gates?.includes(number);
+							return (
+								<span
+									class:list={[
+										"inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[0.6875rem] leading-4",
+										gate
+											? "border-accent bg-accent-soft text-accent-ink"
+											: "border-line-strong bg-bg text-ink",
+									]}
+								>
+									<span class={gate ? "text-accent-ink" : "text-muted"}>{String(number).padStart(2, "0")}</span>
+									{label}
+								</span>
+							);
+						})}
+					</div>
+				</div>
+			))
+		}
+		<p class="border-t border-line px-4 py-3 font-mono text-[0.6875rem] leading-5 text-muted sm:px-5">
+			5 and 9 are hard gates. Signing shells out to <span class="text-ink">codesign</span> and <span class="text-ink">security</span>; the engine never writes a signature.
+		</p>
+	</div>
+</figure>
