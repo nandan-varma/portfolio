@@ -1,0 +1,114 @@
+---
+// Real nDCG@20 numbers from research/docs/RESULTS.md, plotted on one shared 0–0.40 scale so the
+// groups compare: signal ranking, the audio dose, and one model vs one per mood. The winning row
+// in each group takes the accent. Static, tokens only.
+const SCALE = 0.4;
+const groups = [
+	{
+		title: "Which signals predict taste",
+		note: "5 seed likes, all candidates",
+		rows: [
+			{ label: "Popularity", value: 0.005 },
+			{ label: "EASE", value: 0.107 },
+			{ label: "PPMI + SVD", value: 0.126 },
+			{ label: "ItemKNN", value: 0.14 },
+			{ label: "Metadata TF-IDF", value: 0.265 },
+			{ label: "Learned stack", value: 0.287, best: true },
+		],
+	},
+	{
+		title: "Does audio help?",
+		note: "metadata + audio dose",
+		rows: [
+			{ label: "Audio only", value: 0.104 },
+			{ label: "Metadata + 1.0× audio", value: 0.252 },
+			{ label: "Metadata only", value: 0.315 },
+			{ label: "Metadata + 0.5× audio", value: 0.376, best: true },
+		],
+	},
+	{
+		title: "One model or one per mood?",
+		note: "simulated sessions",
+		rows: [
+			{ label: "One shared model", value: 0.045 },
+			{ label: "One per mood", value: 0.198, best: true },
+		],
+	},
+];
+const pct = (value: number) => `${Math.max((value / SCALE) * 100, 1.2)}%`;
+---
+
+<figure class="my-10" aria-labelledby="songs-bench-caption">
+	<figcaption id="songs-bench-caption" class="sr-only">
+		nDCG@20 from the research write-up, on one 0 to 0.40 scale. Signals: popularity 0.005, EASE 0.107, PPMI and SVD 0.126, ItemKNN 0.140, metadata TF-IDF 0.265,
+		learned stack 0.287. Audio dose: audio only 0.104, metadata plus full audio 0.252, metadata only 0.315, metadata plus half audio 0.376. One shared model across two
+		moods 0.045, one model per mood 0.198.
+	</figcaption>
+
+	<div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
+		<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+			<span class="eyebrow">research/docs/RESULTS.md · nDCG@20</span>
+			<span class="font-mono text-xs text-muted">shared scale 0 – 0.40</span>
+		</div>
+
+		<div class="mt-5 space-y-6">
+			{
+				groups.map((group) => (
+					<section aria-label={group.title}>
+						<div class="flex flex-wrap items-baseline justify-between gap-x-3">
+							<h3 class="text-[0.9375rem] font-semibold tracking-tight text-ink">{group.title}</h3>
+							<span class="font-mono text-[0.6875rem] text-muted">{group.note}</span>
+						</div>
+						<ul class="mt-2.5 space-y-2 sm:space-y-1.5">
+							{group.rows.map((row) => (
+								<li class:list={["bench-row font-mono text-xs sm:text-[0.8125rem]", row.best && "is-best"]}>
+									<span class={row.best ? "text-ink" : "text-muted"}>{row.label}</span>
+									<span class="bench-track">
+										<span class={row.best ? "bench-bar bg-accent" : "bench-bar bg-line-strong"} style={`width: ${pct(row.value)}`} />
+									</span>
+									<span class:list={["text-right tabular-nums", row.best ? "text-accent-ink" : "text-muted"]}>{row.value.toFixed(3)}</span>
+								</li>
+							))}
+						</ul>
+					</section>
+				))
+			}
+		</div>
+	</div>
+</figure>
+
+<style>
+	.bench-row {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		grid-template-areas: "label value" "track track";
+		align-items: center;
+		gap: 0.3rem 0.75rem;
+	}
+	.bench-row > :first-child {
+		grid-area: label;
+	}
+	.bench-row > :last-child {
+		grid-area: value;
+	}
+	.bench-track {
+		grid-area: track;
+		display: block;
+		height: 0.45rem;
+		overflow: hidden;
+		border-radius: 999px;
+		background-color: var(--color-subtle);
+	}
+	.bench-bar {
+		display: block;
+		height: 100%;
+		border-radius: 999px;
+	}
+	@media (min-width: 640px) {
+		.bench-row {
+			grid-template-columns: minmax(0, 10.5rem) 1fr 3rem;
+			grid-template-areas: "label track value";
+			gap: 0.625rem;
+		}
+	}
+</style>
