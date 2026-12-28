@@ -30,8 +30,8 @@ const steps = [
 			{
 				steps.map((step) => (
 					<li class="step grid grid-cols-[1.4rem_3.2rem_1fr] items-baseline gap-x-2">
-						<span class="text-faint tabular-nums">{step.n}</span>
-						<span class={step.pop === "—" ? "text-faint" : "text-ink"}>{step.pop}</span>
+						<span class="text-muted tabular-nums">{step.n}</span>
+						<span class={step.pop === "—" ? "text-muted" : "text-ink"}>{step.pop}</span>
 						<span>
 							<span class="text-muted">{step.action} </span>
 							{step.detail.map((part) => (
@@ -44,7 +44,7 @@ const steps = [
 		</ol>
 
 		<p class="mt-4 border-t border-line pt-3 font-mono text-[0.75rem] text-muted">
-			<span class="text-accent-ink">const</span> LADDER_EXAMPLE = simulate()<span class="text-faint"> · imported by LadderVisualizer</span>
+			<span class="text-accent-ink">const</span> LADDER_EXAMPLE = simulate()<span class="text-muted"> · imported by LadderVisualizer</span>
 		</p>
 	</div>
 </figure>

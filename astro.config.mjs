@@ -54,7 +54,7 @@ export default defineConfig({
   prefetch: { prefetchAll: true, defaultStrategy: "hover" },
   markdown: {
     // Both themes are rendered; CSS swaps to the dark colors under prefers-color-scheme.
-    shikiConfig: { langs: [meadows], themes: { light: "github-light", dark: "github-dark" }, defaultColor: "light" },
+    shikiConfig: { langs: [meadows], themes: { light: "github-light-default", dark: "github-dark-default" }, defaultColor: "light" },
   },
   integrations: [
     mdx(),
