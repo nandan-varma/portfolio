@@ -1,0 +1,46 @@
+---
+// VideoView.streamURL(): yt-dlp first, then the HLS URL and formats Invidious returned with the
+// video, then a HEAD check for a fresh stream on each configured instance. Calls, fields and
+// argument names are from drift/Views/VideoView.swift and drift/YtDlpBridge.swift. Static.
+const steps = [
+	{
+		call: "YtDlpBridge.streamURL(for:)",
+		detail: "yt-dlp -g --no-playlist --format best[ext=mp4], then best, worst",
+		primary: true,
+	},
+	{ call: "video.hlsUrl", detail: "HLS manifest" },
+	{ call: "video.formatStreams[].url", detail: "progressive streams" },
+	{ call: "video.adaptiveFormats[].url", detail: 'video only: type.hasPrefix("video/")' },
+	{ call: "HEAD /latestversion?id=…", detail: "each configured instance; 200 to 302 answers" },
+];
+---
+
+<figure class="my-10" aria-labelledby="drift-stream-caption">
+	<figcaption id="drift-stream-caption" class="sr-only">
+		Playback tries these in order until one returns a stream URL: YtDlpBridge.streamURL runs yt-dlp, then the video's hlsUrl, formatStreams and
+		video-only adaptiveFormats, and finally a HEAD request to /latestversion on each configured Invidious instance.
+	</figcaption>
+
+	<div class="overflow-hidden rounded-xl border border-line bg-surface" role="list" aria-label="Stream URL sources, in order">
+		{
+			steps.map((step, index) => (
+				<div
+					class:list={["flex gap-3 px-4 py-3 sm:px-5", index > 0 && "border-t border-line", step.primary && "stream-primary"]}
+					role="listitem"
+				>
+					<span class="w-4 shrink-0 pt-0.5 font-mono text-xs tabular-nums text-muted">{index + 1}</span>
+					<div class="min-w-0">
+						<p class="break-words font-mono text-[0.8125rem] leading-6 text-ink">{step.call}</p>
+						<p class="break-words font-mono text-xs leading-5 text-muted">{step.detail}</p>
+					</div>
+				</div>
+			))
+		}
+	</div>
+</figure>
+
+<style>
+	.stream-primary {
+		background-color: color-mix(in oklab, var(--color-accent-soft) 55%, var(--color-surface));
+	}
+</style>

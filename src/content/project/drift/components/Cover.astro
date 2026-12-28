@@ -1,0 +1,178 @@
+---
+// Three Invidious instances get the same request at once (InvidiousAPIClient.swift: fetchData and
+// raceInstances). One rejects with 403, one is still pending when the third answers 200 OK and
+// cancels it; the response is decoded and cached (APICache, 600 s for trending). Instance names
+// are the seed list in InstanceHealth.swift; statuses and log wording are from the client.
+import Window from "@/components/cover/Window.astro";
+import { during, motionSafe } from "@/lib/coverLoop";
+
+const LOOP = 6000;
+const RESET = 0.06; // the finished race holds, then the next request starts
+const FIRST = 0.3; // inv.nadeko.net answers 403 first, and is ignored
+const HIT = 0.58; // invidious.nerdvpn.de answers 200 OK; taskGroup.cancelAll()
+const FADE = 0.02;
+
+const on = "opacity: 1;";
+const off = "opacity: 0;";
+
+// A bar grows from empty to `final` between 15% and `at`, then holds. It rewinds while faded out.
+const grow = (name: string, final: number, at: number) =>
+	`@keyframes ${name} {
+		0%, 8% { transform: scaleX(${final}); opacity: 1; }
+		11% { transform: scaleX(${final}); opacity: 0; }
+		13% { transform: scaleX(0); opacity: 0; }
+		15% { transform: scaleX(0); opacity: 1; animation-timing-function: linear; }
+		${at * 100}%, 100% { transform: scaleX(${final}); opacity: 1; }
+	}
+	.${name} { animation: ${name} ${LOOP}ms linear infinite; }`;
+
+let css = "";
+// Bars: the 403 fails fast; the cancelled one stops at 62%; the winner reaches the end.
+css += grow("dr-bar-403", 1, FIRST);
+css += grow("dr-bar-cancel", 0.62, HIT);
+css += grow("dr-bar-win", 1, HIT);
+// Statuses: "…" while waiting, then the outcome. The outcome shows at rest and after the hit.
+css += during("dr-wait-403", 0.15, FIRST, on, off, 0.012);
+css += during("dr-wait-cancel", 0.15, HIT, on, off, 0.012);
+css += during("dr-wait-win", 0.15, HIT, on, off, 0.012);
+css += during("dr-done-403", FIRST, RESET, on, off, FADE);
+css += during("dr-done-cancel", HIT, RESET, on, off, FADE);
+css += during("dr-done-win", HIT, RESET, on, off, FADE);
+css += during("dr-cache-lit", 0.6, RESET, on, off, 0.025);
+for (const name of ["dr-wait-403", "dr-wait-cancel", "dr-wait-win", "dr-done-403", "dr-done-cancel", "dr-done-win", "dr-cache-lit"]) {
+	css += `.${name} { animation: ${name} ${LOOP}ms linear infinite; }`;
+}
+---
+
+<Window title="InvidiousAPIClient.swift" class="cover-drift" style="left: 5%; top: 8%; width: 50%;">
+	<div class="code">
+		<p class="t-muted">private let tierSize = 3</p>
+		<p>let tier1 = Array(ordered.prefix(tierSize))</p>
+		<p>if let data = try await raceInstances(</p>
+		<p>    tier1, ...) &#123; return data &#125;</p>
+		<p>&nbsp;</p>
+		<p><span class="t-muted">// first success wins</span></p>
+		<p>winner = value</p>
+		<p class="t-accent">taskGroup.cancelAll()</p>
+	</div>
+</Window>
+
+<Window title="raceInstances · tier 1" class="cover-lift" style="left: 52.5%; top: 16%; width: 42.5%;">
+	<div class="row row-403">
+		<span class="host">inv.nadeko.net</span>
+		<span class="st"><span class="dr-wait-403 t-faint">…</span><span class="dr-done-403 t-muted">403</span></span>
+		<span class="bar"><i class="fill dr-bar-403"></i></span>
+	</div>
+	<div class="row row-cancel">
+		<span class="host">yewtu.be</span>
+		<span class="st"><span class="dr-wait-cancel t-faint">…</span><span class="dr-done-cancel t-muted">cancelled</span></span>
+		<span class="bar"><i class="fill dr-bar-cancel"></i></span>
+	</div>
+	<div class="row row-win">
+		<span class="win-lit dr-done-win" aria-hidden="true"></span>
+		<span class="host">invidious.nerdvpn.de</span>
+		<span class="st"><span class="dr-wait-win t-faint">…</span><span class="dr-done-win t-accent">200 OK</span></span>
+		<span class="bar"><i class="fill win dr-bar-win"></i></span>
+	</div>
+</Window>
+
+<div class="cache">
+	<span class="cache-lit dr-cache-lit" aria-hidden="true"></span>
+	<p class="t-muted">APICache · actor</p>
+	<p>/api/v1/trending?region=US</p>
+	<p class="t-muted">memory + disk · ttl 600 s</p>
+</div>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.row {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		gap: 0.35em 0.5em;
+		padding: 0.35em 0.45em 0.55em;
+		margin: 0 -0.45em 0.4em;
+		border-radius: 0.45em;
+	}
+	.row:last-child {
+		margin-bottom: 0;
+	}
+	.host {
+		position: relative;
+	}
+	.st {
+		position: relative;
+		display: grid;
+		justify-items: end;
+	}
+	.st > * {
+		grid-area: 1 / 1;
+		white-space: nowrap;
+	}
+	.bar {
+		grid-column: 1 / -1;
+		display: block;
+		height: 0.36em;
+		border-radius: 999px;
+		background-color: var(--color-subtle);
+		overflow: hidden;
+	}
+	.fill {
+		display: block;
+		height: 100%;
+		width: 100%;
+		transform-origin: left;
+		background-color: var(--color-line-strong);
+	}
+	.fill.win {
+		background-color: var(--color-accent);
+	}
+	/* Resting width of the request that was still pending when the winner answered. */
+	.row-cancel .fill {
+		transform: scaleX(0.62);
+	}
+	.code {
+		font-size: 0.86em;
+	}
+	/* Done-state wash on the winner row and the cache card; sits under the text.
+	   Base opacity is the resting frame; motion hides and brings it back. */
+	.win-lit,
+	.cache-lit {
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		background-color: var(--color-accent-soft);
+		opacity: 1;
+		pointer-events: none;
+	}
+	.win-lit {
+		border: 1px solid color-mix(in oklab, var(--color-accent) 45%, transparent);
+	}
+	/* Waiting dots are motion-only; at rest the outcome is what shows. */
+	[class*="dr-wait-"] {
+		opacity: 0;
+	}
+	.cache {
+		position: absolute;
+		left: 5%;
+		top: 60%;
+		width: 36%;
+		padding: 0.9em 1.1em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.8em;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+	}
+	.cache p {
+		position: relative;
+		min-height: 1.75em;
+		white-space: pre;
+	}
+	/* Text sits above the wash layers. */
+	.row > :not(.win-lit):not(.cache-lit),
+	.cache > p {
+		z-index: 1;
+	}
+</style>
