@@ -1,0 +1,55 @@
+---
+// AppContainer.swift wires three providers into SearchPipeline; SearchManager.swift splits their
+// results by kind into Commands (command and quicklink), Apps and Windows, in that order. Static.
+const providers = [
+	{ name: "AppSearchProvider", finds: "Apps in the Applications folders, plus running apps" },
+	{ name: "WindowSearchProvider", finds: "On-screen windows" },
+	{ name: "ExtensionSearchProvider", finds: "Commands and quicklinks from extension bundles" },
+];
+const sections = [
+	{ name: "Commands", kinds: "command · quicklink" },
+	{ name: "Apps", kinds: "app" },
+	{ name: "Windows", kinds: "window" },
+];
+---
+
+<figure class="my-10" aria-labelledby="swiftlaunch-search-caption">
+	<figcaption id="swiftlaunch-search-caption" class="sr-only">
+		AppSearchProvider, WindowSearchProvider and ExtensionSearchProvider all feed SearchPipeline. SearchManager groups the results by kind into Commands
+		(commands and quicklinks), Apps and Windows, in that order.
+	</figcaption>
+
+	<div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
+		<div class="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-4">
+			<div class="grid gap-2" role="list" aria-label="Search providers">
+				{
+					providers.map((provider) => (
+						<div class="rounded-lg border border-line bg-bg px-3 py-2" role="listitem">
+							<p class="break-words font-mono text-xs leading-5 text-ink">{provider.name}</p>
+							<p class="font-mono text-[0.6875rem] leading-4 text-muted">{provider.finds}</p>
+						</div>
+					))
+				}
+			</div>
+
+			<span class="text-center font-mono text-xs text-faint" aria-hidden="true">
+				<span class="sm:hidden">↓</span><span class="hidden sm:inline">→</span>
+			</span>
+
+			<div class="overflow-hidden rounded-lg border border-line-strong" role="list" aria-label="Result sections">
+				<div class="border-b border-line bg-bg px-3 py-2">
+					<p class="font-mono text-xs leading-5 text-ink">SearchManager</p>
+					<p class="font-mono text-[0.6875rem] leading-4 text-muted">groups by kind, in this order</p>
+				</div>
+				{
+					sections.map((section) => (
+						<div class="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-2 [&+&]:border-t [&+&]:border-line" role="listitem">
+							<span class="font-mono text-xs font-semibold uppercase tracking-wide text-ink">{section.name}</span>
+							<span class="font-mono text-[0.6875rem] leading-4 text-muted">{section.kinds}</span>
+						</div>
+					))
+				}
+			</div>
+		</div>
+	</div>
+</figure>

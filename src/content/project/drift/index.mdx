@@ -2,11 +2,15 @@
 title: Drift
 description: "A native macOS YouTube client that never talks to Google, with zero third-party Swift packages, Invidious for metadata and a yt-dlp bridge for playback."
 kind: macOS app
+tagline: "A YouTube client that doesn't rely on one instance."
 stack: [Swift, SwiftUI, AVPlayer, Invidious, yt-dlp]
 date: "2026-06-26"
 repository: nandan-varma/drift
+coverAlt: "Swift code racing a request across three Invidious instances: one answers 200 OK, the others are cancelled, and the response lands in APICache."
 published: true
 ---
+
+import ResolveStream from "./components/ResolveStream.astro";
 
 I wanted a YouTube client for macOS that doesn't hand my viewing habits to Google. I also wanted to see how far I'd get with zero third-party Swift packages: no networking library, no image loader, nothing.
 
@@ -16,9 +20,11 @@ Drift is a SwiftUI app. Browsing and metadata come from [Invidious](https://docs
 
 Invidious instances are volunteer-run and fall over or rate-limit without warning. One instance would make the app exactly as reliable as its worst day.
 
-So `InvidiousAPIClient` fires each request at several configured instances at once with `withThrowingTaskGroup`. An actor-based `APICache` sits in front, in memory and on disk, with a per-endpoint TTL. Everything sits behind a protocol, so a mock client drives previews and tests with no network.
+So `InvidiousAPIClient` races each request across the first three configured instances at once with `withThrowingTaskGroup`. If all three fail, it tries the rest with a timeout capped at five seconds. An actor-based `APICache` sits in front, in memory and on disk, with a per-endpoint TTL. Everything sits behind `InvidiousAPIProtocol`, so nothing else in the app depends on the live client.
 
-Playback follows the same idea. `YtDlpBridge` resolves the stream URL, and if that fails the app falls back to Invidious's direct URL or HLS.
+Playback has the same problem: any single stream URL can stop working. `YtDlpBridge` asks `yt-dlp` first; if that fails, the app tries every other source Invidious returned.
+
+<ResolveStream />
 
 ## The mini-player problem
 
@@ -26,4 +32,4 @@ Drift has a mini-player that survives navigation. That means `AVPlayer` time obs
 
 `AVPlayer.rate`, `currentTime()` and `timeControlStatus` aren't `@Observable`, and a time-observer closure can't safely mutate SwiftUI state. So the UI reads them through `TimelineView(.periodic)` instead.
 
-Per-video metadata (channel, comments, SponsorBlock segments, chapters, captions) loads in parallel with `async let`, not loose `Task { }` blocks. Navigate away mid-load and the requests actually cancel.
+Video details, SponsorBlock segments and chapters load together with `async let`, not loose `Task { }` blocks. Navigate away mid-load and the requests actually cancel.
