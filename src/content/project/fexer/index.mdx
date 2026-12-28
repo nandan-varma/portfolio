@@ -10,22 +10,27 @@ metrics:
 date: "2026-06-18"
 repository: nandan-varma/fexer
 url: https://apps.apple.com/us/app/fexer-pro-camera/id6794734410
+coverAlt: "Fexer's viewfinder with the Velvia 50 look selected, beside its RenderRecipe and the two paths of one ImagePipeline: the live MTKView preview and the exported HEIF or JPEG."
 published: true
 ---
 
 The built-in Camera app hides the things I want while shooting: manual ISO and shutter, a real histogram, a grade I can judge before I press the button. So I built the camera I wanted, from scratch, in SwiftUI and AVFoundation. It's free on the App Store as [Fexer - Pro Camera](https://apps.apple.com/us/app/fexer-pro-camera/id6794734410), with no in-app purchases and no analytics. The privacy manifest says Data Not Collected, and the app has no networking code to contradict it.
 
+import Screens from "./components/Screens.astro";
+
+<Screens />
+
 ## A viewfinder that never builds a backlog
 
 A camera preview has one job: show the newest frame. Frames come off `AVCaptureVideoDataOutput` on a session queue, go through a Core Image filter chain, and land in an `MTKView`. Between capture and render sits a one-frame mailbox protected by a `Mutex`. If rendering runs slow, the new frame replaces the pending one instead of queuing behind it, so latency stays flat instead of growing.
 
-One `CIContext`, backed by a fixed Metal device, is created once and reused for every frame. Making a new context per frame is a classic way to drop frames, and it's an easy mistake to ship.
+One `CIContext`, backed by a fixed Metal device, is created once and reused for every frame.
 
 The whole project builds under Swift 6 with complete strict concurrency and warnings as errors. Camera work lives in actors and UI work on `MainActor`. Any warning fails the build, which turns out to be a decent style guide.
 
 ## The grade you see is the grade you get
 
-Color styles are 3D LUTs: 21 built in, plus imported `.cube` files. The same Core Image graph drives the live preview and the non-destructive editor, so the look in the viewfinder is the look in the saved photo. Edits are stored as versioned, validated recipes next to the untouched original. Imported LUTs go through a bounded parser that rejects malformed or oversized files, so a bad download can't take the camera down.
+Color styles are 3D LUTs: 21 built in, plus imported `.cube` files. One Core Image graph drives both the live preview and the non-destructive editor. Edits are stored as versioned, validated recipes next to the untouched original. Imported LUTs go through a bounded parser that rejects malformed or oversized files, so a bad download can't take the camera down.
 
 Six monitoring tools render over the live image: histogram, waveform, vectorscope, focus peaking, zebra stripes and false color. Capture modes cover photo (with RAW and ProRAW where the device supports it), 4K video, burst, multi-frame light trails and interval shooting.
 
