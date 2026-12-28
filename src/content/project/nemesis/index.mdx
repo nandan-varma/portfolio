@@ -8,8 +8,11 @@ metrics:
   - { value: "12.4M", label: "Network parameters" }
 date: "2026-04-05"
 repository: nandan-varma/nemesis
+coverAlt: "A UCI session with Nemesis answering uci and isready, beside the 19-plane board input flowing through ten residual blocks to the 4,672-move policy head and value head."
 published: true
 ---
+
+import Search from "./components/Search.astro";
 
 Stockfish is better than every human alive, so building another chess engine needs a reason. Mine: Stockfish is alpha-beta search tuned by years of hand-written heuristics, while in 2017 AlphaZero started from nothing, played itself, and beat it. I didn't want to read that paper again. I wanted to build the thing.
 
@@ -23,7 +26,11 @@ The board is a 19-plane 8x8 tensor: pieces, castling rights, en passant, side to
 
 ## Search
 
-Play uses MCTS with PUCT selection. The policy is only a prior, and visit counts choose the move. Merging expand and evaluate into one network call per simulation halves inference: 800 simulations cost 800 calls instead of 1,600, about 4.5 seconds saved per position on Apple Silicon. Self-play adds Dirichlet noise at the root so games don't repeat. A batched path exists for CUDA.
+Play uses MCTS with PUCT selection. The policy is only a prior, and visit counts choose the move. Merging expand and evaluate into one network call per simulation halves inference, from 1,600 calls to 800.
+
+<Search />
+
+Self-play adds Dirichlet noise at the root so games don't repeat. A batched path exists for CUDA.
 
 ## Training
 
