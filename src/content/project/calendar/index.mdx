@@ -6,6 +6,7 @@ stack: [Next.js, Vercel AI SDK, Google Calendar, Better Auth, Cloudflare Workers
 date: "2024-07-07"
 repository: nandan-varma/friday
 url: https://friday.nandanvarma.com
+coverAlt: "Friday chat: a request to block two hours on Thursday triggers listEvents then createEvent, and Deep work appears on the calendar at 15:00."
 published: true
 ---
 
@@ -13,9 +14,9 @@ Calendar apps make you do all the work. You work out when you're free, fill in t
 
 I led a 3-person team as technical lead on Friday: I scoped the features, split the work across three engineers and shipped it. The repository holds my side of that work, not the whole team's.
 
-## An agent with four tools
+## An agent with six tools
 
-The model doesn't parse dates out of prose. It calls structured functions: `listEvents`, `createEvent`, `updateEvent` and `deleteEvent`, run by a Vercel AI SDK `ToolLoopAgent`.
+The model doesn't parse dates out of prose. It calls structured functions: `listCalendars`, `listEvents`, `getTodayEvents`, `createEvent`, `updateEvent` and `deleteEvent`, run by a Vercel AI SDK `ToolLoopAgent`.
 
 "Sometime next week" and "after my morning meetings" are vague, so the agent reads your existing events first and then writes. That's the list, reason, mutate loop, and it's capped at 10 steps to bound cost and latency.
 
