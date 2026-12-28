@@ -6,8 +6,11 @@ stack: [Astro 7, Tailwind CSS 4, Preact, Cloudflare Workers, PostHog]
 date: "2023-03-28"
 repository: nandan-varma/portfolio
 url: https://www.nandan.fyi
+coverAlt: "An entry folder under src/content/project becomes the PushStack page and its markdown twin; an Accept: text/markdown header is rewritten to the .md file, served static with no Worker."
 published: true
 ---
+
+import Tokens from "./components/Tokens.astro";
 
 This site has been rebuilt more times than anything else I own. The last version had a canvas animation behind every page and a torch that followed the cursor. It looked cool for about four seconds, and then it was just in the way.
 
@@ -15,13 +18,17 @@ So this version does less. Every page is a static file. There's no client-side r
 
 ## One folder per project
 
-Every project and post is a folder: `src/content/project/pushstack/` holds the page, its cover image and any components only that page uses. Nothing in one folder imports from another. If two pages need the same thing, it moves into the shared components. The folder name is the URL, so there's nothing to register anywhere.
+Every project and post is a folder: `src/content/project/pushstack/` holds the page, its cover drawing and any components only that page uses. Nothing in one folder imports from another. If two pages need the same thing, it moves into the shared components. The folder name is the URL, so there's nothing to register anywhere.
 
-Covers are real: `pnpm cover <slug> <url>` opens the live site in a headless browser and saves a screenshot into the project's folder. Projects without a screen get a short code sample from their own repo instead.
+Covers are real: `pnpm screenshot <slug> <url> <name>` opens the live site in a headless browser and saves light and dark screenshots into the project's folder. Each project's `Cover.astro` draws the mechanism around them.
 
 ## Two themes, one set of names
 
-Colors, type, radii and motion live in one file of design tokens. Light and dark use the same names with different values, so no component ever asks which theme it's in. Muted text stays above 6:1 contrast in both, and the accent color only marks things; text gets a darker shade of it.
+Colors, type, radii and motion live in one file of design tokens. Light and dark use the same names with different values, so no component ever asks which theme it's in.
+
+<Tokens />
+
+Muted text stays above 6:1 contrast in both, and the accent color only marks things; text gets a darker shade of it.
 
 Page changes use the browser's own cross-document view transitions: a quick cross-fade, and a project's title slides from the list into the page header. Browsers without support just navigate. With reduced motion turned on, nothing moves.
 
