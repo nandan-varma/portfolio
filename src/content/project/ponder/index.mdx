@@ -5,8 +5,11 @@ kind: macOS app
 stack: [Tauri v2, Rust, React 19, TypeScript, xterm.js]
 date: "2026-10-05"
 repository: nandan-varma/ponder
+coverAlt: "Ponder's macOS window: the nebula project in list view with git change markers and the main branch chip, app.ts open in the syntax-highlighted preview, and a terminal that has followed the folder into src."
 published: true
 ---
+
+import Search from "./components/Search.astro";
 
 Every hour in a project I bounced between Finder, an editor, a terminal and `git status`, just to look at a folder. ponder puts those in one window: browse, preview, see what git thinks, and drop into a shell that is already in the right directory.
 
@@ -14,7 +17,9 @@ It is Apple Silicon only, macOS 13.3 or newer, and keyboard first. The source is
 
 ## Search that stays out of the way
 
-Search walks the tree in parallel with the `ignore` crate, so `.gitignore` is respected and `node_modules` and `.git` never show up as hits. Names are matched with `nucleo`, the fuzzy matcher from the Helix editor. A cold index streams partial results every 20,000 entries, so you see matches before the walk finishes. Keystrokes within 30 seconds reuse the walked index instead of walking again. Content search is capped by file count, file size and total bytes read, so a rare query over a huge tree cannot run away.
+Search walks the tree in parallel with the `ignore` crate, so `.gitignore` is respected and `node_modules` and `.git` never show up as hits. Names are matched with `nucleo`, the fuzzy matcher from the Helix editor. A cold walk streams matches before it finishes, and every part of a search has a budget so a rare query over a huge tree cannot run away.
+
+<Search />
 
 ## Native where it counts
 

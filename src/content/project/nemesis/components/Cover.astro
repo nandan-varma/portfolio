@@ -1,0 +1,75 @@
+---
+// The engine end to end: a real UCI session in the terminal (src/nemesis/engine/uci.py) beside the
+// network it plays with (src/nemesis/model/network.py): 19 planes in, ten residual blocks, a
+// 4,672-move policy head and a value head for the side to move. The log scrolls one copy of itself.
+import Window from "@/components/cover/Window.astro";
+import { motionSafe, ticker } from "@/lib/coverLoop";
+
+const events = [
+	["$ nemesis engine --sims 800", "muted"],
+	["uci", "muted"],
+	["id name Nemesis", "ink"],
+	["id author Nemesis Dev", "ink"],
+	["…", "muted"],
+	["uciok", "accent"],
+	["isready", "muted"],
+	["readyok", "accent"],
+];
+const STEP = 1000;
+const MOVE = 0.35;
+const css = ticker("nm-log", events.length, "1.75em", MOVE) + `.nm-track { animation: nm-log ${events.length * STEP}ms var(--ease-out-quart) infinite; }`;
+---
+
+<Window title="UCI session" class="cover-drift" style="left: 5%; top: 9%; width: 44%;">
+	<div class="nm-view">
+		<div class="nm-track">
+			{[...events, ...events].map(([line, tone]) => <p class:list={[tone === "muted" && "t-muted", tone === "accent" && "t-accent"]}>{line}</p>)}
+		</div>
+	</div>
+</Window>
+
+<Window title="NemesisNet" class="cover-lift" style="left: 51%; top: 28%; width: 45%;">
+	<div class="nm-net">
+		<p><span class="t-muted">in</span>     19 × 8 × 8</p>
+		<p class="t-muted">↓ Conv2d 19→256</p>
+		<p class="nm-blocks"><span>ResBlock</span><span>× 10</span></p>
+		<p><span class="t-muted">policy</span> 4,672 moves</p>
+		<p class="t-muted">  4,096 from-to</p>
+		<p class="t-muted">  + 576 underpromotions</p>
+		<p><span class="t-muted">value</span>  −1 … 1</p>
+		<p class="t-muted">  side to move</p>
+	</div>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.nm-view {
+		height: calc(8 * 1.75em);
+		overflow: hidden;
+		white-space: normal !important;
+	}
+	.nm-track p {
+		height: 1.75em;
+		white-space: pre;
+	}
+	.nm-net {
+		white-space: normal !important;
+	}
+	.nm-net p {
+		height: 1.75em;
+		white-space: pre;
+	}
+	.nm-blocks {
+		display: flex;
+		gap: 0.6em;
+	}
+	.nm-blocks span {
+		display: inline-flex;
+		align-items: center;
+		padding: 0 0.7em;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 0.5em;
+		background-color: var(--color-bg);
+	}
+</style>
