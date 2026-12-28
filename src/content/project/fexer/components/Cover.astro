@@ -1,8 +1,7 @@
 ---
-// Fexer's real App Store screenshot (Velvia 50 live in the viewfinder) beside the two pieces that
-// make that viewfinder and the saved photo agree: one RenderRecipe, applied by one ImagePipeline,
-// and a FrameProcessor mailbox that keeps the preview at the newest frame instead of a backlog.
-import Window from "@/components/cover/Window.astro";
+// Fexer's real App Store screenshot (Velvia 50 live in the viewfinder) beside the one thing that
+// makes that viewfinder and the saved photo agree: a single validated EditRecipe, expanded into a
+// RenderRecipe and run through the same ImagePipeline for the live preview and for export.
 import shot from "../assets/shot2.jpg";
 
 export interface Props {
@@ -25,23 +24,19 @@ const { eager = false } = Astro.props;
 	<p>  styleID: <span class="t-accent">"velvia"</span>, intensity: 1.0</p>
 	<p>)</p>
 	<p class="apply"><span class="t-muted">→</span> ImagePipeline.apply(source, recipe)</p>
-	<div class="outputs">
-		<span class="chip">Viewfinder · MTKView</span>
-		<span class="same t-muted">same graph</span>
-		<span class="chip">Export · HEIF / JPEG</span>
+	<div class="paths">
+		<div class="path">
+			<p class="t-muted">Viewfinder · live</p>
+			<p>FrameProcessor → MTKView</p>
+			<p class="t-muted">geometry: false · 60 fps</p>
+		</div>
+		<div class="path">
+			<p class="t-muted">Export · saved photo</p>
+			<p>ImageRenderer.export</p>
+			<p class="t-muted">HEIF (Display P3) · JPEG</p>
+		</div>
 	</div>
 </div>
-
-<Window title="FrameProcessor · one-frame mailbox" class="mailbox" style="left: 31%; top: 57%; width: 65%;">
-	<div class="flow">
-		<span class="node">AVCaptureVideoDataOutput</span>
-		<span class="t-faint">→</span>
-		<span class="node slot"><b>Mutex&lt;Snapshot&gt;</b><span class="t-muted">newest frame</span></span>
-		<span class="t-faint">→</span>
-		<span class="node">MTKView · 60 Hz</span>
-	</div>
-	<p class="t-muted note">A slow draw replaces the pending frame instead of queuing behind it.</p>
-</Window>
 
 <style>
 	.phone {
@@ -61,10 +56,10 @@ const { eager = false } = Astro.props;
 	}
 	.recipe {
 		position: absolute;
-		left: 31%;
-		top: 8%;
-		width: 65%;
-		padding: 1.2em 1.5em 1.3em;
+		left: 30%;
+		top: 24%;
+		width: 66%;
+		padding: 1.4em 1.6em 1.5em;
 		border: 1px solid var(--color-line);
 		border-radius: 0.8em;
 		background-color: var(--color-surface);
@@ -75,7 +70,7 @@ const { eager = false } = Astro.props;
 		align-items: baseline;
 		gap: 1em;
 		padding-bottom: 0.6em;
-		margin-bottom: 0.4em;
+		margin-bottom: 0.5em;
 		border-bottom: 1px solid var(--color-line);
 		white-space: nowrap;
 	}
@@ -86,64 +81,28 @@ const { eager = false } = Astro.props;
 		white-space: pre;
 	}
 	.apply {
-		margin-top: 0.5em;
-		padding-top: 0.5em;
+		margin-top: 0.6em;
+		padding-top: 0.6em;
 		border-top: 1px dashed var(--color-line);
 		color: var(--color-accent-ink);
 	}
-	.outputs {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.6em;
-		margin-top: 0.6em;
+	.paths {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1em;
+		margin-top: 0.9em;
 	}
-	.chip {
-		padding: 0.15em 0.7em;
-		border: 1px solid var(--color-line-strong);
-		border-radius: 999px;
+	.path {
+		padding: 0.7em 0.9em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.6em;
 		background-color: var(--color-bg);
-		font-family: var(--font-mono);
-		font-size: 0.9em;
-		white-space: nowrap;
 	}
-	.same {
-		font-size: 0.9em;
-	}
-	.flow {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.6em;
-	}
-	.node {
-		padding: 0.15em 0.7em;
-		border: 1px solid var(--color-line-strong);
-		border-radius: 0.45em;
-		background-color: var(--color-bg);
-		font-family: var(--font-mono);
-		font-size: 0.9em;
-		white-space: nowrap;
-	}
-	.slot {
-		display: inline-flex;
-		flex-direction: column;
-		padding: 0.3em 0.8em;
-		border-color: var(--color-accent);
-		background-color: var(--color-accent-soft);
-		line-height: 1.4;
-	}
-	.slot b {
-		font-weight: 500;
-		color: var(--color-accent-ink);
-	}
-	.slot span {
-		font-size: 0.85em;
-	}
-	.note {
-		margin-top: 0.5em;
+	.path p {
 		font-size: 0.92em;
-		white-space: normal !important;
+	}
+	.path p:first-child {
+		font-size: 0.82em;
 	}
 	@container (max-width: 480px) {
 		.phone {
@@ -153,31 +112,28 @@ const { eager = false } = Astro.props;
 		}
 		.recipe {
 			left: 30%;
-			top: 6%;
+			top: 7%;
 			width: 67%;
 			padding: 0.8em 0.9em;
-			font-size: 0.82em;
+			font-size: 0.8em;
 		}
 		.head .file,
-		.head span:nth-child(2),
-		.same,
-		.note {
+		.head span:nth-child(2) {
 			display: none;
 		}
 		.apply {
 			margin-top: 0.2em;
 			padding-top: 0.2em;
 		}
-		.outputs {
-			gap: 0.4em;
-			margin-top: 0.3em;
+		.paths {
+			gap: 0.5em;
+			margin-top: 0.4em;
 		}
-		.flow > .t-faint {
-			display: none;
+		.path {
+			padding: 0.4em 0.6em;
 		}
-		:global(.mailbox) {
-			top: 58% !important;
-			font-size: 0.9em;
+		.path p {
+			font-size: 0.86em;
 		}
 	}
 </style>

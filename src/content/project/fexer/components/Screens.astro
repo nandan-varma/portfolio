@@ -1,8 +1,7 @@
 ---
-// Fexer's three App Store screenshots from the repo (web/public/screenshots), cropped to the phone:
-// manual controls, the live look picker and the settings sheet. Static, lazy images.
+// The two App Store screenshots the cover doesn't use (web/public/screenshots), cropped to the
+// phone: the manual-controls viewfinder and the settings sheet. Static, lazy images.
 import controls from "../assets/shot1.jpg";
-import looks from "../assets/shot2.jpg";
 import settings from "../assets/shot3.jpg";
 
 const screens = [
@@ -10,11 +9,6 @@ const screens = [
 		image: controls,
 		label: "Pro camera controls",
 		alt: "Fexer's viewfinder on a desk and window: manual ISO, shutter and flash pills, white balance and focus on the right, .5x 1x 4x lenses and the shutter button.",
-	},
-	{
-		image: looks,
-		label: "Customizable filters",
-		alt: "The look drawer open in the viewfinder with Film selected: Velvia 50 highlighted at 100% strength beside None, Portra 400, Tri-X BW and Provia 100.",
 	},
 	{
 		image: settings,
@@ -39,7 +33,7 @@ const screens = [
 	.screens {
 		display: grid;
 		grid-auto-flow: column;
-		grid-auto-columns: minmax(9.5rem, 1fr);
+		grid-auto-columns: minmax(11rem, 1fr);
 		gap: 1rem;
 		overflow-x: auto;
 		scroll-snap-type: x mandatory;

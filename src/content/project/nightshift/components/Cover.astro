@@ -1,9 +1,9 @@
 ---
-// A day in Auto mode: the menu-bar popover (a real screenshot of the app, website/public/screenshots)
-// sits beside the 24-hour Kelvin curve the app draws from the same pure schedule functions. While
-// on screen a marker walks the curve through the night, the smoothstep-eased sunrise window, the
-// flat day, and the sunset window; the readout steps with it. Values are the app's defaults for
-// Seattle on 31 July 2026 (NOAA offline calculation: sunrise 05:46, sunset 20:46 PDT).
+// A day in Auto mode: the menu-bar popover (captured from the current app build in its sunset
+// transition for San Diego, 27 Dec 2026) sits beside the 24-hour Kelvin curve the app draws from
+// the same pure schedule functions. While on screen a marker walks the curve through the night, the
+// smoothstep-eased sunrise window, the flat day, and the sunset window; the readout steps with it.
+// Sunrise 06:49 and sunset 16:49 are the app's offline NOAA values for San Diego on that day.
 import Window from "@/components/cover/Window.astro";
 import popover from "../assets/popover.jpg";
 import { motionSafe, stepped } from "@/lib/coverLoop";
@@ -15,8 +15,8 @@ const { eager = false } = Astro.props;
 
 const DAY = 6500;
 const NIGHT = 2700;
-const sunrise = 5 + 46 / 60;
-const sunset = 20 + 46 / 60;
+const sunrise = 6 + 49 / 60;
+const sunset = 16 + 49 / 60;
 const halfWindow = 0.5; // 60-minute default transition, centered on the solar event
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const kelvinAt = (hour: number) => {
@@ -42,32 +42,46 @@ const y = (kelvin: number) => bottom - ((kelvin - 1800) / (6500 - 1800)) * (bott
 const samples = Array.from({ length: 97 }, (_, i) => kelvinAt(i / 4));
 const line = samples.map((k, i) => `${i === 0 ? "M" : "L"} ${x(i / 4).toFixed(1)} ${y(k).toFixed(1)}`).join(" ");
 
-// The marker moves in 30-minute steps; one value per step for the counter.
+// The marker starts at 16:44 (16.741 h), the moment the screenshot shows (5,028 K), then walks a
+// full day in 30-minute steps. At midnight it fades at the right edge and reappears on the left.
+const START = 16.741;
 const STEPS = 48;
 const STEP = 200;
 const LOOP = STEPS * STEP;
-const kelvins = Array.from({ length: STEPS }, (_, i) => Math.round(kelvinAt((i + 0.5) / 2)));
-const dotFrames = Array.from({ length: STEPS + 1 }, (_, i) => {
-	const hour = i / 2;
-	const at = (i / STEPS) * 100;
-	return `${at}% { transform: translate(${x(hour).toFixed(1)}px, ${y(kelvinAt(hour)).toFixed(1)}px); }`;
-}).join(" ");
-let css = `@keyframes tw-dot { ${dotFrames} }`;
-css += `.tw-dot { animation: tw-dot ${LOOP}ms linear infinite, tw-fade ${LOOP}ms linear infinite; }`;
-css += `@keyframes tw-fade { 0%, 100% { opacity: 0; } 1.5%, 96% { opacity: 1; } }`;
+const kelvins = Array.from({ length: STEPS }, (_, i) => Math.round(kelvinAt((START + i * 0.5) % 24)));
+const restKelvin = Math.round(kelvinAt(START));
+const frames: string[] = [];
+const at = (u: number, style: string) => frames.push(`${(Math.min(Math.max(u, 0), 1) * 100).toFixed(3)}% { ${style} }`);
+const wrapU = (24 - START) / 24;
+for (let i = 0; i <= STEPS; i++) {
+	const u = i / STEPS;
+	const t = (START + i * 0.5) % 24;
+	const move = `transform: translate(${x(t).toFixed(1)}px, ${y(kelvinAt(t)).toFixed(1)}px);`;
+	if (i === 15) continue; // replaced by the fade-and-jump pair below
+	at(u, `${move} opacity: 1;`);
+	if (i === 14) {
+		at(wrapU - 0.003, `transform: translate(${x(23.99).toFixed(1)}px, ${y(NIGHT).toFixed(1)}px); opacity: 1;`);
+		at(wrapU, `transform: translate(${x(24).toFixed(1)}px, ${y(NIGHT).toFixed(1)}px); opacity: 0;`);
+		at(wrapU + 0.0001, `transform: translate(${x(0).toFixed(1)}px, ${y(NIGHT).toFixed(1)}px); opacity: 0;`);
+		at(wrapU + 0.01, `transform: translate(${x(0.24).toFixed(1)}px, ${y(kelvinAt(0.24)).toFixed(1)}px); opacity: 1;`);
+	}
+}
+frames.sort((a, b) => parseFloat(a) - parseFloat(b));
+let css = `@keyframes tw-dot { ${frames.join(" ")} }`;
+css += `.tw-dot { animation: tw-dot ${LOOP}ms linear infinite; }`;
 css += stepped("tw-kelvin", "--cv-k", kelvins, 0.04);
 css += `.tw-kelvin { animation: tw-kelvin ${LOOP}ms steps(1, end) infinite; }`;
 ---
 
-<Window title="Twilight" chrome="mac" flush class="cover-drift" style="left: 6%; top: 7%; width: 23%;">
+<Window title="Twilight" chrome="mac" flush class="cover-drift" style="left: 4.5%; top: 5.5%; width: 19.5%;">
 	<img src={popover.src} width={popover.width} height={popover.height} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
 </Window>
 
 <div class="schedule cover-lift">
 	<div class="head">
 		<span class="t-accent">Auto</span>
-		<span class="t-muted mid">24-hour preview · Seattle</span>
-		<span class="t-muted">05:46 → 20:46</span>
+		<span class="t-muted mid">24-hour preview · San Diego</span>
+		<span class="t-muted">06:49 → 16:49</span>
 	</div>
 	<svg class="curve" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
 		<!-- warm (night) bands behind the curve, like ScheduleCurveView -->
@@ -83,12 +97,12 @@ css += `.tw-kelvin { animation: tw-kelvin ${LOOP}ms steps(1, end) infinite; }`;
 		<text class="label" x={CHART_W - 6} y={bottom + 16} text-anchor="end">24</text>
 		<text class="label" x={W - 4} y={y(DAY) + 4} text-anchor="end">6,500 K</text>
 		<text class="label" x={W - 4} y={y(NIGHT) + 4} text-anchor="end">2,700 K</text>
-		<circle class="tw-dot dot" r="6" cx="0" cy="0" style={`transform: translate(0px, ${y(NIGHT).toFixed(1)}px)`} />
+		<circle class="tw-dot dot" r="6" cx="0" cy="0" style={`transform: translate(${x(START).toFixed(1)}px, ${y(kelvinAt(START)).toFixed(1)}px)`} />
 	</svg>
 	<div class="foot">
 		<div>
 			<p class="t-muted">Display now</p>
-			<p class="readout"><span class="tw-kelvin" style="--cv-k: 2700"></span> K</p>
+			<p class="readout"><span class="tw-kelvin" style={`--cv-k: ${restKelvin}`}></span> K</p>
 		</div>
 		<div class="math t-muted">
 			<p>smoothstep(t) = t²(3 − 2t)</p>
@@ -103,7 +117,7 @@ css += `.tw-kelvin { animation: tw-kelvin ${LOOP}ms steps(1, end) infinite; }`;
 	<p>CGSetDisplayTransferByFormula(display,</p>
 	<p>  0, gain.red, 1, 0, gain.green, 1, 0, gain.blue, 1)</p>
 	<p class="t-muted">// re-applied on wake and display change</p>
-	<p class="t-muted">// restoreNeutral() on quit, SIGINT, SIGTERM</p>
+	<p class="t-muted">// restoreNeutral() on quit</p>
 </div>
 
 <Fragment set:html={motionSafe(css)} />
@@ -116,10 +130,10 @@ css += `.tw-kelvin { animation: tw-kelvin ${LOOP}ms steps(1, end) infinite; }`;
 	}
 	.schedule {
 		position: absolute;
-		left: 36%;
-		top: 9%;
-		width: 59%;
-		padding: 1.3em 1.5em 1.2em;
+		left: 26%;
+		top: 8%;
+		width: 70%;
+		padding: 1.1em 1.4em 1em;
 		border: 1px solid var(--color-line);
 		border-radius: 0.8em;
 		background-color: var(--color-surface);
@@ -138,7 +152,7 @@ css += `.tw-kelvin { animation: tw-kelvin ${LOOP}ms steps(1, end) infinite; }`;
 	.curve {
 		display: block;
 		width: 100%;
-		height: auto;
+		height: 13em;
 		overflow: visible;
 	}
 	.night {
@@ -201,10 +215,10 @@ css += `.tw-kelvin { animation: tw-kelvin ${LOOP}ms steps(1, end) infinite; }`;
 	}
 	.gamma {
 		position: absolute;
-		left: 47%;
-		top: 69%;
-		width: 48%;
-		padding: 0.9em 1.3em;
+		left: 26%;
+		top: 73%;
+		width: 70%;
+		padding: 0.8em 1.4em;
 		border: 1px solid var(--color-line);
 		border-radius: 0.8em;
 		background-color: var(--color-surface);
@@ -217,10 +231,13 @@ css += `.tw-kelvin { animation: tw-kelvin ${LOOP}ms steps(1, end) infinite; }`;
 	}
 	@container (max-width: 480px) {
 		.schedule {
-			left: 34%;
-			top: 10%;
-			width: 63%;
-			padding: 0.9em 1em 0.8em;
+			left: 27%;
+			top: 8%;
+			width: 69%;
+			padding: 0.8em 0.9em 0.7em;
+		}
+		.curve {
+			height: 9.5em;
 		}
 		.head .mid,
 		.math,
