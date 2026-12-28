@@ -1,0 +1,183 @@
+---
+// Fexer's real App Store screenshot (Velvia 50 live in the viewfinder) beside the two pieces that
+// make that viewfinder and the saved photo agree: one RenderRecipe, applied by one ImagePipeline,
+// and a FrameProcessor mailbox that keeps the preview at the newest frame instead of a backlog.
+import Window from "@/components/cover/Window.astro";
+import shot from "../assets/shot2.jpg";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+---
+
+<figure class="phone">
+	<img src={shot.src} width={shot.width} height={shot.height} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
+</figure>
+
+<div class="recipe cover-lift">
+	<div class="head">
+		<span class="t-accent">RenderRecipe</span>
+		<span class="t-muted">EditRecipe.validated</span>
+		<span class="file t-muted">fuji_velvia_50.cube</span>
+	</div>
+	<p><span class="t-muted">edit:</span> EditRecipe(</p>
+	<p>  styleID: <span class="t-accent">"velvia"</span>, intensity: 1.0</p>
+	<p>)</p>
+	<p class="apply"><span class="t-muted">→</span> ImagePipeline.apply(source, recipe)</p>
+	<div class="outputs">
+		<span class="chip">Viewfinder · MTKView</span>
+		<span class="same t-muted">same graph</span>
+		<span class="chip">Export · HEIF / JPEG</span>
+	</div>
+</div>
+
+<Window title="FrameProcessor · one-frame mailbox" class="mailbox" style="left: 31%; top: 57%; width: 65%;">
+	<div class="flow">
+		<span class="node">AVCaptureVideoDataOutput</span>
+		<span class="t-faint">→</span>
+		<span class="node slot"><b>Mutex&lt;Snapshot&gt;</b><span class="t-muted">newest frame</span></span>
+		<span class="t-faint">→</span>
+		<span class="node">MTKView · 60 Hz</span>
+	</div>
+	<p class="t-muted note">A slow draw replaces the pending frame instead of queuing behind it.</p>
+</Window>
+
+<style>
+	.phone {
+		position: absolute;
+		left: 6%;
+		top: 8.5%;
+		width: 20.5%;
+		margin: 0;
+		overflow: hidden;
+		border-radius: 13.5% / 6.4%;
+		box-shadow: var(--shadow-card);
+	}
+	.phone img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	.recipe {
+		position: absolute;
+		left: 31%;
+		top: 8%;
+		width: 65%;
+		padding: 1.2em 1.5em 1.3em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.8em;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+	}
+	.head {
+		display: flex;
+		align-items: baseline;
+		gap: 1em;
+		padding-bottom: 0.6em;
+		margin-bottom: 0.4em;
+		border-bottom: 1px solid var(--color-line);
+		white-space: nowrap;
+	}
+	.file {
+		margin-left: auto;
+	}
+	.recipe p {
+		white-space: pre;
+	}
+	.apply {
+		margin-top: 0.5em;
+		padding-top: 0.5em;
+		border-top: 1px dashed var(--color-line);
+		color: var(--color-accent-ink);
+	}
+	.outputs {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.6em;
+		margin-top: 0.6em;
+	}
+	.chip {
+		padding: 0.15em 0.7em;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 999px;
+		background-color: var(--color-bg);
+		font-family: var(--font-mono);
+		font-size: 0.9em;
+		white-space: nowrap;
+	}
+	.same {
+		font-size: 0.9em;
+	}
+	.flow {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.6em;
+	}
+	.node {
+		padding: 0.15em 0.7em;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 0.45em;
+		background-color: var(--color-bg);
+		font-family: var(--font-mono);
+		font-size: 0.9em;
+		white-space: nowrap;
+	}
+	.slot {
+		display: inline-flex;
+		flex-direction: column;
+		padding: 0.3em 0.8em;
+		border-color: var(--color-accent);
+		background-color: var(--color-accent-soft);
+		line-height: 1.4;
+	}
+	.slot b {
+		font-weight: 500;
+		color: var(--color-accent-ink);
+	}
+	.slot span {
+		font-size: 0.85em;
+	}
+	.note {
+		margin-top: 0.5em;
+		font-size: 0.92em;
+		white-space: normal !important;
+	}
+	@container (max-width: 480px) {
+		.phone {
+			left: 5%;
+			top: 10%;
+			width: 21%;
+		}
+		.recipe {
+			left: 30%;
+			top: 6%;
+			width: 67%;
+			padding: 0.8em 0.9em;
+			font-size: 0.82em;
+		}
+		.head .file,
+		.head span:nth-child(2),
+		.same,
+		.note {
+			display: none;
+		}
+		.apply {
+			margin-top: 0.2em;
+			padding-top: 0.2em;
+		}
+		.outputs {
+			gap: 0.4em;
+			margin-top: 0.3em;
+		}
+		.flow > .t-faint {
+			display: none;
+		}
+		:global(.mailbox) {
+			top: 58% !important;
+			font-size: 0.9em;
+		}
+	}
+</style>

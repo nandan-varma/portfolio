@@ -1,0 +1,75 @@
+---
+// Fexer's three App Store screenshots from the repo (web/public/screenshots), cropped to the phone:
+// manual controls, the live look picker and the settings sheet. Static, lazy images.
+import controls from "../assets/shot1.jpg";
+import looks from "../assets/shot2.jpg";
+import settings from "../assets/shot3.jpg";
+
+const screens = [
+	{
+		image: controls,
+		label: "Pro camera controls",
+		alt: "Fexer's viewfinder on a desk and window: manual ISO, shutter and flash pills, white balance and focus on the right, .5x 1x 4x lenses and the shutter button.",
+	},
+	{
+		image: looks,
+		label: "Customizable filters",
+		alt: "The look drawer open in the viewfinder with Film selected: Velvia 50 highlighted at 100% strength beside None, Portra 400, Tri-X BW and Provia 100.",
+	},
+	{
+		image: settings,
+		label: "Extensive settings",
+		alt: "Fexer's settings sheet: HEIF format, HDR on, Save Location on, volume button as shutter, self-timer, burst frames 10 and preview after shot.",
+	},
+];
+---
+
+<div class="screens my-10" role="list" aria-label="Fexer screens">
+	{
+		screens.map(({ image, label, alt }) => (
+			<figure class="screen" role="listitem">
+				<img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" decoding="async" />
+				<figcaption class="eyebrow mt-3 text-center">{label}</figcaption>
+			</figure>
+		))
+	}
+</div>
+
+<style>
+	.screens {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(9.5rem, 1fr);
+		gap: 1rem;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+		margin-inline: -1.25rem;
+		padding-inline: 1.25rem;
+		scroll-padding-inline: 1.25rem;
+	}
+	.screens::-webkit-scrollbar {
+		display: none;
+	}
+	@media (min-width: 640px) {
+		.screens {
+			grid-auto-columns: 1fr;
+			overflow: visible;
+			margin-inline: 0;
+			padding-inline: 0;
+		}
+	}
+	.screen {
+		margin: 0;
+		scroll-snap-align: start;
+	}
+	/* The App Store shots already carry the iPhone body; the radius clips their light backdrop. */
+	.screen img {
+		display: block;
+		width: 100%;
+		height: auto;
+		margin: 0;
+		border-radius: 13.5% / 6.4%;
+		box-shadow: var(--shadow-card);
+	}
+</style>
