@@ -1,0 +1,193 @@
+---
+// The hotkey path and the launcher itself. HotkeyService.swift listens with a CGEventTap
+// (.headInsertEventTap, options: .defaultTap) for keyCode 49 with .maskAlternate (Option + Space)
+// and swallows it with `return nil`; AppDelegate.swift shows the LauncherWindow (680 × 480,
+// .nonactivatingPanel). The panel is a real capture of SwiftLaunch's ContentView for the query
+// "set": Commands, Apps and Windows, light and dark. While on screen: press, the key is swallowed,
+// and the panel appears.
+import Shot from "@/components/cover/Shot.astro";
+import light from "../assets/panel-light.webp";
+import dark from "../assets/panel-dark.webp";
+import { during, motionSafe } from "@/lib/coverLoop";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+
+const LOOP = 5200;
+const on = "opacity: 1;";
+const off = "opacity: 0;";
+
+let css = "";
+// The panel is up at rest; it fades out, the hotkey is pressed, and it comes back.
+css += `@keyframes sl-panel {
+	0%, 8% { opacity: 1; transform: none; }
+	12%, 26% { opacity: 0; transform: translateY(0.7em) scale(0.985); }
+	36%, 100% { opacity: 1; transform: none; }
+}
+.sl-panel { animation: sl-panel ${LOOP}ms var(--ease-out-quart) infinite; }`;
+// The two keycaps go down together.
+css += `@keyframes sl-key {
+	0%, 14% { transform: none; background-color: var(--color-surface); border-color: var(--color-line); }
+	17%, 24% { transform: translateY(0.14em) scale(0.96); background-color: var(--color-accent-soft); border-color: var(--color-accent); }
+	28%, 100% { transform: none; background-color: var(--color-surface); border-color: var(--color-line); }
+}
+.sl-key { animation: sl-key ${LOOP}ms linear infinite; }`;
+// A pulse runs down each connector in turn: keys -> tap, tap -> window.
+css += `@keyframes sl-wire-1 {
+	0%, 15% { transform: scaleY(0); opacity: 0; }
+	16% { transform: scaleY(0); opacity: 1; }
+	23% { transform: scaleY(1); opacity: 1; }
+	26% { transform: scaleY(1); opacity: 0; }
+	28%, 100% { transform: scaleY(0); opacity: 0; }
+}
+@keyframes sl-wire-2 {
+	0%, 22% { transform: scaleY(0); opacity: 0; }
+	23% { transform: scaleY(0); opacity: 1; }
+	28% { transform: scaleY(1); opacity: 1; }
+	30% { transform: scaleY(1); opacity: 0; }
+	32%, 100% { transform: scaleY(0); opacity: 0; }
+}
+.sl-wire-1 { animation: sl-wire-1 ${LOOP}ms linear infinite; }
+.sl-wire-2 { animation: sl-wire-2 ${LOOP}ms linear infinite; }`;
+css += during("sl-tap-lit", 0.16, 0.3, on, off, 0.025);
+css += during("sl-window-lit", 0.29, 0.08, on, off, 0.02);
+css += `.sl-tap-lit { animation: sl-tap-lit ${LOOP}ms linear infinite; } .sl-window-lit { animation: sl-window-lit ${LOOP}ms linear infinite; }`;
+---
+
+<div class="flow cover-drift">
+	<div class="keys">
+		<kbd class="key sl-key">⌥</kbd>
+		<kbd class="key sl-key">Space</kbd>
+	</div>
+	<p class="hint t-muted">keyCode 49 · .maskAlternate</p>
+
+	<span class="wire"><i class="sl-wire-1"></i></span>
+
+	<div class="tap">
+		<span class="lit sl-tap-lit" aria-hidden="true"></span>
+		<p class="t-muted">HotkeyService.swift</p>
+		<p>CGEventTap</p>
+		<p class="t-muted">options: .defaultTap</p>
+		<p class="swallow t-accent">return nil</p>
+	</div>
+
+	<span class="wire"><i class="sl-wire-2"></i></span>
+
+	<div class="window">
+		<span class="lit sl-window-lit" aria-hidden="true"></span>
+		<p>LauncherWindow</p>
+		<p class="t-muted">680 × 480 · nonactivating</p>
+	</div>
+</div>
+
+<div class="panel cover-lift sl-panel">
+	<Shot light={light} dark={dark} eager={eager} />
+</div>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.flow {
+		position: absolute;
+		left: 5%;
+		top: 13%;
+		width: 33%;
+	}
+	.keys {
+		display: flex;
+		align-items: center;
+		gap: 0.5em;
+	}
+	.key {
+		display: inline-flex;
+		align-items: center;
+		height: 2em;
+		padding: 0 0.7em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.45em;
+		background-color: var(--color-surface);
+		box-shadow: 0 0.14em 0 var(--color-line-strong);
+		color: var(--color-ink);
+		font-family: var(--font-mono);
+		font-size: 1em;
+		line-height: 1;
+	}
+	.hint {
+		margin-top: 0.6em;
+		font-size: 0.8em;
+		line-height: 1.5;
+		white-space: nowrap;
+	}
+	.wire {
+		position: relative;
+		display: block;
+		width: 1px;
+		height: 1.8em;
+		margin-left: 1.4em;
+		background-color: var(--color-line-strong);
+	}
+	.wire i {
+		position: absolute;
+		inset: 0;
+		transform-origin: top;
+		background-color: var(--color-accent);
+		opacity: 0;
+	}
+	.tap,
+	.window {
+		position: relative;
+		width: fit-content;
+		padding: 0.55em 1em 0.65em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.7em;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+	}
+	.window {
+		padding: 0.5em 1em 0.6em;
+	}
+	.tap p,
+	.window p {
+		position: relative;
+		line-height: 1.7;
+		white-space: nowrap;
+	}
+	.tap p:first-of-type {
+		font-size: 0.8em;
+	}
+	.window p:last-child {
+		font-size: 0.8em;
+	}
+	.swallow {
+		font-weight: 600;
+	}
+	/* Accent wash on the tap and the window as the pulse arrives. */
+	.lit {
+		position: absolute;
+		inset: -1px;
+		border: 1px solid var(--color-accent);
+		border-radius: inherit;
+		background-color: var(--color-accent-soft);
+		opacity: 0;
+		pointer-events: none;
+	}
+	.panel {
+		position: absolute;
+		left: 40%;
+		top: 11%;
+		width: 55.5%;
+		overflow: hidden;
+		border: 1px solid var(--color-line);
+		border-radius: 0.9em;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+	}
+	.panel :global(picture),
+	.panel :global(img) {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+</style>
