@@ -1,0 +1,266 @@
+---
+// One player, three targets. The Now Playing screen is drawn from app/src/ui/now_playing.rs and
+// theme.rs, showing a real trending track from the catalogue API (GET /trending/songs?language=hindi,
+// Dec 2026: "Shararat" from Dhurandhar, 224 s = 3:44, 1:12 elapsed). Beside it, the real exports
+// at the top of player/src/lib.rs: the same player::Player path resolves to AVPlayer on Apple
+// platforms and HtmlAudioElement on wasm. While on screen the active target steps macOS, iPhone,
+// web, and the matching cfg export lights up. Nothing on the player changes.
+import Window from "@/components/cover/Window.astro";
+import { during, motionSafe } from "@/lib/coverLoop";
+
+const targets = [
+	{ name: "macOS", backend: "AVPlayer", cfg: "apple" },
+	{ name: "iPhone", backend: "AVPlayer", cfg: "apple" },
+	{ name: "web", backend: "HtmlAudioElement", cfg: "wasm" },
+];
+const code: { text: string; cfg?: "apple" | "wasm" }[] = [
+	{ text: "#[cfg(target_vendor = \"apple\")]", cfg: "apple" },
+	{ text: "mod apple;", cfg: "apple" },
+	{ text: "#[cfg(target_family = \"wasm\")]", cfg: "wasm" },
+	{ text: "mod web;", cfg: "wasm" },
+	{ text: "#[cfg(target_vendor = \"apple\")]", cfg: "apple" },
+	{ text: "pub use apple::Player;", cfg: "apple" },
+	{ text: "#[cfg(target_family = \"wasm\")]", cfg: "wasm" },
+	{ text: "pub use web::Player;", cfg: "wasm" },
+];
+const STEP = 1400;
+const MOVE = 0.18;
+const N = targets.length;
+const LOOP = N * STEP;
+const lit = "border-color: var(--color-accent); color: var(--color-accent-ink); background-color: var(--color-accent-soft);";
+const plain = "border-color: var(--color-line); color: var(--color-ink); background-color: var(--color-surface);";
+const codeOn = "background-color: var(--color-accent-soft); color: var(--color-accent-ink);";
+const codeOff = "background-color: transparent; color: var(--color-ink);";
+let css = "";
+targets.forEach((_, i) => {
+	const from = i === 0 ? 1 - MOVE / 2 / N : (i - MOVE / 2) / N;
+	const to = (i + 1 - MOVE / 2) / N;
+	css += during(`mu-chip-${i}`, from, to, lit, plain, 0.02) + `.mu-chip-${i} { animation: mu-chip-${i} ${LOOP}ms linear infinite; }`;
+});
+// The two exports light for the targets that compile them: apple for macOS and iPhone, wasm for web.
+css += during("mu-apple", (1 - MOVE / 2) / N, (2 - MOVE / 2) / N, codeOn, codeOff, 0.015) + `.mu-apple { animation: mu-apple ${LOOP}ms linear infinite; }`;
+css += during("mu-wasm", (2 - MOVE / 2) / N, (3 - MOVE / 2) / N, codeOn, codeOff, 0.015) + `.mu-wasm { animation: mu-wasm ${LOOP}ms linear infinite; }`;
+---
+
+<Window chrome="mac" title="Music" flush class="cover-drift" style="left: 4%; top: 9%; width: 47%;">
+	<div class="mu">
+		<div class="mu-top">
+			<div class="mu-art" aria-hidden="true"><span>♪</span></div>
+			<div class="mu-info">
+				<p class="mu-title">Shararat</p>
+				<p class="mu-artist">Shashwat Sachdev</p>
+				<p class="mu-meta">Dhurandhar · 2025</p>
+			</div>
+			<svg class="mu-icon mu-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
+		</div>
+
+		<div class="mu-seek">
+			<div class="mu-track"><span class="mu-fill"></span></div>
+			<div class="mu-times"><span>1:12</span><span>-2:32</span></div>
+		</div>
+
+		<div class="mu-transport">
+			<svg class="mu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 14 4 4-4 4M18 2l4 4-4 4M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22M2 6h1.972a4 4 0 0 1 3.6 2.2M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" /></svg>
+			<svg class="mu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 20 9 12l10-8v16Z" /><path d="M5 19V5" /></svg>
+			<span class="mu-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 3 14 9-14 9V3Z" /></svg></span>
+			<svg class="mu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 4 10 8-10 8V4Z" /><path d="M19 5v14" /></svg>
+			<svg class="mu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" /></svg>
+		</div>
+
+		<div class="mu-bottom">
+			<span>“ Lyrics</span>
+			<span class="t-muted">Queue · 24</span>
+			<span class="t-muted">320 kbps</span>
+		</div>
+	</div>
+</Window>
+
+<ul class="mu-targets">
+	{
+		targets.map((target, i) => (
+			<li class:list={[`mu-chip-${i}`]}>
+				<span class="mu-name">{target.name}</span>
+				<span class="mu-backend">{target.backend}</span>
+			</li>
+		))
+	}
+</ul>
+
+<Window title="player/src/lib.rs" class="cover-lift" style="left: 55%; top: 41%; width: 41%;">
+	{
+		code.map((line) =>
+			line.cfg ? (
+				<p class:list={["mu-line", `mu-${line.cfg}`]}>{line.text}</p>
+			) : (
+				<p class="mu-line">{line.text || " "}</p>
+			),
+		)
+	}
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.mu {
+		display: flex;
+		flex-direction: column;
+		gap: 1.1em;
+		height: 100%;
+		padding: 1.35em 1.5em 1.2em;
+		white-space: normal !important;
+		font-family: var(--font-sans);
+	}
+	.mu-top {
+		display: flex;
+		align-items: flex-start;
+		gap: 1.1em;
+	}
+	.mu-art {
+		display: grid;
+		flex-shrink: 0;
+		place-items: center;
+		width: 7.6em;
+		height: 7.6em;
+		border-radius: 0.9em;
+		background:
+			radial-gradient(circle at 30% 25%, var(--color-accent-soft), transparent 60%),
+			linear-gradient(140deg, var(--color-subtle), var(--color-bg));
+		border: 1px solid var(--color-line);
+		color: var(--color-accent-ink);
+	}
+	.mu-art span {
+		font-size: 3.2em;
+		line-height: 1;
+	}
+	.mu-info {
+		flex: 1;
+		min-width: 0;
+		padding-top: 0.2em;
+	}
+	.mu-title {
+		font-size: 1.75em;
+		font-weight: 600;
+		line-height: 1.15;
+		letter-spacing: -0.02em;
+	}
+	.mu-artist {
+		margin-top: 0.5em;
+		font-size: 1.05em;
+		color: var(--color-muted);
+	}
+	.mu-meta {
+		margin-top: 0.35em;
+		font-size: 0.9em;
+		color: var(--color-muted);
+	}
+	.mu-icon {
+		flex-shrink: 0;
+		width: 1.5em;
+		height: 1.5em;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		color: var(--color-ink);
+	}
+	.mu-heart {
+		width: 1.6em;
+		height: 1.6em;
+		margin-top: 0.2em;
+		color: var(--color-accent-ink);
+		fill: var(--color-accent-ink);
+	}
+	.mu-seek {
+		margin-top: 0.1em;
+	}
+	.mu-track {
+		height: 0.35em;
+		overflow: hidden;
+		border-radius: 999px;
+		background-color: var(--color-line);
+	}
+	.mu-fill {
+		display: block;
+		width: 32%;
+		height: 100%;
+		border-radius: 999px;
+		background-color: var(--color-accent);
+	}
+	.mu-times {
+		display: flex;
+		justify-content: space-between;
+		margin-top: 0.5em;
+		font-family: var(--font-mono);
+		font-size: 0.85em;
+		color: var(--color-muted);
+	}
+	.mu-transport {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 1.5em;
+	}
+	.mu-play {
+		display: grid;
+		place-items: center;
+		width: 3.4em;
+		height: 3.4em;
+		border-radius: 999px;
+		background-color: var(--color-ink);
+		color: var(--color-surface);
+	}
+	.mu-play svg {
+		width: 1.5em;
+		height: 1.5em;
+		margin-left: 0.15em;
+		fill: currentColor;
+	}
+	.mu-bottom {
+		display: flex;
+		justify-content: space-between;
+		gap: 1em;
+		padding-top: 0.9em;
+		border-top: 1px solid var(--color-line);
+		font-family: var(--font-mono);
+		font-size: 0.85em;
+		color: var(--color-ink);
+		white-space: nowrap;
+	}
+	.mu-targets {
+		position: absolute;
+		left: 55%;
+		top: 10%;
+		display: flex;
+		flex-direction: column;
+		gap: 0.65em;
+		width: 41%;
+	}
+	.mu-targets li {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.8em;
+		padding: 0.55em 0.95em;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+		white-space: nowrap;
+	}
+	.mu-name {
+		font-family: var(--font-sans);
+		font-size: 0.95em;
+		font-weight: 600;
+	}
+	.mu-backend {
+		font-family: var(--font-mono);
+		font-size: 0.8em;
+		opacity: 0.8;
+	}
+	.mu-line {
+		margin: 0 -0.45em;
+		padding: 0 0.45em;
+		border-radius: 0.2em;
+	}
+</style>

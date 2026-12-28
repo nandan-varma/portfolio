@@ -1,0 +1,290 @@
+---
+// The Now Playing sheet as one number, progress 0 to 1 (app/src/router.rs, ui/motion.rs,
+// ui/shell.rs): a finger drags it, letting go hands the same value and its velocity to
+// SpringConfig::new(420, 38, 1), stepped every 8 ms. The pill hides at 0.3, the tab bar at
+// 0.45, sheet content is opaque by 0.65. Drawing only, tokens only.
+const facts = [
+	["release commits if", "progress > 0.2 or flick > 14 px"],
+	["spring", "420, 38, 1 · stepped every 8 ms"],
+	["pill / tab bar hide at", "0.3 / 0.45"],
+	["content fully opaque by", "0.65"],
+];
+---
+
+<figure class="my-10" aria-labelledby="music-sheet-caption">
+	<figcaption id="music-sheet-caption" class="sr-only">
+		One progress value moves the Now Playing sheet from the mini player pill (0) through a drag at 0.5 to a full-screen player (1). Letting go past 0.2 progress
+		or a fast flick hands it to a spring stepped every 8 milliseconds; the pill hides at 0.3, the tab bar at 0.45 and sheet content is fully opaque by 0.65.
+	</figcaption>
+
+	<div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
+		<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+			<span class="eyebrow">Now Playing sheet</span>
+			<span class="font-mono text-xs text-muted">progress: 0 → 1</span>
+		</div>
+
+		<div class="mt-5 grid grid-cols-3 gap-2 sm:gap-5">
+			<div class="stage">
+				<div class="phone">
+					<span class="row w-3/4"></span>
+					<span class="row w-1/2"></span>
+					<span class="row w-2/3"></span>
+					<span class="mini">
+						<i class="thumb"></i>
+						<span class="mini-lines"><b></b><em></em></span>
+						<i class="play-dot"></i>
+					</span>
+					<span class="tabs"><i></i><i></i><i></i></span>
+				</div>
+				<p class="cap"><b>0</b> mini player</p>
+			</div>
+
+			<div class="stage">
+				<div class="phone">
+					<span class="row w-3/4"></span>
+					<span class="row w-1/2"></span>
+					<span class="row w-2/3"></span>
+					<span class="scrim"></span>
+					<span class="sheet half">
+						<i class="grab"></i>
+						<span class="art art-sm"></span>
+						<span class="sline w-2/3"></span>
+						<span class="sline w-1/2"></span>
+					</span>
+				</div>
+				<p class="cap"><b>0.5</b> dragging</p>
+			</div>
+
+			<div class="stage">
+				<div class="phone">
+					<span class="sheet full">
+						<i class="grab"></i>
+						<span class="art"></span>
+						<span class="sline w-2/3"></span>
+						<span class="sline w-1/2"></span>
+						<span class="seek"><i></i></span>
+						<span class="transport"><i></i><i class="big"></i><i></i></span>
+					</span>
+				</div>
+				<p class="cap"><b>1</b> full player</p>
+			</div>
+		</div>
+
+		<dl class="mt-5 grid gap-x-6 gap-y-2 border-t border-line pt-4 font-mono text-xs sm:grid-cols-2">
+			{
+				facts.map(([label, value]) => (
+					<div class="flex flex-wrap items-baseline justify-between gap-x-3">
+						<dt class="text-muted">{label}</dt>
+						<dd class="text-ink">{value}</dd>
+					</div>
+				))
+			}
+		</dl>
+	</div>
+</figure>
+
+<style>
+	.stage {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.phone {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.45em;
+		width: 5.6em;
+		height: 10.4em;
+		padding: 0.9em 0.55em 0.55em;
+		overflow: hidden;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 1.1em;
+		background-color: var(--color-bg);
+		font-size: 0.9375rem;
+	}
+	.row {
+		align-self: flex-start;
+		height: 0.36em;
+		border-radius: 999px;
+		background-color: var(--color-line);
+	}
+	.w-1\/2 {
+		width: 50%;
+	}
+	.w-2\/3 {
+		width: 66%;
+	}
+	.w-3\/4 {
+		width: 75%;
+	}
+	.mini {
+		display: flex;
+		align-items: center;
+		gap: 0.35em;
+		width: 100%;
+		margin-top: auto;
+		padding: 0.32em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.55em;
+		background-color: var(--color-surface);
+	}
+	.thumb {
+		flex-shrink: 0;
+		width: 1.45em;
+		height: 1.45em;
+		border-radius: 0.3em;
+		background: linear-gradient(140deg, var(--color-accent-soft), var(--color-subtle));
+	}
+	.mini-lines {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 0.25em;
+	}
+	.mini-lines b,
+	.mini-lines em {
+		display: block;
+		height: 0.3em;
+		border-radius: 999px;
+		background-color: var(--color-line-strong);
+	}
+	.mini-lines em {
+		width: 62%;
+		background-color: var(--color-line);
+	}
+	.play-dot {
+		flex-shrink: 0;
+		width: 0.72em;
+		height: 0.72em;
+		border-radius: 999px;
+		background-color: var(--color-ink);
+	}
+	.tabs {
+		display: flex;
+		justify-content: space-around;
+		width: 100%;
+		padding-top: 0.15em;
+	}
+	.tabs i {
+		width: 0.42em;
+		height: 0.42em;
+		border-radius: 999px;
+		background-color: var(--color-line-strong);
+	}
+	.tabs i:first-child {
+		background-color: var(--color-accent-ink);
+	}
+	.scrim {
+		position: absolute;
+		inset: 0;
+		background-color: color-mix(in oklab, var(--color-bg) 55%, transparent);
+	}
+	.sheet {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.4em;
+		border: 1px solid var(--color-line);
+		border-bottom: 0;
+		background-color: var(--color-surface);
+	}
+	.sheet.half {
+		height: 48%;
+		padding: 0.45em 0.7em;
+		border-radius: 0.9em 0.9em 0 0;
+		background-color: color-mix(in oklab, var(--color-surface) 82%, var(--color-bg));
+	}
+	.sheet.full {
+		top: 0;
+		height: 100%;
+		padding: 0.6em 0.75em;
+		border: 0;
+		border-radius: 1.1em;
+		background-color: var(--color-bg);
+	}
+	.grab {
+		width: 1.5em;
+		height: 0.2em;
+		border-radius: 999px;
+		background-color: var(--color-line-strong);
+	}
+	.art {
+		width: 68%;
+		aspect-ratio: 1;
+		margin-top: 0.3em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.55em;
+		background:
+			radial-gradient(circle at 30% 25%, var(--color-accent-soft), transparent 60%),
+			linear-gradient(140deg, var(--color-subtle), var(--color-surface));
+	}
+	.art-sm {
+		width: 42%;
+		margin-top: 0.1em;
+	}
+	.sline {
+		height: 0.36em;
+		border-radius: 999px;
+		background-color: var(--color-line-strong);
+	}
+	.seek {
+		width: 82%;
+		height: 0.24em;
+		margin-top: 0.25em;
+		overflow: hidden;
+		border-radius: 999px;
+		background-color: var(--color-line);
+	}
+	.seek i {
+		display: block;
+		width: 34%;
+		height: 100%;
+		background-color: var(--color-accent);
+	}
+	.transport {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.55em;
+		margin-top: auto;
+		padding-bottom: 0.2em;
+	}
+	.transport i {
+		width: 0.5em;
+		height: 0.5em;
+		border-radius: 999px;
+		background-color: var(--color-line-strong);
+	}
+	.transport i.big {
+		width: 1.15em;
+		height: 1.15em;
+		background-color: var(--color-ink);
+	}
+	.cap {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		color: var(--color-muted);
+		text-align: center;
+		white-space: nowrap;
+	}
+	.cap b {
+		font-weight: 600;
+		color: var(--color-ink);
+	}
+	@media (min-width: 640px) {
+		.phone {
+			font-size: 1.0625rem;
+		}
+		.cap {
+			font-size: 0.75rem;
+		}
+	}
+</style>

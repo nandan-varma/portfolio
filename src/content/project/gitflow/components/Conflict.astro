@@ -1,0 +1,114 @@
+---
+// One conflict, from the file to the three-pane editor (src-tauri/src/git/conflict.rs
+// parse_conflicts + src/components/conflict/ConflictEditor.tsx). The middle diff3 base section
+// is parsed and discarded; ours and theirs become two ConflictBlocks. Pane labels and buttons
+// are the real ones from ConflictEditor.tsx. Static, tokens only.
+---
+
+<figure class="my-10" aria-labelledby="gitflow-conflict-caption">
+	<figcaption id="gitflow-conflict-caption" class="sr-only">
+		A conflict in the working tree has an ours side and a theirs side between markers in the file. The parser discards the diff3 base section and splits it
+		into blocks. The editor shows Ours (Current) on the left, an editable Result in the middle and Theirs (Incoming) on the right, with Use Ours, Use Theirs
+		and Mark Resolved buttons. Merge, rebase and cherry-pick conflicts all open this same editor.
+	</figcaption>
+
+	<div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
+		<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+			<span class="eyebrow">conflict.rs · parse_conflicts</span>
+			<span class="font-mono text-xs text-muted">a conflict block in the file</span>
+		</div>
+
+		<pre class="file mt-4"><span class="t-muted">&lt;&lt;&lt;&lt;&lt;&lt;&lt; ours</span>
+<span>a</span>
+<span class="base t-faint">||||||| base</span>
+<span class="base t-faint">b</span>
+<span class="t-muted">=======</span>
+<span>c</span>
+<span class="t-muted">&gt;&gt;&gt;&gt;&gt;&gt;&gt; theirs</span></pre>
+
+		<div class="mt-3 grid gap-2 sm:grid-cols-3">
+			<div class="pane">
+				<p class="pane-head">Ours (Current)</p>
+				<p class="pane-body">a</p>
+				<span class="pane-btn">▶ Use Ours</span>
+			</div>
+			<div class="pane pane-result">
+				<p class="pane-head">Result — edit freely</p>
+				<p class="pane-body">a</p>
+				<span class="pane-btn pane-btn-primary">✓ Mark Resolved</span>
+			</div>
+			<div class="pane">
+				<p class="pane-head">Theirs (Incoming)</p>
+				<p class="pane-body">c</p>
+				<span class="pane-btn">▶ Use Theirs</span>
+			</div>
+		</div>
+
+		<p class="mt-3 font-mono text-xs text-muted">The diff3 base (<span class="t-faint">||||||| base</span>) is parsed and dropped; only ours and theirs reach the panes.</p>
+	</div>
+</figure>
+
+<style>
+	.file {
+		margin: 0;
+		padding: 0.75rem 0.9rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-md);
+		background-color: var(--color-bg);
+		font-family: var(--font-mono);
+		font-size: 0.8125rem;
+		line-height: 1.7;
+		overflow-x: auto;
+	}
+	.file span {
+		display: block;
+		white-space: pre;
+	}
+	.pane {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+		padding: 0.7rem 0.8rem 0.8rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-lg);
+		background-color: var(--color-bg);
+	}
+	.pane-result {
+		border-color: color-mix(in oklab, var(--color-accent) 40%, var(--color-line));
+		background-color: color-mix(in oklab, var(--color-accent-soft) 50%, var(--color-surface));
+	}
+	.pane-head {
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		color: var(--color-muted);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.pane-body {
+		flex: 1;
+		min-height: 2.25rem;
+		padding: 0.35rem 0.5rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-sm);
+		background-color: var(--color-surface);
+		font-family: var(--font-mono);
+		font-size: 0.8125rem;
+	}
+	.pane-btn {
+		align-self: flex-start;
+		padding: 0.25rem 0.55rem;
+		border: 1px solid var(--color-line-strong);
+		border-radius: var(--radius-sm);
+		background-color: var(--color-surface);
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		color: var(--color-ink);
+		white-space: nowrap;
+	}
+	.pane-btn-primary {
+		border-color: transparent;
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent-ink);
+	}
+</style>

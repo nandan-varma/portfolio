@@ -1,0 +1,110 @@
+---
+// The serial port during a QEMU boot, trimmed to the milestones the kernel prints (kernel/src/main.rs):
+// memory, interrupts, timer, capabilities, IPC, SYSCALL, then the ring-3 demo calling sys_write,
+// sys_getpid and sys_exit. Beside it, what a capability transfer does in the kernel's own tests
+// (capability/transfer.rs test_transfer_move: Frame 100, READ|WRITE|GRANT, Move, source_retains
+// false). Lines stream one at a time and restart; the resting frame ends at "[USER ] exit(0) → kernel".
+import Window from "@/components/cover/Window.astro";
+import { motionSafe, ticker } from "@/lib/coverLoop";
+
+type Line = { text: string; role?: "muted" | "accent" | "ink" };
+const boot: Line[] = [
+	{ text: "╔══════════════════════════════════════════════╗", role: "ink" },
+	{ text: "║   SIGRUN Microkernel  v0.2.0  (x86_64)      ║", role: "ink" },
+	{ text: "╚══════════════════════════════════════════════╝", role: "ink" },
+	{ text: "" },
+	{ text: "[BOOT ] Kernel: phys=0x100000", role: "muted" },
+	{ text: "[MEM  ] Initializing buddy frame allocator...", role: "muted" },
+	{ text: "[MEM  ] Heap: 4 MB static bump allocator", role: "muted" },
+	{ text: "[MEM  ] First 4 GB marked user-accessible (U/S bit set)", role: "muted" },
+	{ text: "[INT  ] Setting up GDT, IDT, APIC...", role: "muted" },
+	{ text: "[INT  ] TSS.RSP0=0x…  IST1=0x…", role: "muted" },
+	{ text: "[TMR  ] LAPIC timer: 100 Hz (10 ms period)", role: "muted" },
+	{ text: "[CAP  ] Initializing capability manager...", role: "muted" },
+	{ text: "[CAP  ] Capability system ready", role: "muted" },
+	{ text: "[IPC  ] Initializing IPC subsystem...", role: "muted" },
+	{ text: "[IPC  ] Channels / notifications / shared-memory ready", role: "muted" },
+	{ text: "[SYSCALL] Enabling SYSCALL/SYSRET (LSTAR)...", role: "muted" },
+	{ text: "[SYSCALL] LSTAR=0x…  STAR=0x0010000800000000", role: "ink" },
+	{ text: "[TASK ] Spawning kernel tasks:", role: "muted" },
+	{ text: "[RING3] Spawning init process (PID 1) in ring 3...", role: "ink" },
+	{ text: "[RING3] IRETQ → RIP=0x…  CS=0x23  RSP=0x…  RFLAGS=0x202", role: "ink" },
+	{ text: "[USER ] Hello from ring 3! SYSCALL sys_write works.", role: "accent" },
+	{ text: "[USER ] sys_getpid() returned successfully", role: "accent" },
+	{ text: "[USER ] exit(0) → kernel", role: "accent" },
+];
+const VISIBLE = 13;
+// Start with the last line of the boot at the bottom of the window.
+const done = boot.length - 1;
+const lines = boot.map((_, j) => boot[(j + done - (VISIBLE - 1) + boot.length) % boot.length]);
+const N = lines.length;
+const STEP = 200;
+const MOVE = 0.35;
+const css =
+	ticker("sr-log", N, "1.75em", MOVE) +
+	`.sr-track { animation: sr-log ${N * STEP}ms var(--ease-out-quart) infinite; }`;
+---
+
+<Window title="serial · qemu-system-x86_64" class="cover-drift" style="left: 3%; top: 9%; width: 68%; height: 27.15em;">
+	<div class="sr-view">
+		<div class="sr-track">
+			{
+				[...lines, ...lines].map((line) => (
+					<p class:list={[line.role === "muted" && "t-muted", line.role === "accent" && "t-accent"]}>{line.text || " "}</p>
+				))
+			}
+		</div>
+	</div>
+</Window>
+
+<Window title="transfer" class="cover-lift" style="left: 72%; top: 9%; width: 25%; height: 27.15em;">
+	<div class="sr-card">
+		<p>pid 1 · slot 0</p>
+		<p><span class="t-accent">Move</span> →</p>
+		<p>pid 2 · slot 0</p>
+		<p><span class="t-muted">object_id</span> 100</p>
+		<p><span class="t-muted">type</span>      Frame</p>
+		<p><span class="t-muted">rights</span></p>
+		<p><span class="sr-chip">READ</span> <span class="sr-chip">WRITE</span> <span class="sr-chip">GRANT</span></p>
+		<p><span class="t-muted">source_retains</span></p>
+		<p class="t-accent">false</p>
+		<p><span class="t-muted">lookup</span> → Err</p>
+		<p class="sr-foot t-muted">test_transfer_move</p>
+	</div>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.sr-view {
+		height: calc(13 * 1.75em); /* VISIBLE lines */
+		overflow: hidden;
+		white-space: normal !important;
+	}
+	.sr-track p {
+		height: 1.75em;
+		white-space: pre;
+	}
+	.sr-card {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		white-space: normal !important;
+	}
+	.sr-card p {
+		min-height: 1.75em;
+		white-space: nowrap;
+	}
+	.sr-chip {
+		display: inline-block;
+		padding: 0 0.22em;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 0.3em;
+		font-size: 0.72em;
+		line-height: 1.6;
+	}
+	.sr-foot {
+		margin-top: auto;
+		font-size: 0.8em;
+	}
+</style>

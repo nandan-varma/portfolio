@@ -5,8 +5,11 @@ kind: GPU text editor
 stack: [Rust, wgpu, ropey, syntect, winit]
 date: "2026-02-27"
 repository: nandan-varma/textedit
+coverAlt: "The textedit window drawing a real excerpt of its own buffer.rs with line numbers and a status bar reading Ln 9, Col 28 | UTF-8 | 329 lines. A find widget shows Rope, 1 of 4 matches, as the four matches highlight in turn; beside it, the 1024×1024 R8 glyph atlas with rasterised letters and the path rope buffer to glyph quads to wgpu."
 published: true
 ---
+
+import Passes from "./components/Passes.astro";
 
 VS Code is Electron. Electron is Chromium plus Node.js: a JavaScript engine, an HTML renderer, a CSS layout engine and a GPU compositor, all running to show a blinking cursor and some coloured text.
 
@@ -14,7 +17,9 @@ I am not saying VS Code is bad. I wanted to know what an editor needs once all o
 
 ## Drawing it all
 
-Every pixel goes through wgpu. I wrote each primitive by hand: glyph cache, text layout, cursor, scrollbar, line numbers, status bar and find modal. `fontdue` rasterizes glyphs at startup into GPU textures, and text then becomes quads looked up from that cache and batched per frame. Rectangles for the UI chrome go through a separate small renderer.
+Every pixel goes through wgpu. I wrote each primitive by hand: glyph cache, text layout, cursor, scrollbar, line numbers, status bar and find modal. Glyphs are rasterised once into a single-channel atlas and drawn as textured quads; UI chrome is rectangles through a second colour shader.
+
+<Passes />
 
 That is more work than a widget toolkit. The upside is that nothing between me and the screen makes layout decisions I cannot see.
 
@@ -22,10 +27,10 @@ That is more work than a widget toolkit. The upside is that nothing between me a
 
 The buffer is a rope (`ropey`), so inserts and deletes cost O(log n) wherever the cursor is. A gap buffer has to shift data on edits far from the gap. On a 50-line config you will not notice. On a 100 MB log you will.
 
-Cursor movement uses `unicode-segmentation`: the right arrow moves one grapheme cluster, not one byte or code point. Highlighting is `syntect` with two themes, Dark and Light.
+Cursor movement steps one `char` at a time, so combining marks are not kept together yet. Highlighting is `syntect`, on `base16-ocean.dark` by default; the window itself has two themes, Dark and Light.
 
-## One boundary, drawn on purpose
+## A boundary by module
 
-The code follows hexagonal architecture. The domain (buffer, cursor, edit operations) does no I/O. Application services orchestrate it. Traits for clipboard, files, rendering and windowing are the ports, and the wgpu renderer is just one implementation of `RenderPort`. The editor core has no dependency on wgpu, so swapping the renderer is a port substitution, and the 297 tests run without a GPU or a window.
+The split is by module. The domain (buffer, cursor, edit operations) does no I/O, application services orchestrate it, and neither imports wgpu. Clipboard and file access sit behind two traits, `Clipboard` and `FileRepository`. The render side is not a trait yet: `state` and `renderer` hold wgpu directly, so swapping the renderer today is not a one-line substitution. The core still never touches the GPU, and the 297 tests run without a GPU or a window.
 
 v0.1.1 shipped for Linux and macOS in July 2026.

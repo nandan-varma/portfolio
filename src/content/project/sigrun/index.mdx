@@ -5,8 +5,11 @@ kind: Microkernel in Rust
 stack: [Rust, x86_64, no_std, QEMU]
 date: "2026-02-19"
 repository: nandan-varma/sigrun
+coverAlt: "Sigrun's serial output during a QEMU boot, from the memory and timer setup to SYSCALL, the ring-3 IRETQ with CS=0x23, and the ring-3 demo printing through sys_write and exiting. Beside it, a Move transfer of capability Frame 100 with READ, WRITE and GRANT rights: it leaves pid 1 for pid 2 and source_retains is false."
 published: true
 ---
+
+import Rights from "./components/Rights.astro";
 
 MarsOS taught me what a monolithic kernel looks like from inside. Sigrun asks the opposite question: what if the kernel barely does anything, and every resource (memory, IPC endpoints, interrupts) is a capability a process either holds or does not?
 
@@ -14,16 +17,18 @@ That is the seL4 model. I wanted to build it, not just read about it.
 
 ## From GRUB to ring 3
 
-GRUB2 hands off in 32-bit protected mode. A hand-written transition enters long mode, then the kernel brings up the frame allocator, page tables, GDT and TSS, all 256 IDT vectors, the APIC, and a LAPIC timer calibrated against the PIT. The round-robin scheduler takes over from there.
+GRUB2 hands off in 32-bit protected mode. A hand-written transition enters long mode, then the kernel brings up memory, interrupts, the APIC, a PIT-calibrated LAPIC timer and a round-robin scheduler.
 
-`SYSCALL` and `SYSRET` are wired through the `LSTAR` and `STAR` MSRs with a ring-3 context-switch trampoline. An init function linked into the kernel binary, `user_init_process`, runs in ring 3 and calls `sys_write`, `sys_getpid` and `sys_exit`. It is not yet a separate userspace binary, and page permissions currently cover the whole first 4 GB. I would rather say that here than have you find it.
+`SYSCALL` and `SYSRET` go through the `LSTAR` and `STAR` MSRs, and the ring-3 demo is entered with `IRETQ` at `CS=0x23`. That init function, `user_init_process`, is linked into the kernel binary rather than a separate userspace binary, `sys_getpid` still returns 0 because no task is bound to it, and page permissions cover the whole first 4 GB. I would rather say that here than have you find it.
 
 ## Capabilities, not permissions
 
-Every kernel resource is reached through a `CapabilitySlot` in a per-process `CapabilityTable`. If you do not hold the slot, the thing does not exist for you. Capabilities can be moved, copied or loaned, with bitflag rights that can only be narrowed on the way down.
+A capability is a small record: an object type (`Process`, `Thread`, `AddressSpace`, `Endpoint`, `Frame`, `Device`), an object id and a set of bitflag rights. Each process holds them in a `CapabilityTable` indexed by `SlotId`, and tables move, copy or loan slots between processes.
 
-IPC follows the same rule. Channels, endpoints, wait sets and shared memory regions are gated by capabilities, so a process can only talk to an endpoint it was given. The design puts drivers, filesystems and the network stack in userspace behind this IPC, which keeps the trusted kernel small and lets a service crash without taking the system with it. Those services are still scaffolds.
+<Rights />
+
+IPC has the pieces to follow the same rule: channels, endpoints, notifications and shared memory regions, each with its own tests. What is not wired yet is enforcement from userspace: endpoints carry a `CapabilitySlot` number, but nothing checks it against the table, and the capability syscalls are not hooked up. The design puts drivers, filesystems and the network stack in userspace behind this IPC, which keeps the trusted kernel small and lets a service crash without taking the system with it. Those services are still scaffolds.
 
 ## Checks
 
-CI runs fmt, clippy (as errors on userspace), host tests, and a QEMU job that boots the kernel and waits for a serial ready marker. `#![forbid(unsafe_op_in_unsafe_fn)]` makes each unsafe operation carry its own block and its own justification. ARM64 is planned, not started.
+CI runs fmt, clippy with warnings as errors, host tests, and a QEMU job that boots the kernel and waits for the serial banner `SIGRUN Microkernel`. The boot stub and the userspace crates use `#![forbid(unsafe_op_in_unsafe_fn)]`, so each unsafe operation carries its own block and its own justification. ARM64 is planned, not started.
