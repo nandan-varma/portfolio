@@ -67,7 +67,15 @@ const hasCover = Boolean(coverFor(project.id));
 									class="btn btn-primary"
 									{...clickEvent("external_project_link_clicked", { project_title: title, link_type: "website", link_url: url, link_text: "Visit" })}
 								>
-									{new URL(url).hostname === "apps.apple.com" ? "App Store" : `Visit ${new URL(url).hostname.replace(/^www\./, "")}`}
+									{new URL(url).hostname === "apps.apple.com" ? (
+										"App Store"
+									) : (
+										<>
+											{/* The full hostname doesn't fit beside Source on phones. */}
+											<span class="sm:hidden">Visit site</span>
+											<span class="max-sm:hidden">Visit {new URL(url).hostname.replace(/^www\./, "")}</span>
+										</>
+									)}
 									<Icon name="arrow-up-right" class="arrow arrow-ne size-4" />
 								</a>
 							)}
@@ -129,7 +137,7 @@ const hasCover = Boolean(coverFor(project.id));
 			)
 		}
 
-		<div class="mt-14 sm:mt-20">
+		<div class:list={[(hasCover || cells.length > 0) && "mt-14 sm:mt-20"]}>
 		<ArticleBody headings={headings}>
 			<Content />
 		</ArticleBody>
