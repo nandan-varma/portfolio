@@ -19,7 +19,7 @@ export interface Comparison extends Metric {
   /** Bar lengths as a percentage of the larger of the two. */
   beforeWidth: number;
   afterWidth: number;
-  /** "13× faster", "20× fewer", "21% faster", "57× higher" */
+  /** "13× faster", "20× fewer", "21% faster", "2.1× higher" */
   change: string;
 }
 
