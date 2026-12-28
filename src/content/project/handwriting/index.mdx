@@ -1,8 +1,8 @@
 ---
 title: Handwriting
-description: "A web app that turns typed text into a PDF that looks handwritten, while keeping the text selectable."
+description: "Typed text in, a handwritten-looking PDF out: a web app built on fonts, and a PyTorch network that draws real pen strokes."
 kind: PDF generator
-stack: [React, pdf-lib, Tailwind CSS, TypeScript, Cloudflare Workers]
+stack: [React, pdf-lib, TypeScript, PyTorch, LSTM, Cloudflare Workers]
 date: "2023-06-16"
 repository: nandan-varma/handwriting
 url: https://writing.nandanvarma.com
@@ -15,10 +15,14 @@ College assignments sometimes had to be handwritten, and I kept forgetting. So I
 
 The PDF is built with pdf-lib, not by screenshotting a canvas. Handwriting-style fonts are embedded in the document and the text is drawn as real text, so you can still select and copy it.
 
-A single font looks fake fast, so the generator embeds five handwriting fonts and picks between them with a seeded random number generator. The seed is hashed from a string (FNV-1a) and fed into a small PRNG, which means the same input gives the same page every time. Letter gap, font size, line height, margin and ink colour are all parameters, so the output can match whatever ruled paper the assignment expects. Characters the handwriting fonts don't cover fall back to a plain font.
+A single font looks fake fast, so the generator embeds several handwriting fonts and picks between them with a seeded random number generator. The seed is hashed from a string (FNV-1a) and fed into a small PRNG, which means the same input gives the same page every time. Letter gap, font size, line height, margin and ink colour are all parameters, so the output can match whatever ruled paper the assignment expects. Characters the handwriting fonts don't cover fall back to a plain font.
 
 pdf-lib and the fonts load on demand, and the preview updates as soon as the PDF is ready.
 
 ## The neural version
 
-I also built a second version with TensorFlow and a recurrent neural network behind Flask and Docker. It learns stroke patterns from a dataset and varies spacing and slant more naturally than fonts can. It works locally, but hosting the model costs money, so the live site runs the font version.
+Fonts have a ceiling: every "a" is the same "a". So the second half is [font-synthesis](https://github.com/nandan-varma/font-synthesis), a network that decides where the pen goes, one point at a time, so no two letters match. It is Alex Graves' 2013 handwriting model, ported from an open-source TensorFlow 1 implementation to PyTorch so it trains on an Apple GPU.
+
+The model never sees an image. It sees pen points and predicts the next one: three stacked 512-unit LSTMs, and an attention window that keeps a soft pointer into your text, so it knows which letter it is on. The output is a mixture of 30 Gaussians over where the pen goes next, plus a pen-up probability. Sampling from it gives the human wobble. One knob, `bias`, trades loose writing for neat, and 13 reference styles let it continue in a given writer's hand. Output is SVG, exported to PDF.
+
+No trained weights are committed. A full run is 60,000 steps, about a night on an M-series laptop, and the repo has an `overnight.sh` that prepares the data, trains and writes a proof page. Hosting the model costs money, so the live site runs the font version.
