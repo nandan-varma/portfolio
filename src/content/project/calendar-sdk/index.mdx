@@ -6,8 +6,11 @@ stack: [TypeScript, pnpm workspace, tsup, Vitest, Starlight]
 date: "2026-05-12"
 repository: nandan-varma/calendar-sdk
 url: https://www.npmjs.com/package/@calendar-sdk/core
+coverAlt: "A TypeScript call iterating events, with the provider swapping between Google Calendar, Microsoft Graph and CalDAV above the real quickstart output from the mock provider."
 published: true
 ---
+
+import Retries from "./components/Retries.astro";
 
 Google Calendar, Microsoft Graph and CalDAV each model events, pagination and errors differently, and none of them agree. After wiring up one integration, I didn't want to bolt a second vendor SDK next to it just to support Outlook. So I wrote the abstraction I wanted.
 
@@ -31,7 +34,9 @@ Now a provider is a client plus a `getAccessToken` callback, called once per HTT
 
 The shared transport retries on 408, 429 and 5xx with backoff, and honours `Retry-After`. The catch is POST. If an event-create times out, you don't know whether Google created it. Retrying could put the meeting on the calendar twice.
 
-So retries depend on the operation. GET, PUT, PATCH and DELETE retry by default. POST doesn't, unless it's marked idempotent or the provider explicitly refused it with 429 or 503. Errors are typed (`AuthenticationError`, `RateLimitError`, `NotFoundError`) and carry `status`, `retryable`, `retryAfterMs` and the original payload as `raw`.
+<Retries />
+
+Errors are typed (`AuthenticationError`, `RateLimitError`, `NotFoundError`) and keep the provider's original payload as `raw`.
 
 ## Packages
 

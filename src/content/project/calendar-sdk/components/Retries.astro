@@ -1,0 +1,81 @@
+---
+// What the shared transport retries, by method: idempotent calls retry on 408/429/5xx,
+// POST only when marked idempotent or refused outright with 429/503. The error shape is
+// the real RateLimitError.toJSON() output from packages/core (Retry-After: 2).
+interface Attempt {
+	method: string;
+	status: string;
+	outcome: string;
+	detail: string;
+}
+const attempts: Attempt[] = [
+	{ method: "GET", status: "429", outcome: "retries", detail: "Retry-After: 2, waits 2 s and tries again" },
+	{ method: "POST", status: "500", outcome: "throws", detail: "one attempt, then ProviderError" },
+	{ method: "POST", status: "idempotent: true", outcome: "retries", detail: "marked safe, so 500 is retried" },
+	{ method: "POST", status: "429 · 503", outcome: "retries", detail: "provider refused it before running" },
+];
+const error = [
+	["name", "'RateLimitError'"],
+	["status", "429"],
+	["retryable", "true"],
+	["retryAfterMs", "2000"],
+	["providerErrorCode", "'RESOURCE_EXHAUSTED'"],
+	["requestId", "'req_8f21'"],
+];
+---
+
+<figure class="my-10" aria-labelledby="calendar-retry-caption">
+	<figcaption id="calendar-retry-caption" class="sr-only">
+		A GET retries after a 429 and waits the Retry-After delay. A POST throws after one attempt on 500, retries when marked
+		idempotent, and retries on 429 or 503 because the provider refused it before running. Errors are typed and carry status,
+		retryable, retryAfterMs and the provider's raw payload.
+	</figcaption>
+
+	<div class="grid gap-3 sm:grid-cols-[1.15fr_1fr]">
+		<div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
+			<span class="eyebrow">Retries, by method</span>
+			<ul class="retry-list mt-3 list-none p-0">
+				{
+					attempts.map((attempt, index) => (
+						<li class:list={["py-2.5", index > 0 && "border-t border-line"]}>
+							<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[0.75rem]">
+								<span class="w-9 font-semibold text-ink">{attempt.method}</span>
+								<span class="rounded-full border border-line bg-bg px-2 py-0.5 text-[0.6875rem] text-muted">{attempt.status}</span>
+								<span class="ml-auto text-ink">{attempt.outcome}</span>
+							</div>
+							<p class="mt-1 pl-[2.875rem] font-mono text-[0.6875rem] leading-5 text-muted">{attempt.detail}</p>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+
+		<div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
+			<span class="eyebrow">Thrown as</span>
+			<div class="mt-3 font-mono text-[0.75rem] leading-6">
+				<p class="text-ink">RateLimitError {"{"}</p>
+				{
+					error.map(([key, value]) => (
+						<p class="pl-3">
+							<span class="text-muted">{key}:</span> {value},
+						</p>
+					))
+				}
+				<p class="text-ink">{"}"}</p>
+			</div>
+		</div>
+	</div>
+</figure>
+
+<style>
+	/* The prose styles draw dashed bullets on every list; these rows are a table. */
+	.retry-list {
+		padding-left: 0;
+	}
+	.retry-list > li::before {
+		display: none;
+	}
+	.retry-list > li + li {
+		margin-top: 0;
+	}
+</style>
