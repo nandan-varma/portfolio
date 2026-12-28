@@ -20,8 +20,8 @@ const output = [
 ];
 const STEP = 1100;
 const LOOP = output.length * STEP;
-const on = "border-color: var(--color-accent); color: var(--color-accent-ink); background-color: var(--color-accent-soft);";
-const off = "border-color: var(--color-line); color: var(--color-muted); background-color: var(--color-surface);";
+const on = "color: var(--color-accent-ink); background-color: var(--color-accent-soft);";
+const off = "color: var(--color-muted); background-color: transparent;";
 let css = ticker("cs-log", output.length, "1.75em", 0.35) + `.cs-log-track { animation: cs-log ${LOOP}ms var(--ease-out-quart) infinite; }`;
 css += ticker("cs-slot", providers.length, "1.75em", 0.06) + `.cs-slot-track { animation: cs-slot ${LOOP}ms var(--ease-out-quart) infinite; }`;
 providers.forEach((_, i) => {
@@ -30,7 +30,7 @@ providers.forEach((_, i) => {
 });
 ---
 
-<Window title="calendar.ts" class="cover-drift" style="left: 5%; top: 9%; width: 61%;">
+<Window title="calendar.ts" class="cover-drift" style="left: 5%; top: 8%; width: 68%;">
 	<div class="cs-code">
 		<p><span class="t-muted">const</span> provider = <span class="slot"><span class="cs-slot-track">{providers.map((p) => <span class="t-accent">{p.ctor}({"{"}</span>)}<span class="t-accent">{providers[0].ctor}({"{"}</span></span></span></p>
 		<p>  <span class="t-muted">getAccessToken</span>: getToken,</p>
@@ -42,15 +42,13 @@ providers.forEach((_, i) => {
 	</div>
 </Window>
 
-<ul class="cs-providers">
-	{
-		providers.map((provider, i) => (
-			<li class:list={[`cs-on-${i}`, i === 0 && "active"]}>{provider.name}</li>
-		))
-	}
-</ul>
+<Window title="provider" class="cover-lift" style="left: 68%; top: 10%; width: 34%;">
+	<div class="cs-opts">
+		{providers.map((provider, i) => <div class:list={["cs-opt", `cs-on-${i}`, i === 0 && "active"]}>{provider.name}</div>)}
+	</div>
+</Window>
 
-<Window title="pnpm example:quickstart" style="left: 32%; top: 58%; width: 64%;">
+<Window title="pnpm example:quickstart" style="left: 30%; top: 58%; width: 72%;">
 	<div class="cs-view">
 		<div class="cs-log-track">
 			{[...output, ...output].map((line) => <p>{line}</p>)}
@@ -79,31 +77,22 @@ providers.forEach((_, i) => {
 	.cs-slot-track > span {
 		height: 1.75em;
 	}
-	.cs-providers {
-		position: absolute;
-		right: 4%;
-		top: 11%;
-		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
-		gap: 0.7em;
+	.cs-opts {
+		white-space: normal !important;
 	}
-	.cs-providers li {
-		padding: 0.45em 0.9em;
-		border: 1px solid var(--color-line);
-		border-radius: 999px;
-		background-color: var(--color-surface);
-		box-shadow: var(--shadow-card);
+	.cs-opt {
+		height: 1.75em;
+		padding: 0 0.55em;
+		border-radius: 0.45em;
 		color: var(--color-muted);
 		white-space: nowrap;
 	}
-	.cs-providers .active {
-		border-color: var(--color-accent);
-		background-color: var(--color-accent-soft);
+	.cs-opt.active {
 		color: var(--color-accent-ink);
+		background-color: var(--color-accent-soft);
 	}
 	.cs-view {
-		height: calc(4 * 1.75em);
+		height: calc(5 * 1.75em);
 		overflow: hidden;
 		white-space: normal !important;
 	}
