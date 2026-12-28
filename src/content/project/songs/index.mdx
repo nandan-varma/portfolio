@@ -25,7 +25,7 @@ I crawled 904 JioSaavn playlists (17,645 songs, 3,708 with audio analysis) and t
 
 <Benchmarks />
 
-Popularity is useless as a ranker. Any "trending" default fails. A learned stack of metadata and collaborative signals beats every single one: metadata TF-IDF scores 0.265 and the learned stack 0.287 ± 0.010. Audio alone is weak, but half a dose on top of metadata lifts 0.315 to 0.376; a full dose makes it worse. And mixing two moods into one model costs about 4x.
+Popularity is useless as a ranker. Any "trending" default fails. A learned stack of metadata and collaborative signals beats every single one. A small dose of audio on top of metadata helps; a full dose makes it worse. And mixing two moods into one model costs about 4x.
 
 The study also caught two of its own benchmark leaks: a same-album shortcut, and collaborative filtering trained on the evaluation playlists. An earlier run looked far better because of the second one.
 

@@ -1,0 +1,117 @@
+---
+// Every coach tool, from packages/shared/src/index.ts. Reads are muted, writes use ink, and the
+// ones that call confirm() on the phone before changing anything carry a dot. All 20 run against
+// the local database through actions.ts/queries.ts, the same functions the screens use.
+const reads = ["get_overview", "search_exercises", "get_exercise_history", "list_workouts", "get_stats", "list_programs"];
+const writes: [string, boolean][] = [
+	["log_sets", false],
+	["start_workout", false],
+	["add_exercises", false],
+	["finish_workout", true],
+	["discard_workout", true],
+	["edit_workout", false],
+	["delete_workout", true],
+	["create_routine", false],
+	["update_routine", true],
+	["delete_routine", true],
+	["install_program", false],
+	["update_settings", false],
+	["create_exercise", false],
+];
+const screen = ["open_screen"];
+---
+
+<figure class="my-10" aria-labelledby="replog-tools-caption">
+	<figcaption id="replog-tools-caption" class="sr-only">
+		The 20 coach tools defined in replog-shared: six reads (get_overview, search_exercises, get_exercise_history, list_workouts, get_stats, list_programs), thirteen
+		writes on the phone (log_sets, start_workout, add_exercises, finish_workout, discard_workout, edit_workout, delete_workout, create_routine, update_routine,
+		delete_routine, install_program, update_settings, create_exercise) and open_screen. Five writes ask for confirmation before changing data: finish_workout,
+		discard_workout, delete_workout, update_routine and delete_routine.
+	</figcaption>
+
+	<div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
+		<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+			<span class="eyebrow">replog-shared · agentTools</span>
+			<span class="font-mono text-xs text-muted">20 tools · all run on the phone</span>
+		</div>
+
+		<div class="mt-4 grid gap-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.5fr)_auto]">
+			<div>
+				<p class="group-label">Reads</p>
+				<ul class="tools mt-2 flex flex-wrap gap-1.5 sm:flex-col sm:items-start">
+					{reads.map((name) => <li class="chip chip-read">{name}</li>)}
+				</ul>
+			</div>
+			<div>
+				<p class="group-label">Writes · on the phone</p>
+				<ul class="tools mt-2 flex flex-wrap gap-1.5">
+					{
+						writes.map(([name, confirms]) => (
+							<li class:list={["chip", confirms && "chip-confirm"]}>
+								{name}
+								{confirms && <span class="dot" aria-hidden="true" />}
+							</li>
+						))
+					}
+				</ul>
+			</div>
+			<div>
+				<p class="group-label">Screen</p>
+				<ul class="tools mt-2 flex flex-wrap gap-1.5 sm:flex-col sm:items-start">
+					{screen.map((name) => <li class="chip chip-read">{name}</li>)}
+				</ul>
+			</div>
+		</div>
+
+		<p class="mt-4 flex items-center gap-2 border-t border-line pt-3 font-mono text-[0.6875rem] text-muted">
+			<span class="dot" aria-hidden="true" />
+			<span>asks first on the phone: finishing with unchecked sets, replacing exercises, or deleting anything</span>
+		</p>
+	</div>
+</figure>
+
+<style>
+	/* .prose gives lists a hanging dash and indent; keep the tool rows clean. */
+	.tools {
+		padding-left: 0 !important;
+	}
+	.tools > li {
+		margin-top: 0 !important;
+	}
+	.tools > li::before {
+		display: none !important;
+	}
+	.group-label {
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+		color: var(--color-muted);
+	}
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.2rem 0.5rem;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		background-color: var(--color-bg);
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		line-height: 1.4;
+		color: var(--color-ink);
+		white-space: nowrap;
+	}
+	.chip-read {
+		background-color: var(--color-subtle);
+		color: var(--color-muted);
+	}
+	.dot {
+		display: inline-block;
+		flex: none;
+		width: 0.375rem;
+		height: 0.375rem;
+		border-radius: 999px;
+		background-color: var(--color-accent);
+	}
+</style>

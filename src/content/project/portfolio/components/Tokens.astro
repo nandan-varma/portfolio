@@ -30,7 +30,7 @@ const tokens = [
 			<span>token</span><span>light</span><span>dark</span>
 		</div>
 
-		<ul>
+		<ul class="tokens">
 			{
 				tokens.map((token) => (
 					<li class="tok-row border-b border-line py-2.5 last:border-b-0 sm:grid sm:grid-cols-[12rem_1fr_1fr] sm:items-center sm:gap-x-4">
@@ -50,6 +50,16 @@ const tokens = [
 </figure>
 
 <style>
+	/* .prose adds list dashes and indentation to its lists; the token rows are the list. */
+	.tokens {
+		padding-left: 0 !important;
+	}
+	.tokens > li {
+		margin-top: 0 !important;
+	}
+	.tokens > li::before {
+		display: none !important;
+	}
 	.tok-row {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
