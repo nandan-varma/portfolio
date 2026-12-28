@@ -1,0 +1,137 @@
+---
+// A message leaves one browser as plaintext, is encrypted with AES-GCM before it reaches Firebase,
+// sits there as base64 of the 12-byte IV followed by the ciphertext, and decrypts in the other
+// client. The sealed string was produced by the repo's encryptMessage() for this room and password.
+import Window from "@/components/cover/Window.astro";
+import { during, motionSafe } from "@/lib/coverLoop";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+
+const LOOP = 6800;
+const sealed = "ZbuTqkTGYYbBK8j9vg/fX9o5vtQrlLwTmkk2IWPDjKtbe9VrPxEI";
+const plainBubble = "border-color: var(--color-line-strong); background-color: var(--color-subtle);";
+const hotBubble = "border-color: var(--color-accent); background-color: var(--color-accent-soft);";
+let css = "";
+css += during("ch-send", 0.07, 0.19, hotBubble, plainBubble, 0.02);
+css += during("ch-arrive", 0.47, 0.61, hotBubble, plainBubble, 0.02);
+css += during("ch-store", 0.22, 0.37, "background-color: var(--color-accent-soft);", "background-color: transparent;", 0.02);
+css += `.ch-sent { animation: ch-send ${LOOP}ms linear infinite; }`;
+css += `.ch-recv { animation: ch-arrive ${LOOP}ms linear infinite; }`;
+css += `.ch-ct { animation: ch-store ${LOOP}ms linear infinite; }`;
+// The packet crosses the two gaps: into Firebase, then out to the other browser.
+css += `@keyframes ch-pulse { 0%, 8% { left: 28%; opacity: 0; } 10% { opacity: 1; } 21% { left: 37%; opacity: 1; } 23% { left: 37%; opacity: 0; } 35% { left: 68%; opacity: 0; } 37% { opacity: 1; } 50% { left: 75%; opacity: 1; } 52%, 100% { left: 75%; opacity: 0; } }`;
+css += `.ch-pulse { animation: ch-pulse ${LOOP}ms linear infinite; }`;
+---
+
+<div class="ch-wire" aria-hidden="true"></div>
+<span class="ch-pulse" aria-hidden="true"></span>
+
+<Window title="Chats · room 7f3a" class="cover-drift ch-side" style="left: 3%; top: 9%; width: 27%;">
+	<div class="thread">
+		<p class="t-muted who">nandan</p>
+		<p class="bubble ch-sent">Lunch at 1?</p>
+		<p class="t-muted meta">sent · encrypted</p>
+	</div>
+</Window>
+
+<Window title="Firebase Realtime Database" class="ch-db" style="left: 36%; top: 14%; width: 32%;">
+	<div class="db">
+		<p class="t-muted">messages/7f3a/msg_01</p>
+		<p>{"{"}</p>
+		<p>{'  "sender": "nandan",'}</p>
+		<p class="ct ch-ct">{'  "content": "'}<span class="b64">{sealed}</span>{'",'}</p>
+		<p>{'  "encrypted": true'}</p>
+		<p>{"}"}</p>
+	</div>
+</Window>
+
+<Window title="Chats · room 7f3a" class="cover-lift ch-side" style="left: 74%; top: 9%; width: 27%;">
+	<div class="thread">
+		<p class="t-muted who">asha</p>
+		<p class="bubble ch-recv">Lunch at 1?</p>
+		<p class="t-muted meta">decrypted · AES-GCM</p>
+	</div>
+</Window>
+
+<Window title="Web Crypto · in the browser" class="ch-crypto" style="left: 8%; top: 58%; width: 58%;">
+	<div class="crypto">
+		<p class="t-muted">{'// before sending'}</p>
+		<p>{'password + "chats-room-7f3a"'}</p>
+		<p>{'  → PBKDF2-SHA256 · 100,000 → AES-GCM 256'}</p>
+		<p>{'  → 12-byte IV ‖ ciphertext → base64'}</p>
+	</div>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.ch-wire {
+		position: absolute;
+		left: 3%;
+		right: 3%;
+		top: 23%;
+		height: 1px;
+		background-color: var(--color-line-strong);
+		opacity: 0.7;
+	}
+	.ch-pulse {
+		position: absolute;
+		top: calc(23% - 0.4em);
+		width: 0.8em;
+		height: 0.8em;
+		border-radius: 999px;
+		background-color: var(--color-accent);
+		opacity: 0;
+	}
+	:global(.ch-side) {
+		font-size: 0.9em;
+		z-index: 1;
+	}
+	:global(.ch-db) {
+		font-size: 0.82em;
+		z-index: 1;
+	}
+	:global(.ch-crypto) {
+		font-size: 0.9em;
+		z-index: 1;
+	}
+	.thread {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.35em;
+		white-space: normal;
+	}
+	.who,
+	.meta {
+		font-size: 0.82em;
+		min-height: 1.5em;
+	}
+	.bubble {
+		padding: 0.35em 0.8em;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 0.9em;
+		border-bottom-left-radius: 0.25em;
+		background-color: var(--color-subtle);
+		white-space: nowrap;
+	}
+	.db,
+	.crypto {
+		line-height: 1.75em;
+	}
+	.db p,
+	.crypto p {
+		min-height: 1.75em;
+	}
+	.ct {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		background-color: transparent;
+	}
+	.b64 {
+		color: var(--color-accent-ink);
+	}
+</style>

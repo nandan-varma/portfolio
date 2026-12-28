@@ -1,0 +1,139 @@
+---
+// Type the request, watch the agent read the day, then create the block. The tool calls and
+// fields are the ones in tools/calendar-tools.ts; the loop cap is agents/chat-agent.ts. While on
+// screen the trace replays; with reduced motion the whole exchange sits on the page.
+import Window from "@/components/cover/Window.astro";
+import { during, motionSafe } from "@/lib/coverLoop";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+
+const LOOP = 7200;
+const off = "opacity: 0; transform: translateY(0.35em);";
+const on = "opacity: 1; transform: none;";
+const lit = "border-color: var(--color-accent); background-color: var(--color-accent-soft);";
+const plain = "border-color: transparent; background-color: transparent;";
+
+const steps: [string, number][] = [
+	["fr-list", 0.15],
+	["fr-found", 0.22],
+	["fr-create", 0.3],
+	["fr-ok", 0.42],
+	["fr-block", 0.46],
+];
+let css = "";
+for (const [name, at] of steps) {
+	// Visible in the resting frame and after `at`; hidden in between so the exchange can replay.
+	css += during(name, at, 0.05, on, off);
+	css += `.${name} { animation: ${name} ${LOOP}ms linear infinite; }`;
+}
+css += during("fr-read", 0.23, 0.44, lit, plain, 0.02);
+css += `.fr-read { animation: fr-read ${LOOP}ms linear infinite; }`;
+---
+
+<Window title="Google Calendar" class="cover-drift fr-agenda" style="left: 64%; top: 9%; width: 33%;">
+	<div class="agenda">
+		<p class="t-muted day-title">Thu, Dec 31</p>
+		<div class="ev">
+			<span class="t-muted">09:00</span> Gym
+		</div>
+		<div class="ev">
+			<span class="t-muted">10:30</span> Roadmap
+		</div>
+		<div class="ev fr-read">
+			<span class="t-muted">12:30</span> Standup
+		</div>
+		<div class="ev fr-read">
+			<span class="t-muted">14:00</span> Design review
+		</div>
+		<div class="ev deep fr-block">
+			<span class="t-accent">15:00</span> Deep work
+			<span class="t-muted range">17:00</span>
+		</div>
+		<div class="ev">
+			<span class="t-muted">17:30</span> 1:1
+		</div>
+	</div>
+</Window>
+
+<Window title="Friday · AI assistant" class="cover-lift fr-chat" style="left: 5%; top: 14%; width: 58%;">
+	<p class="ask"><span class="t-accent">›</span> block two hours Thursday afternoon for deep work</p>
+	<p class="fr-list"><span class="t-faint">→</span> {'listEvents({ timeMin: "2026-12-31T12:00" })'}</p>
+	<p class="fr-found t-muted"><span class="t-faint">←</span> {'{ events: [...], count: 2 }'}</p>
+	<p class="fr-create"><span class="t-faint">→</span> {'createEvent({'}</p>
+	<p class="fr-create">{'    calendarId: "primary",'}</p>
+	<p class="fr-create">{'    title: "Deep work",'}</p>
+	<p class="fr-create">{'    start: "2026-12-31T15:00-08:00",'}</p>
+	<p class="fr-create">{'    end: "2026-12-31T17:00-08:00" })'}</p>
+	<p class="fr-ok"><span class="t-accent">←</span> {'{ success: true, title: "Deep work" }'}</p>
+</Window>
+
+<div class="notes">
+	<p class="pill">ToolLoopAgent</p>
+	<p class="pill">{"stopWhen: isStepCount(10)"}</p>
+	<p class="pill">{"toolsContext({ userId }) · server-side"}</p>
+</div>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	:global(.fr-chat) {
+		font-size: 0.9em;
+	}
+	:global(.fr-agenda) {
+		font-size: 1.1em;
+	}
+	.ask {
+		white-space: nowrap;
+	}
+	.day-title {
+		font-size: 0.82em;
+	}
+	.agenda {
+		display: flex;
+		flex-direction: column;
+		gap: 0.55em;
+		white-space: normal;
+	}
+	.ev {
+		padding: 0.32em 0.6em;
+		border: 1px solid transparent;
+		border-radius: 0.45em;
+		white-space: nowrap;
+	}
+	.deep {
+		display: flex;
+		align-items: baseline;
+		gap: 0.5em;
+		border-color: color-mix(in oklab, var(--color-accent) 45%, var(--color-line));
+		background-color: var(--color-accent-soft);
+	}
+	.deep .range {
+		margin-left: auto;
+		font-size: 0.85em;
+	}
+	.notes {
+		position: absolute;
+		left: 6%;
+		top: 71%;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.45em;
+		white-space: nowrap;
+	}
+	.pill {
+		padding: 0.4em 0.9em;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+	}
+	/* The calendar rows tint while the agent reads them, then fade back. */
+	.fr-read {
+		border-color: transparent;
+		background-color: transparent;
+	}
+</style>

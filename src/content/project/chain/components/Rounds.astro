@@ -1,0 +1,160 @@
+---
+// One real move from game 1X4V155H112C0P6W, in the editor of game-logic.ts: Red places at (0,0),
+// the cell reaches critical mass, and two passes later the cascade stops. Static, tokens only.
+type Orb = { count: number; player: 1 | 2 };
+const parse = (text: string): (Orb | null)[][] =>
+	text
+		.trim()
+		.split("\n")
+		.map((row) =>
+			row
+				.trim()
+				.split(/\s+/)
+				.map((cell) => (cell === "." ? null : { player: cell[0] === "R" ? 1 : 2, count: Number(cell.slice(1)) })),
+		);
+const boards = [
+	{
+		label: "Before",
+		note: "Red plays (0, 0) for a second orb",
+		count: "",
+		board: parse(`
+			R1 R2 .  .  .  .
+			R2 .  .  .  .  .
+			.  .  .  .  .  .
+			.  .  .  .  .  .
+			.  .  .  .  .  .
+			.  .  .  .  G1 .
+			.  .  .  G2 .  .
+			.  .  .  .  G2 .
+			.  .  .  .  .  .
+		`),
+	},
+	{
+		label: "After pass 1",
+		note: "(0, 0), (0, 1) and (1, 0) explode",
+		count: "3 recorded",
+		board: parse(`
+			R2 .  R1 .  .  .
+			.  R2 .  .  .  .
+			R1 .  .  .  .  .
+			.  .  .  .  .  .
+			.  .  .  .  .  .
+			.  .  .  .  G1 .
+			.  .  .  G2 .  .
+			.  .  .  .  G2 .
+			.  .  .  .  .  .
+		`),
+	},
+	{
+		label: "After pass 2",
+		note: "(0, 0) fills again and explodes once more",
+		count: "1 recorded",
+		board: parse(`
+			.  R1 R1 .  .  .
+			R1 R2 .  .  .  .
+			R1 .  .  .  .  .
+			.  .  .  .  .  .
+			.  .  .  .  .  .
+			.  .  .  .  G1 .
+			.  .  .  G2 .  .
+			.  .  .  .  G2 .
+			.  .  .  .  .  .
+		`),
+	},
+];
+---
+
+<figure class="my-10" aria-labelledby="chain-rounds-caption">
+	<figcaption id="chain-rounds-caption" class="sr-only">
+		Red plays a second orb at the top-left corner. That corner explodes, which pushes the top row's second cell and the left column's second cell
+		over their limits in the same pass; both explode too. In the second pass the top-left corner fills again and explodes once more, leaving the
+		board on the right.
+	</figcaption>
+
+	<div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
+		<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+			<span class="text-[0.9375rem] font-semibold tracking-tight text-ink">One move, two passes</span>
+			<code class="font-mono text-xs text-muted">applyMove(board, 0, 0, 1)</code>
+		</div>
+
+		<div class="boards mt-5">
+			{
+				boards.map((step, index) => (
+					<>
+						{index > 0 && <span class="step-arrow" aria-hidden="true">→</span>}
+						<div class="step">
+							<div class="board" aria-hidden="true">
+								{step.board.map((row) =>
+									row.map((cell) => (
+										<span class:list={["cell", cell?.player === 1 && "red", cell?.player === 2 && "green"]}>
+											{cell && Array.from({ length: Math.min(cell.count, 3) }, () => <i class="orb" />)}
+										</span>
+									)),
+								)}
+							</div>
+							<p class="eyebrow mt-3">{step.label}</p>
+							<p class="mt-1 text-[0.8125rem] leading-snug text-muted">{step.note}</p>
+							{step.count && <p class="mt-2 font-mono text-[0.6875rem] text-accent-ink">{step.count}</p>}
+						</div>
+					</>
+				))
+			}
+		</div>
+	</div>
+</figure>
+
+<style>
+	.boards {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+		align-items: start;
+		gap: 0.5rem;
+	}
+	.step-arrow {
+		align-self: start;
+		margin-top: 2.75rem;
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		color: var(--color-faint);
+	}
+	.board {
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: 2px;
+		width: 100%;
+		max-width: 8.25rem;
+		margin-inline: auto;
+	}
+	.cell {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		aspect-ratio: 1;
+		gap: 1px;
+		border-radius: 0.1875rem;
+		background-color: var(--color-subtle);
+	}
+	/* The game's two player colors (PLAYER_COLORS in src/lib/game-types.ts). */
+	.orb {
+		width: 0.3rem;
+		height: 0.3rem;
+		border-radius: 999px;
+		background-color: var(--color-line-strong);
+	}
+	.red .orb {
+		background-color: #ef4444;
+	}
+	.green .orb {
+		background-color: #22c55e;
+	}
+	@media (max-width: 420px) {
+		.step-arrow {
+			margin-top: 2.25rem;
+		}
+		.orb {
+			width: 0.24rem;
+			height: 0.24rem;
+		}
+	}
+</style>

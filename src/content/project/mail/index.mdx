@@ -5,8 +5,11 @@ kind: Gmail web client
 stack: [Cloudflare Workers, Durable Objects, Hono, tRPC, React 19, AI SDK]
 date: "2026-09-08"
 url: https://mail.nandan.fyi
+coverAlt: "A Gmail push is verified at /webhooks/gmail and routed to a MailboxAgent Durable Object per mailbox, whose SQLite rows keep only ids, timestamps, flags and hashes in the clear while content is sealed with a per-mailbox HKDF key."
 published: true
 ---
+
+import HtmlLayers from "./components/HtmlLayers.astro";
 
 I read a lot of email and no client fit how I work. So I built one for one person's workflow, with AI sorting and encryption designed in from the start. It is live at [mail.nandan.fyi](https://mail.nandan.fyi). The repository is private.
 
@@ -22,7 +25,9 @@ Anything derived from a user's mail is sealed with AES-GCM, using per-mailbox ke
 
 ## Email HTML is hostile
 
-Message HTML is rewritten on the server so images and attachments go through signed proxy URLs, sanitized again in the browser, and rendered in a script-less iframe with its own CSP. Each layer covers a different way in.
+Mail arrives as a web page written by a stranger. Each layer below covers a different way in.
+
+<HtmlLayers />
 
 ## The client
 

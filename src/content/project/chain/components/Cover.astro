@@ -1,0 +1,100 @@
+---
+// Moves run through applyMove() and land in Firebase; the board on the right is a real 6×9 game
+// (game 1X4V155H112C0P6W) after Red's move at (0,0) caused four recorded explosions. While on
+// screen the rings and log rows replay that list in order. The screenshot is the game's own dark theme.
+import Window from "@/components/cover/Window.astro";
+import Shot from "@/components/cover/Shot.astro";
+import board from "../assets/board-dark.jpg";
+import { during, motionSafe } from "@/lib/coverLoop";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+
+const LOOP = 6400;
+const STEP = 0.16;
+const START = 0.1;
+// Explosion records from applyMove(board, 0, 0, 1) on the board before the final move, in pass order.
+const explosions = [
+	{ at: [0, 0], orbs: 2, targets: [[1, 0], [0, 1]] as [number, number][] },
+	{ at: [0, 1], orbs: 3, targets: [[1, 1], [0, 0], [0, 2]] as [number, number][] },
+	{ at: [1, 0], orbs: 3, targets: [[0, 0], [2, 0], [1, 1]] as [number, number][] },
+	{ at: [0, 0], orbs: 2, targets: [[1, 0], [0, 1]] as [number, number][] },
+];
+// Cell centers as percentages of the cropped board screenshot (344×500 crop at 2×; cols 0–5, rows 0–8).
+const cellX = (col: number) => [10.61, 26.31, 42.01, 57.7, 73.4, 89.1][col];
+const cellY = (row: number) => [7.2, 17.9, 28.7, 39.5, 50.3, 61.1, 71.9, 82.7, 93.5][row];
+const lit = "background-color: var(--color-accent-soft); color: var(--color-accent-ink);";
+const plain = "background-color: transparent; color: var(--color-ink);";
+let css = "";
+const pct = (n: number) => `${Math.round(n * 1000) / 10}%`;
+explosions.forEach((_, i) => {
+	const from = START + i * STEP;
+	const peak = from + 0.025;
+	const end = from + 0.11;
+	css += `@keyframes chg-ring-${i} { 0%, ${pct(from)} { opacity: 0; transform: translate(-50%, -50%) scale(0.55); } ${pct(peak)} { opacity: 1; transform: translate(-50%, -50%) scale(1); } ${pct(end)} { opacity: 0; transform: translate(-50%, -50%) scale(2.1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.1); } }`;
+	css += `.chg-ring-${i} { animation: chg-ring-${i} ${LOOP}ms var(--ease-out-quart) infinite; }`;
+	css += during(`chg-row-${i}`, from, end, lit, plain, 0.015);
+	css += `.chg-row-${i} { animation: chg-row-${i} ${LOOP}ms linear infinite; }`;
+});
+---
+
+<Window title="chain.nandanvarma.com" flush class="cover-lift chg-game" style="left: 56%; top: 4%; width: 31%;">
+		<div class="shot">
+			<Shot light={board} eager={eager} />
+			{
+				explosions.map((e, i) => (
+					<span class:list={["ring", `chg-ring-${i}`]} style={`left: ${cellX(e.at[1])}%; top: ${cellY(e.at[0])}%`} />
+				))
+			}
+		</div>
+	</Window>
+
+<Window title="applyMove(board, 0, 0, 1)" class="cover-drift chg-log" style="left: 4%; top: 10%; width: 49%;">
+	<p class="t-muted">hasExplosion: true · explosions: 4</p>
+	{
+		explosions.map((e, i) => (
+			<p class:list={[`chg-row-${i}`]}>
+				<span class="t-muted">{i + 1}</span>{`  (${e.at[0]},${e.at[1]})  ${e.orbs} orbs `}<span class="t-faint">→</span>{` ${e.targets.map(([r, c]) => `(${r},${c})`).join(" ")}`}
+			</p>
+		))
+	}
+</Window>
+
+<Window title="Firebase Realtime Database" class="chg-db" style="left: 5%; top: 56%; width: 46%;">
+	<p class="t-accent">chain/1X4V155H112C0P6W</p>
+	<p>{'  currentPlayer  2'}</p>
+	<p>{'  gameStatus     "playing"'}</p>
+	<p>{'  moveCount      11'}</p>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.shot {
+		position: relative;
+	}
+	.ring {
+		position: absolute;
+		width: 14%;
+		aspect-ratio: 1;
+		border: 1.5px solid var(--color-accent);
+		border-radius: 999px;
+		opacity: 0;
+		pointer-events: none;
+	}
+	:global(.chg-log) {
+		font-size: 0.92em;
+		z-index: 1;
+	}
+	:global(.chg-db) {
+		font-size: 0.82em;
+		z-index: 1;
+	}
+	:global(.chg-log) p {
+		margin-inline: -0.3em;
+		padding-inline: 0.3em;
+		border-radius: 0.3em;
+	}
+</style>

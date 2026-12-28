@@ -6,8 +6,11 @@ stack: [React Three Fiber, Three.js, React, Firebase, TypeScript]
 date: "2023-11-03"
 repository: nandan-varma/chain
 url: https://chain.nandanvarma.com
+coverAlt: "Chain Reaction's 6×9 board after Red's move at the top-left corner caused four recorded explosions; beside it, the explosion list and Firebase game state."
 published: true
 ---
+
+import Rounds from "./components/Rounds.astro";
 
 I played Chain Reaction on Android constantly as a kid, until the app got abandoned. So I rebuilt it for the browser, this time in 3D.
 
@@ -15,12 +18,14 @@ The rules fit in one line: put an orb in a cell, and when a cell holds as many o
 
 ## How it works
 
-The game logic is a handful of pure functions in `src/lib/game-logic.ts`. `applyMove` clones the board, drops the orb, then resolves explosions in rounds until nothing is over its limit. Each round is recorded, so the UI gets the board and the exact list of explosions that produced it.
+The game logic is a handful of pure functions in `src/lib/game-logic.ts`. `applyMove` clones the board, drops the orb, then resolves explosions pass by pass until nothing is over its limit, returning the new board and the `Explosion` records it found along the way.
 
-That list is what makes the 3D part easy. The renderer never has to work out what happened. It replays the rounds and flies orbs from the exploding cell to each neighbour, then settles on the final board. Game state lives in Firebase Realtime Database, so a second player joins the same game and sees the same board without me running a server.
+<Rounds />
+
+The renderer works from the board itself. When the state changes, `ChainReactionGame` compares the previous board with the new one, spots every cell that fell below its critical mass, and flies an orb from each one to its neighbours before settling on the final board. Moves go through a Firebase Realtime Database transaction, so a second player joins the same game and sees the same board without me running a server.
 
 The board is drawn with React Three Fiber, which keeps the scene as plain React components instead of imperative Three.js setup code.
 
 ## Notes
 
-The page and the README used to say three players. The types say `Player = 1 | 2`, so it is two. The app started on Next.js and is now a Vite and React Router SPA served as a static Cloudflare Worker.
+The README says up to three players. The types say `Player = 1 | 2`, so it is two. The app started on Next.js and is now a Vite and React Router SPA served as a static Cloudflare Worker.

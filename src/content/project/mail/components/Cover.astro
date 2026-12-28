@@ -1,0 +1,100 @@
+---
+// A Gmail push lands on the webhook, is verified and routed to that account's MailboxAgent Durable
+// Object; inside it, content is sealed with a key derived per mailbox from MASTER_KEY. Field names
+// come from apps/api/src/index.ts, mailbox/schema.ts and crypto.ts. The row values are illustrative.
+import Window from "@/components/cover/Window.astro";
+import { during, motionSafe } from "@/lib/coverLoop";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+
+const LOOP = 6800;
+const hi = "background-color: var(--color-accent-soft); color: var(--color-accent-ink);";
+const plain = "background-color: transparent; color: var(--color-ink);";
+let css = "";
+css += during("mail-hook", 0.06, 0.2, hi, plain, 0.02);
+css += during("mail-hist", 0.26, 0.37, hi, plain, 0.02);
+css += during("mail-seal", 0.36, 0.5, hi, plain, 0.02);
+css += during("mail-key", 0.34, 0.49, hi, plain, 0.02);
+for (const name of ["mail-hook", "mail-hist", "mail-seal", "mail-key"]) {
+	css += `.${name} { animation: ${name} ${LOOP}ms linear infinite; }`;
+}
+css += `@keyframes mail-pulse { 0%, 16% { left: 43.5%; opacity: 0; } 19% { opacity: 1; } 27% { left: 52.5%; opacity: 1; } 30%, 100% { left: 52.5%; opacity: 0; } }`;
+css += `.mail-pulse { animation: mail-pulse ${LOOP}ms linear infinite; }`;
+---
+
+<span class="mail-pulse" aria-hidden="true"></span>
+
+<Window title="Gmail → Pub/Sub → Worker" class="cover-drift mail-hook-win" style="left: 4%; top: 8%; width: 40%;">
+	<p class="mail-hook">{'POST /webhooks/gmail'}</p>
+	<p>✓ jwtVerify · Google OIDC</p>
+	<p>✓ email_verified · service account</p>
+	<p>{'{ emailAddress, historyId: "482913" }'}</p>
+	<p class="t-muted">→ getAgentByName(MailboxAgent, id)</p>
+</Window>
+
+<Window title="Vault · HKDF-SHA256" class="mail-key-win" style="left: 4%; top: 54%; width: 43%;">
+	<p class="t-muted">MASTER_KEY</p>
+	<p>{'  → HKDF-SHA256'}</p>
+	<p class="mail-key">{'      salt "mailbox:<id>"'}</p>
+	<p>{'      info "aes-gcm-v1" → AES-GCM'}</p>
+	<p>{'      info "hmac-v1"    → HMAC'}</p>
+	<p class="t-muted">seal [1][12-byte IV][ciphertext]</p>
+</Window>
+
+<Window title="MailboxAgent · Durable Object" class="cover-lift mail-do" style="left: 52%; top: 8%; width: 44%;">
+	<div class="do">
+		<p class="t-muted">nandan@gmail.com · one per mailbox</p>
+		<p class="t-muted group">KV</p>
+		<p class="mail-hist">{'  historyId    482913'}</p>
+		<p class="t-muted group">SQLite · threads</p>
+		<p>{'  id           18f3c0a2'}</p>
+		<p>{'  last_message 1798400000000'}</p>
+		<p>{'  unread       1'}</p>
+		<p>{'  sender_hash  a91c3f8e'}</p>
+		<p class="mail-seal">{'  sealed       AQ9hJ4x…'}</p>
+	</div>
+</Window>
+
+
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.mail-pulse {
+		position: absolute;
+		top: calc(27% - 0.4em);
+		width: 0.8em;
+		height: 0.8em;
+		border-radius: 999px;
+		background-color: var(--color-accent);
+		opacity: 0;
+	}
+	:global(.mail-hook-win) {
+		font-size: 0.8em;
+		z-index: 1;
+	}
+	:global(.mail-key-win) {
+		font-size: 0.8em;
+		z-index: 1;
+	}
+	:global(.mail-do) {
+		font-size: 0.84em;
+		z-index: 1;
+	}
+	:global(.mail-hook-win) p,
+	:global(.mail-key-win) p,
+	.do p {
+		min-height: 1.75em;
+		border-radius: 0.3em;
+		margin-inline: -0.3em;
+		padding-inline: 0.3em;
+	}
+	.do .group {
+		font-size: 0.85em;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+</style>
