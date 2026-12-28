@@ -67,7 +67,7 @@ const hasCover = Boolean(coverFor(project.id));
 									class="btn btn-primary"
 									{...clickEvent("external_project_link_clicked", { project_title: title, link_type: "website", link_url: url, link_text: "Visit" })}
 								>
-									Visit {new URL(url).hostname.replace(/^www\./, "")}
+									{new URL(url).hostname === "apps.apple.com" ? "App Store" : `Visit ${new URL(url).hostname.replace(/^www\./, "")}`}
 									<Icon name="arrow-up-right" class="arrow arrow-ne size-4" />
 								</a>
 							)}
