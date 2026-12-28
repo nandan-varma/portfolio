@@ -7,8 +7,11 @@ metrics:
   - { value: "~8 MB", label: "App size, no Electron" }
 date: "2026-05-26"
 repository: nandan-varma/notor
+coverAlt: "Notor's macOS window: the Night Notes vault in the sidebar, notes grouped by date, and the Orion Nebula note open in the markdown editor."
 published: true
 ---
+
+import Watcher from "./components/Watcher.astro";
 
 Most note apps want to own your notes. There is a database, a sync format only they read, and an export button added late. I wanted notes to be files, and the app to be a fast way to browse and edit them. If Notor disappears tomorrow, the folder of `.md` files is still there and still readable.
 
@@ -16,7 +19,9 @@ So every note is a markdown file with YAML front matter, sitting in a normal fol
 
 ## Files change under you
 
-"Just files" sounds simple until two things write to the same file. A watcher in the Rust backend picks up outside edits and updates the UI. But the app's own saves would trigger that watcher too, and look like conflicts. So every write goes through one atomic function that registers the path first, and the watcher ignores events on paths the app wrote in the last 600 ms. Saves are debounced 800 ms after you stop typing.
+"Just files" sounds simple until two things write to the same file. A watcher in the Rust backend picks up outside edits and updates the UI. But the app's own saves would trigger that watcher too, and look like conflicts.
+
+<Watcher />
 
 CodeMirror owns the editor, so keystrokes never cause a React render. The Zustand stores are split by concern (vault, editor, search, AI, UI) behind a command palette, quick-open, full-text search and focus mode. It is meant to be driven from the keyboard.
 
