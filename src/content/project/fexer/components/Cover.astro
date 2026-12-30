@@ -1,0 +1,139 @@
+---
+// Fexer's real App Store screenshot (Velvia 50 live in the viewfinder) beside the one thing that
+// makes that viewfinder and the saved photo agree: a single validated EditRecipe, expanded into a
+// RenderRecipe and run through the same ImagePipeline for the live preview and for export.
+import shot from "../assets/shot2.jpg";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+---
+
+<figure class="phone">
+	<img src={shot.src} width={shot.width} height={shot.height} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
+</figure>
+
+<div class="recipe cover-lift">
+	<div class="head">
+		<span class="t-accent">RenderRecipe</span>
+		<span class="t-muted">EditRecipe.validated</span>
+		<span class="file t-muted">fuji_velvia_50.cube</span>
+	</div>
+	<p><span class="t-muted">edit:</span> EditRecipe(</p>
+	<p>  styleID: <span class="t-accent">"velvia"</span>, intensity: 1.0</p>
+	<p>)</p>
+	<p class="apply"><span class="t-muted">→</span> ImagePipeline.apply(source, recipe)</p>
+	<div class="paths">
+		<div class="path">
+			<p class="t-muted">Viewfinder · live</p>
+			<p>FrameProcessor → MTKView</p>
+			<p class="t-muted">geometry: false · 60 fps</p>
+		</div>
+		<div class="path">
+			<p class="t-muted">Export · saved photo</p>
+			<p>ImageRenderer.export</p>
+			<p class="t-muted">HEIF (Display P3) · JPEG</p>
+		</div>
+	</div>
+</div>
+
+<style>
+	.phone {
+		position: absolute;
+		left: 6%;
+		top: 8.5%;
+		width: 20.5%;
+		margin: 0;
+		overflow: hidden;
+		border-radius: 13.5% / 6.4%;
+		box-shadow: var(--shadow-card);
+	}
+	.phone img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	.recipe {
+		position: absolute;
+		left: 30%;
+		top: 24%;
+		width: 66%;
+		padding: 1.4em 1.6em 1.5em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.8em;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+	}
+	.head {
+		display: flex;
+		align-items: baseline;
+		gap: 1em;
+		padding-bottom: 0.6em;
+		margin-bottom: 0.5em;
+		border-bottom: 1px solid var(--color-line);
+		white-space: nowrap;
+	}
+	.file {
+		margin-left: auto;
+	}
+	.recipe p {
+		white-space: pre;
+	}
+	.apply {
+		margin-top: 0.6em;
+		padding-top: 0.6em;
+		border-top: 1px dashed var(--color-line);
+		color: var(--color-accent-ink);
+	}
+	.paths {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1em;
+		margin-top: 0.9em;
+	}
+	.path {
+		padding: 0.7em 0.9em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.6em;
+		background-color: var(--color-bg);
+	}
+	.path p {
+		font-size: 0.92em;
+	}
+	.path p:first-child {
+		font-size: 0.82em;
+	}
+	@container (max-width: 480px) {
+		.phone {
+			left: 5%;
+			top: 10%;
+			width: 21%;
+		}
+		.recipe {
+			left: 30%;
+			top: 7%;
+			width: 67%;
+			padding: 0.8em 0.9em;
+			font-size: 0.8em;
+		}
+		.head .file,
+		.head span:nth-child(2) {
+			display: none;
+		}
+		.apply {
+			margin-top: 0.2em;
+			padding-top: 0.2em;
+		}
+		.paths {
+			gap: 0.5em;
+			margin-top: 0.4em;
+		}
+		.path {
+			padding: 0.4em 0.6em;
+		}
+		.path p {
+			font-size: 0.86em;
+		}
+	}
+</style>

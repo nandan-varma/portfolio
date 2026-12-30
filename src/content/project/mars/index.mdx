@@ -1,0 +1,62 @@
+---
+title: MarsOS
+description: "A desktop operating system written from scratch in freestanding C: it boots from UEFI, schedules its own tasks and draws a windowed GUI with no libc."
+kind: "Hobby OS in C"
+tagline: "An operating system from scratch, UEFI to desktop."
+stack: [C, UEFI, x86_64, QEMU, Docker, GitHub Actions]
+metrics:
+  - { value: "~16k", label: "Lines of C" }
+  - { value: "0", label: "Libraries, not even libc" }
+  - { value: "6", label: "Built-in apps" }
+date: "2026-05-17"
+repository: nandan-varma/mars
+coverAlt: "MarsOS serial output during boot: UEFI handoff, then kernel stages 10 to 200, the stage CI waits for."
+published: true
+---
+
+I wanted to know what an operating system actually is below the abstraction layers. Not Linux internals and not a POSIX wrapper. I wanted to build one and find out which parts are hard and which parts are just folklore.
+
+MarsOS boots from UEFI on x86_64, brings up its own kernel, draws a windowed desktop to the framebuffer and runs six built-in apps. No libc, no third-party OS libraries. Just freestanding C and the firmware's protocols. It runs in QEMU today. Real hardware is the goal, and it is not there yet.
+
+## From firmware to a scheduler loop
+
+The firmware loads `BOOTX64.EFI`. The boot entry asks UEFI Boot Services for the GOP framebuffer, the keyboard and the pointer, packs them into a `boot_info_t` and jumps to `kernel_main`. The kernel then brings things up in a fixed order: platform, diagnostics, interrupts, event bus, timer, scheduler, process manager, memory, virtual memory, heap, syscalls, input, window manager, VFS and finally the app framework. After that the scheduler loop runs forever and nothing returns to firmware.
+
+Because each stage reports to the serial port, a boot is a sequence of numbered stages. CI boots the image in QEMU and waits for serial stage 200 within 60 seconds. That is the smoke test, and it is a very honest one.
+
+## Everything talks over an event bus
+
+The part I like most is the event bus. There are four broadcast channels (input, keyboard, system, app) and a targeted queue per process. An event carries a 64-byte payload, a source PID, an optional target PID and a backpressure policy: when a queue is full, drop the oldest event or drop the newest. A fixed-size queue with a stated overflow rule means a slow app cannot take down the kernel, and the overflow shows up in the diagnostics instead of as a mystery crash.
+
+Mouse and key input enter the bus as raw events. The window manager consumes them, works out which window has focus and republishes them as `APP_INPUT` events addressed to that process. Apps never poll hardware.
+
+Scheduling is cooperative round-robin. A task is a step function that does a little work and returns. That is a deliberate choice for this stage: shared state needs no locks and a whole class of concurrency bugs cannot happen. A timer-preemptive mode exists as an option. Each process also carries a capability bitmask (input, graphics, storage, system) that the kernel checks.
+
+## A GUI with no GPU and no retained mode
+
+The window manager draws straight into the UEFI framebuffer in software. It has overlapping windows with z-order, a taskbar, a start menu, focus handling, a resize handle on every window and an 8x16 bitmap font. Every pixel is under my control, which is the point.
+
+Apps do not touch the framebuffer. Each one keeps a UTF-16 text buffer and calls `wm_set_window_content()`, and the window manager renders it. An app is a manifest (ID, title, window geometry, capability flags) plus a step function that drains up to 12 events per cycle:
+
+```c
+while (processed < 12 && event_bus_receive(instance->pid, &packet)) {
+    handle_app_input(instance, &input);
+    ++processed;
+}
+(void)wm_set_window_content(instance->window_id, instance->content);
+return TRUE;  // yield to the scheduler
+```
+
+The built-ins are a shell, terminal, file browser, settings, a task manager showing the live scheduler and a log viewer. The repo also compiles four more app modules (disk, network, audio, sysinfo) against a small app SDK.
+
+## Testing a kernel without booting it
+
+Debugging a kernel by rebooting an emulator is slow. So the same kernel source files are also compiled against the host libc into a test harness. The event bus, scheduler, process model, allocators, virtual memory builder, panic path and a set of security fixes get ordinary contract tests: 82 test functions in 14 files, via `make -C os test-host`, in under a second. CI runs them on Linux and macOS, does a hermetic Docker build, runs the QEMU smoke test and uploads `BOOTX64.EFI`.
+
+When it does panic, the dump prints the fault, the last 20 stage transitions and the last 64 diagnostic records over serial. That has been worth more than any debugger I could attach.
+
+## What is missing
+
+I would rather list the gaps than hide them. Memory comes in three layers built from scratch (a bump allocator for early boot, a page allocator, a heap) with a virtual memory subsystem on top, but apps still share the kernel's address space. There is no MMU isolation, no ASLR and no W^X. The FAT filesystem is read-only. The audio and network drivers are a skeleton and a stub. `os/docs/SECURITY_AUDIT.md` records the threat model and these gaps by CWE.
+
+Next, in order: per-process memory isolation, writable storage, a network stack and booting on a real x86_64 machine. There is no hosted demo or release. Clone it, run it in QEMU and watch stage 200 go by.

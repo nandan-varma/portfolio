@@ -1,0 +1,102 @@
+---
+// The recommender in the iOS app runs on the phone: SongFeatures becomes hashed metadata plus 64
+// dense dimensions (FeatureHasher + ItemEncoder, from ModesCore), SparseLearner scores every
+// candidate and Ranker orders the queue. Beside it, the web player (a real screenshot of
+// songs.nandanvarma.com) and Taste.record's real signed feedback signals cycling one at a time.
+// The feature tokens and values are the ones in ModesCoreTests' golden.json ("Haadsa", Kaka).
+import Window from "@/components/cover/Window.astro";
+import Shot from "@/components/cover/Shot.astro";
+import light from "../assets/player-light.jpg";
+import dark from "../assets/player-dark.jpg";
+import { during, motionSafe } from "@/lib/coverLoop";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+
+// Taste.record in Taste.swift: (signal, target, weight) for each PlaybackSignal case.
+const signals = [
+	{ name: ".finished", target: "+1", weight: "×1" },
+	{ name: ".favorite", target: "+1", weight: "×4" },
+	{ name: ".skipped(0.9)", target: "+0.8", weight: "×1" },
+	{ name: ".rejected", target: "−1", weight: "×3" },
+];
+const SLOTS = signals.length;
+const STEP = 1100;
+const LOOP = SLOTS * STEP;
+const on = "background-color: var(--color-accent-soft); color: var(--color-accent-ink);";
+const off = "background-color: transparent; color: var(--color-ink);";
+let css = "";
+signals.forEach((_, i) => {
+	css += during(`sg-signal-${i}`, i / SLOTS + 0.005, (i + 1) / SLOTS, on, off, 0.012) + `.s-${i} { animation: sg-signal-${i} ${LOOP}ms linear infinite; }`;
+});
+---
+
+<Window title="songs.nandanvarma.com" flush class="cover-drift" style="left: 44%; top: 11%; width: 58%;">
+	<Shot light={light} dark={dark} eager={eager} />
+</Window>
+
+<Window title="ModesCore · on device" style="left: 5%; top: 9%; width: 43%;">
+	<p><span class="t-accent">SongFeatures</span> "Haadsa" · Kaka · 2025</p>
+	<p class="t-muted">  a|kaka · al|haadsa · lg|punjabi</p>
+	<p class="t-muted">  y|2025 · d|2025 · w|haadsa</p>
+	<p>→ FeatureHasher 32,768 hashed</p>
+	<p>+ ItemEncoder 64 dense, fp16</p>
+	<p>→ SparseLearner.mean(features)</p>
+	<p>→ Ranker.rank(candidates)</p>
+</Window>
+
+<Window title="Taste.record(song, signal)" class="cover-lift" style="left: 5%; top: 58.5%; width: 45%;">
+	<div class="signals">
+		<div class="head t-muted">
+			<span>signal</span><span>target</span><span>weight</span>
+		</div>
+		{
+			signals.map((signal, i) => (
+				<div class:list={["row", `s-${i}`, i === 0 && "active"]}>
+					<span>{signal.name}</span>
+					<span class="num">{signal.target}</span>
+					<span class="num">{signal.weight}</span>
+				</div>
+			))
+		}
+	</div>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.signals {
+		display: grid;
+		white-space: normal !important;
+	}
+	.head,
+	.row {
+		display: grid;
+		grid-template-columns: 1fr 3.4em 2.8em;
+		align-items: center;
+		column-gap: 0.6em;
+		height: 1.75em;
+	}
+	.head {
+		color: var(--color-muted);
+	}
+	.head span {
+		font-size: 0.78em;
+	}
+	.head span:not(:first-child),
+	.num {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+	.row {
+		margin-inline: -0.45em;
+		padding-inline: 0.45em;
+		border-radius: 0.35em;
+	}
+	.row.active {
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent-ink);
+	}
+</style>

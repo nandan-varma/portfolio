@@ -1,0 +1,92 @@
+---
+// A MarsOS boot from the serial port, streaming at boot speed: UEFI hands off, the kernel reports
+// each stage (os/kernel/kernel.c, diag.c), and the counter follows the newest line. CI boots it in
+// QEMU and waits for stage 200; then it boots again. Loops seamlessly while on screen.
+import Window from "@/components/cover/Window.astro";
+import { during, motionSafe, stepped, ticker } from "@/lib/coverLoop";
+
+const stages: [number, string][] = [[10,"diag"],[20,"interrupts"],[30,"event_bus"],[40,"timer"],[50,"scheduler"],[60,"memory"],[70,"framebuffer"],[80,"vm"],[90,"heap"],[100,"input"],[110,"wm"],[120,"vfs"],[130,"pci"],[200,"services_and_apps"]];
+type Line = { text: string; stage?: number };
+const boot: Line[] = [
+	{ text: "[mars] efi_main:start" },
+	{ text: "[mars] efi_main:handoff" },
+	...stages.map(([stage, name]) => ({ text: `[stage ${String(stage).padStart(3, " ")}]  ${name}`, stage })),
+	{ text: "" },
+];
+const VISIBLE = 10;
+// Start the loop with stage 200 as the newest line on screen, so the resting picture is a finished boot.
+const done = boot.findIndex((line) => line.stage === 200);
+const lines = boot.map((_, j) => boot[(j + done - (VISIBLE - 1) + boot.length) % boot.length]);
+const N = lines.length;
+const STEP = 170;
+const MOVE = 0.35;
+const LOOP = N * STEP;
+const newest = lines.map((_, k) => lines[(k + VISIBLE - 1) % N].stage ?? 0);
+let css = ticker("ms-log", N, "1.75em", MOVE) + `.ms-track { animation: ms-log ${LOOP}ms var(--ease-out-quart) infinite; }`;
+css += stepped("ms-count", "--cv-count", newest, MOVE) + `.ms-stage { animation: ms-count ${LOOP}ms steps(1, end) infinite; }`;
+css += during("ms-done", 1 - (MOVE / 2) / N, (1 - MOVE / 2) / N, "opacity: 1; transform: none;", "opacity: 0; transform: scale(0.5);", 0.01);
+css += `.ms-done { animation: ms-done ${LOOP}ms var(--ease-out-quart) infinite; }`;
+---
+
+<Window title="serial · qemu-system-x86_64" style={`left: 6%; top: 10%; width: 58%; height: ${VISIBLE * 1.75 + 4.4}em;`}>
+	<div class="ms-view">
+		<div class="ms-track">
+			{
+				[...lines, ...lines].map((line) => (
+					<p class:list={[line.stage === 200 ? "t-accent" : line.stage === undefined && "t-muted"]}>{line.text}</p>
+				))
+			}
+		</div>
+	</div>
+</Window>
+
+<div class="cover-lift reached">
+	<p class="t-muted">boot stage</p>
+	<p class="stage ms-stage"></p>
+	<p>CI waits for 200 <span class="t-accent ms-done check">✓</span></p>
+</div>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.ms-view {
+		height: calc(10 * 1.75em); /* VISIBLE lines */
+		overflow: hidden;
+		white-space: normal !important;
+	}
+	.ms-track p {
+		height: 1.75em;
+		white-space: pre;
+	}
+	.reached {
+		position: absolute;
+		left: 68%;
+		top: 30%;
+		width: 27%;
+		padding: 1.4em 1.5em 1.5em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.8em;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+	}
+	.stage {
+		margin-top: 0.3em;
+		font-family: var(--font-sans);
+		font-size: 4.2em;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+		letter-spacing: -0.04em;
+		counter-reset: stage var(--cv-count);
+	}
+	.stage::after {
+		content: counter(stage);
+	}
+	.reached p:last-child {
+		margin-top: 0.6em;
+		white-space: nowrap;
+	}
+	.check {
+		display: inline-block;
+	}
+</style>

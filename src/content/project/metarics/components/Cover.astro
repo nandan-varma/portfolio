@@ -1,0 +1,168 @@
+---
+// The live club showcase (a real screenshot of metarics.nandanvarma.com) beside how it is built:
+// four typed content collections become static pages, 12 OG image routes and an 11-URL sitemap,
+// served as an assets-only Cloudflare Worker. Sources: src/content.config.ts, src/pages/og,
+// src/pages/sitemap.xml.ts, cloudflare.config.ts in ~/dev/clubpage.
+import Window from "@/components/cover/Window.astro";
+import Shot from "@/components/cover/Shot.astro";
+import light from "../assets/home-light.jpg";
+import dark from "../assets/home-dark.jpg";
+import { during, motionSafe } from "@/lib/coverLoop";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+
+const collections = [
+	{ name: "events", count: 4, fields: "year · type · sources" },
+	{ name: "posts", count: 2, fields: "title · date · author" },
+	{ name: "timeline", count: 8, fields: "year · kind · order" },
+	{ name: "campus", count: 16, fields: "sourceUrl" },
+];
+const outputs = [
+	{ path: "/", note: "index.html" },
+	{ path: "/events", note: "events/*.html" },
+	{ path: "/blog", note: "blog/*.html" },
+	{ path: "/og/*.png", note: "12 routes" },
+	{ path: "/sitemap.xml", note: "11 URLs" },
+];
+
+const LOOP = 6400;
+const hi = "background-color: var(--color-accent-soft); color: var(--color-accent-ink);";
+const plain = "background-color: transparent; color: var(--color-ink);";
+let css = "";
+collections.forEach((_, i) => {
+	const from = 0.06 + i * 0.06;
+	const to = from + 0.06;
+	css += during(`mt-col-${i}`, from, to, hi, plain, 0.02);
+	css += `.mt-col-${i} { animation: mt-col-${i} ${LOOP}ms linear infinite; }`;
+});
+outputs.forEach((_, i) => {
+	const from = 0.34 + i * 0.06;
+	const to = from + 0.065;
+	css += during(`mt-out-${i}`, from, to, hi, plain, 0.02);
+	css += `.mt-out-${i} { animation: mt-out-${i} ${LOOP}ms linear infinite; }`;
+});
+---
+
+<Window title="metarics.nandanvarma.com" flush class="cover-drift mt-shot">
+	<Shot light={light} dark={dark} eager={eager} />
+</Window>
+
+<Window title="src/content · typed collections" class="mt-content">
+	<div class="rows">
+		{
+			collections.map((entry, i) => (
+				<p class:list={["row", `mt-col-${i}`]}>
+					<span class="name">{entry.name}</span>
+					<span class="count">{entry.count}</span>
+					<span class="t-muted fields">{entry.fields}</span>
+				</p>
+			))
+		}
+		<p class="ph"><span class="t-muted">placeholders.ts</span> → never rendered</p>
+	</div>
+</Window>
+
+<Window title="astro build" class="cover-lift mt-build">
+	{
+		outputs.map((out, i) => (
+			<p class:list={[`mt-out-${i}`]}>
+				<span class="out-path">{out.path}</span>
+				<span class="t-muted">  {out.note}</span>
+			</p>
+		))
+	}
+</Window>
+
+<p class="pill">cloudflare.config.ts · assets-only Worker · no server code</p>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	:global(.mt-shot) {
+		left: 45%;
+		top: 6%;
+		width: 53%;
+		z-index: 1;
+	}
+	:global(.mt-content) {
+		left: 4%;
+		top: 8%;
+		width: 40%;
+		font-size: 0.8em;
+		z-index: 2;
+	}
+	:global(.mt-build) {
+		left: 6%;
+		top: 47%;
+		width: 43%;
+		font-size: 0.82em;
+		z-index: 3;
+	}
+	.rows,
+	.row {
+		min-height: 1.75em;
+	}
+	.row {
+		display: grid;
+		grid-template-columns: 6.4em 1.6em 1fr;
+		gap: 0.2em;
+		padding-inline: 0.3em;
+		margin-inline: -0.3em;
+		border-radius: 0.3em;
+		white-space: nowrap;
+	}
+	.name {
+		font-weight: 500;
+	}
+	.count {
+		color: var(--color-accent-ink);
+	}
+	.fields {
+		font-size: 0.9em;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.ph {
+		white-space: nowrap;
+		font-size: 0.9em;
+	}
+	:global(.mt-build) p {
+		padding-inline: 0.3em;
+		margin-inline: -0.3em;
+		border-radius: 0.3em;
+		white-space: nowrap;
+	}
+	.out-path {
+		color: var(--color-ink);
+	}
+	.pill {
+		position: absolute;
+		left: 8%;
+		top: 82%;
+		z-index: 3;
+		padding: 0.45em 0.95em;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+		font-size: 0.82em;
+		white-space: nowrap;
+	}
+	@media (max-width: 639px) {
+		:global(.mt-content) {
+			font-size: 0.72em;
+		}
+		:global(.mt-build) {
+			top: 48%;
+			font-size: 0.72em;
+		}
+		.pill {
+			left: 7%;
+			top: 87%;
+			font-size: 0.72em;
+		}
+	}
+</style>

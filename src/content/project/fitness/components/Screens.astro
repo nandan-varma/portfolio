@@ -1,0 +1,67 @@
+---
+// RepLog's App Store screenshots (from the RepLog repo, server/public/media) as a row of phones:
+// four across in the reading column, a swipeable strip on narrow screens. Static, lazy images.
+import today from "../assets/01-today.webp";
+import workout from "../assets/02-workout.webp";
+import coach from "../assets/05-coach.webp";
+import progress from "../assets/03-progress.webp";
+
+const screens = [
+	{ image: today, label: "Today", alt: "Today: the next workout up, this week's sessions, a 14-week streak, recovery by muscle and body weight." },
+	{ image: workout, label: "Workout", alt: "A finished Upper Power workout: 56 minutes, 27 sets, bench press sets logged in pounds and reps." },
+	{ image: coach, label: "Coach", alt: "The coach answering 'How was my week?' and suggesting fixes for a stalled bench press, from the logged workouts." },
+	{ image: progress, label: "Progress", alt: "Progress: 47 workouts, a consistency heatmap, weekly volume bars and muscles trained in the last 30 days." },
+];
+---
+
+<div class="screens my-10" role="list" tabindex="0" aria-label="RepLog screens">
+	{
+		screens.map(({ image, label, alt }) => (
+			<figure class="screen" role="listitem">
+				<img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" decoding="async" />
+				<figcaption class="eyebrow mt-3 text-center">{label}</figcaption>
+			</figure>
+		))
+	}
+</div>
+
+<style>
+	.screens {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(9.5rem, 1fr);
+		gap: 1rem;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+		/* Bleed to the screen edge on phones so the strip reads as swipeable. */
+		margin-inline: -1.25rem;
+		padding-inline: 1.25rem;
+		scroll-padding-inline: 1.25rem;
+	}
+	.screens::-webkit-scrollbar {
+		display: none;
+	}
+	@media (min-width: 640px) {
+		.screens {
+			grid-auto-columns: 1fr;
+			overflow: visible;
+			margin-inline: 0;
+			padding-inline: 0;
+		}
+	}
+	.screen {
+		margin: 0;
+		scroll-snap-align: start;
+	}
+	/* A phone-shaped frame: the screenshot's own corners, a hairline and a soft shadow. */
+	.screen img {
+		display: block;
+		width: 100%;
+		height: auto;
+		margin: 0;
+		border: 1px solid var(--color-line);
+		border-radius: 1.5rem;
+		box-shadow: var(--shadow-card);
+	}
+</style>

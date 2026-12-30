@@ -1,0 +1,206 @@
+---
+// Atlas at work, drawn from its own strings and commands: the export dialog
+// (src/components/export/ExportDialog.tsx) runs the real ffprobe/ffmpeg invocations
+// (src-tauri/src/commands/probe.rs, write.rs) and the format table
+// (src-tauri/src/commands/formats.rs). While on screen the export progress steps from 0 to 100,
+// the bar follows it, and the button returns to "Choose output & export" when it lands.
+import Window from "@/components/cover/Window.astro";
+import { during, motionSafe, stepped } from "@/lib/coverLoop";
+
+const steps = [100, 0, 12, 25, 38, 50, 63, 75, 88];
+const N = steps.length;
+const STEP = 420;
+const LOOP = N * STEP;
+const B = 1 / N - 0.02;
+const E = (N - 1) / N + 0.6 / N;
+let css = stepped("at-pct", "--at-pct", steps, 0.22) + `.at-pct { animation: at-pct ${LOOP}ms steps(1, end) infinite; }`;
+// Idle shows at 100% (before B and after E), busy from the moment the counter restarts until it lands.
+css += during("at-idle", E, B, "opacity: 1;", "opacity: 0;", 0.01) + during("at-busy", B, E, "opacity: 1;", "opacity: 0;", 0.01);
+css += `.at-idle { animation: at-idle ${LOOP}ms linear infinite; } .at-busy { animation: at-busy ${LOOP}ms linear infinite; }`;
+css += `.at-fill { width: calc(var(--at-pct) * 1%); }`;
+---
+
+<Window title="Export As…" class="cover-drift" style="left: 4%; top: 9%; width: 38%; height: 27em;">
+	<div class="at-pct at-body" style="--at-pct: 100;">
+		<p class="t-muted at-label">Export mode</p>
+		<div class="at-opt at-opt-on">
+			<p class="at-name">Metadata only (fast)</p>
+			<p class="at-desc t-muted">Stream copy — lossless, seconds to complete</p>
+		</div>
+		<div class="at-opt">
+			<p class="at-name">Re-encode video</p>
+			<p class="at-desc t-muted">Full transcode to H.264/AAC — ensures compatibility</p>
+		</div>
+		<div class="at-progress">
+			<div class="flex items-baseline justify-between">
+				<span class="t-muted">progress</span>
+				<span class="at-count t-accent"></span>
+			</div>
+			<div class="at-bar"><span class="at-fill"></span></div>
+		</div>
+		<div class="at-btn">
+			<span class="at-idle">Choose output &amp; export</span>
+			<span class="at-busy">Exporting…</span>
+		</div>
+	</div>
+</Window>
+
+<Window title="zsh · ffprobe / ffmpeg" class="cover-lift" style="left: 45%; top: 9%; width: 52%;">
+	<div class="at-code">
+		<p><span class="t-faint">$</span> ffprobe -v quiet -print_format json \</p>
+		<p>    -show_format -show_streams \</p>
+		<p>    -show_chapters film.mkv</p>
+		<p><span class="t-faint">$</span> ffmpeg -y -i film.mkv \</p>
+		<p>    -i meta.ffmetadata \</p>
+		<p>    -map_metadata 1 -map_chapters 1 \</p>
+		<p>    -map 0 -c copy film_export.mkv</p>
+		<p><span class="t-muted">mp4 m4v mov mkv</span>  chapters + cover art</p>
+		<p><span class="t-muted">webm</span>             no cover art</p>
+		<p><span class="t-muted">avi</span>              no chapters or cover art</p>
+	</div>
+</Window>
+
+<ul class="at-flow">
+	<li>probe_file</li>
+	<li aria-hidden="true" class="t-faint">→</li>
+	<li>WriteRequest</li>
+	<li aria-hidden="true" class="t-faint">→</li>
+	<li>write_metadata</li>
+</ul>
+
+<ul class="at-formats">
+	<li><b>MP4</b><b>MKV</b><b>MOV</b><b>WebM</b><b>AVI</b> checked on open</li>
+</ul>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.at-body {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		font-family: var(--font-mono);
+		white-space: normal !important;
+	}
+	.at-body > p,
+	.at-opt,
+	.at-progress,
+	.at-btn {
+		min-height: 1.75em;
+	}
+	.at-label {
+		font-size: 0.85em;
+	}
+	.at-opt {
+		margin-top: 0.45em;
+		padding: 0.5em 0.7em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.45em;
+		background-color: var(--color-bg);
+	}
+	.at-opt-on {
+		border-color: color-mix(in oklab, var(--color-accent) 45%, var(--color-line));
+		background-color: var(--color-accent-soft);
+	}
+	.at-name {
+		font-family: var(--font-sans);
+		font-size: 0.95em;
+		font-weight: 600;
+	}
+	.at-desc {
+		margin-top: 0.25em;
+		font-family: var(--font-sans);
+		font-size: 0.78em;
+		line-height: 1.5;
+		white-space: normal;
+	}
+	.at-progress {
+		margin-top: auto;
+		padding-top: 0.8em;
+		font-family: var(--font-mono);
+		font-size: 0.82em;
+	}
+	.at-count {
+		counter-reset: atp var(--at-pct);
+	}
+	.at-count::after {
+		content: counter(atp) "%";
+	}
+	.at-bar {
+		height: 0.5em;
+		margin-top: 0.4em;
+		overflow: hidden;
+		border-radius: 999px;
+		background-color: var(--color-line);
+	}
+	.at-fill {
+		display: block;
+		height: 100%;
+		border-radius: 999px;
+		background-color: var(--color-accent);
+	}
+	.at-btn {
+		display: grid;
+		place-items: center;
+		margin-top: 0.9em;
+		padding: 0.55em 0.6em;
+		border-radius: 0.5em;
+		background-color: var(--color-ink);
+		color: var(--color-surface);
+		font-family: var(--font-sans);
+		font-size: 0.9em;
+		font-weight: 600;
+		text-align: center;
+		white-space: nowrap;
+	}
+	.at-idle,
+	.at-busy {
+		grid-area: 1 / 1;
+	}
+	.at-busy {
+		opacity: 0;
+	}
+	.at-code p {
+		height: 1.75em;
+		white-space: pre;
+	}
+	.at-flow,
+	.at-formats {
+		position: absolute;
+		left: 45%;
+		width: 52%;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4em 0.5em;
+	}
+	.at-flow {
+		top: 79%;
+	}
+	.at-flow li,
+	.at-formats li {
+		padding: 0.35em 0.65em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.4em;
+		background-color: var(--color-surface);
+		font-family: var(--font-mono);
+		font-size: 0.76em;
+		white-space: nowrap;
+	}
+	.at-flow li[aria-hidden] {
+		padding: 0;
+		border: 0;
+		background: none;
+	}
+	.at-formats {
+		top: 86.5%;
+	}
+	.at-formats li {
+		border-radius: 999px;
+		background-color: color-mix(in oklab, var(--color-surface) 70%, transparent);
+	}
+	.at-formats b {
+		font-weight: 500;
+		margin-right: 0.45em;
+	}
+</style>

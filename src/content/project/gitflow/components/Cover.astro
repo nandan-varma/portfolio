@@ -1,0 +1,278 @@
+---
+// The assistant's approval gate, from src/components/ai/AIChat.tsx and src/lib/aiTools.ts:
+// 44 tools, 11 of them destructive (git_push among them). A destructive call opens "Confirm
+// destructive action" with the tool name and arguments, and only an 800 ms press on
+// "Hold to Approve" lets it run. While on screen the press is held for its 800 ms, the card
+// gives way to a finished git_push row, then returns for the next loop.
+import Window from "@/components/cover/Window.astro";
+import { during, motionSafe } from "@/lib/coverLoop";
+
+const once = ["get_status", "get_commit_graph", "stage_file", "create_commit"];
+const hold = ["discard_changes", "delete_branch", "git_push", "merge_branch", "gh_pr_merge", "stash_drop"];
+const LOOP = 2800;
+const on = "opacity: 1; transform: none;";
+const off = "opacity: 0; transform: translateY(0.35em);";
+let css = "";
+// Card is on for the idle beat at the start/end, away while the push runs.
+css += during("gf-card", 0.93, 0.08, on, off, 0.015) + `.gf-card { animation: gf-card ${LOOP}ms var(--ease-out-quart) infinite; }`;
+css += during("gf-pending", 0.93, 0.42, "opacity: 1;", "opacity: 0;", 0.015) + `.gf-pending { animation: gf-pending ${LOOP}ms linear infinite; }`;
+css += during("gf-done", 0.42, 0.93, "opacity: 1;", "opacity: 0;", 0.015) + `.gf-done { animation: gf-done ${LOOP}ms linear infinite; }`;
+css += `@keyframes gf-fill { 0%, 12% { transform: scaleX(0); } 42%, 92% { transform: scaleX(1); } 93%, 100% { transform: scaleX(0); } }`;
+css += `.gf-fill { animation: gf-fill ${LOOP}ms linear infinite; }`;
+css += during("gf-idle", 0.42, 0.12, "opacity: 1;", "opacity: 0;", 0.01) + `.gf-idle { animation: gf-idle ${LOOP}ms linear infinite; }`;
+css += during("gf-holding", 0.12, 0.42, "opacity: 1;", "opacity: 0;", 0.01) + `.gf-holding { animation: gf-holding ${LOOP}ms linear infinite; }`;
+---
+
+<Window title="Assistant" class="cover-drift" style="left: 4%; top: 9%; width: 56%;">
+	<div class="gf-chat">
+		<div class="gf-head">
+			<span class="gf-spark">✦</span>
+			<b>Assistant</b>
+			<span class="t-muted gf-running">running…</span>
+		</div>
+
+		<p class="gf-ask">Push main to origin</p>
+
+		<div class="gf-tool">
+			<span class="gf-dot"></span>
+			<span>get_status</span>
+		</div>
+
+		<div class="gf-tool gf-pending">
+			<span class="gf-ring"></span>
+			<span>git_push</span>
+			<span class="t-muted gf-wait">waiting for approval</span>
+		</div>
+
+		<div class="gf-tool gf-done">
+			<span class="gf-dot gf-dot-ok">✓</span>
+			<span>git_push</span>
+			<span class="t-muted">git push origin main</span>
+		</div>
+
+		<div class="gf-card">
+			<div class="gf-card-head">
+				<span class="gf-warn" aria-hidden="true">▲</span>
+				<span>Confirm destructive action</span>
+			</div>
+			<p class="gf-args">git_push {"{"}"branch":"main","setUpstream":false{"}"}</p>
+			<div class="gf-actions">
+				<span class="gf-approve">
+					<span class="gf-fill"></span>
+					<span class="gf-btn-labels">
+						<span class="gf-idle">Hold to Approve</span>
+						<span class="gf-holding">Holding…</span>
+					</span>
+				</span>
+				<span class="gf-deny">Deny</span>
+			</div>
+		</div>
+
+		<div class="gf-input t-muted">Ask or instruct…</div>
+	</div>
+</Window>
+
+<Window title="aiTools.ts" class="cover-lift" style="left: 63%; top: 12%; width: 35%;">
+	<div class="gf-tools">
+		<p class="t-muted">run at once</p>
+		<ul>
+			{once.map((name) => <li>{name}</li>)}
+		</ul>
+		<p class="t-muted gf-gap">hold 800 ms</p>
+		<ul class="gf-hold">
+			{hold.map((name) => <li>{name}</li>)}
+		</ul>
+		<p class="gf-foot t-muted">44 tools · 11 need the hold.</p>
+	</div>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.gf-chat {
+		display: flex;
+		flex-direction: column;
+		gap: 0.55em;
+		white-space: normal !important;
+	}
+	.gf-head {
+		display: flex;
+		align-items: center;
+		gap: 0.5em;
+		font-family: var(--font-sans);
+		font-size: 0.95em;
+	}
+	.gf-spark {
+		color: var(--color-accent-ink);
+	}
+	.gf-running {
+		margin-left: auto;
+		font-family: var(--font-mono);
+		font-size: 0.8em;
+	}
+	.gf-ask {
+		align-self: flex-end;
+		padding: 0.45em 0.8em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.7em 0.7em 0.2em 0.7em;
+		background-color: var(--color-subtle);
+		font-family: var(--font-sans);
+		font-size: 0.9em;
+	}
+	.gf-tool {
+		display: flex;
+		align-items: center;
+		gap: 0.55em;
+		min-height: 1.75em;
+		font-family: var(--font-mono);
+		font-size: 0.88em;
+	}
+	.gf-wait {
+		margin-left: auto;
+		font-size: 0.85em;
+	}
+	.gf-dot {
+		display: inline-grid;
+		place-items: center;
+		width: 1.1em;
+		height: 1.1em;
+		border-radius: 999px;
+		background-color: var(--color-subtle);
+		color: var(--color-muted);
+		font-size: 0.75em;
+	}
+	.gf-dot-ok {
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent-ink);
+	}
+	.gf-ring {
+		display: inline-block;
+		width: 0.85em;
+		height: 0.85em;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 999px;
+	}
+	.gf-done {
+		opacity: 0;
+	}
+	.gf-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.55em;
+		margin-top: 0.15em;
+		padding: 0.7em 0.8em;
+		border: 1px solid color-mix(in oklab, var(--color-accent) 45%, var(--color-line));
+		border-radius: 0.55em;
+		background-color: color-mix(in oklab, var(--color-accent-soft) 35%, var(--color-surface));
+	}
+	.gf-card-head {
+		display: flex;
+		align-items: center;
+		gap: 0.45em;
+		font-family: var(--font-sans);
+		font-size: 0.82em;
+		font-weight: 600;
+		color: var(--color-accent-ink);
+	}
+	.gf-warn {
+		font-size: 0.85em;
+	}
+	.gf-args {
+		padding: 0.4em 0.55em;
+		border-radius: 0.35em;
+		background-color: var(--color-bg);
+		font-size: 0.82em;
+		color: var(--color-muted);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.gf-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.5em;
+	}
+	.gf-approve,
+	.gf-deny {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		overflow: hidden;
+		min-height: 2em;
+		padding: 0 0.9em;
+		border-radius: 0.35em;
+		font-family: var(--font-sans);
+		font-size: 0.82em;
+		font-weight: 500;
+		white-space: nowrap;
+	}
+	.gf-approve {
+		flex: 1;
+		border: 1px solid var(--color-accent);
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent-ink);
+	}
+	.gf-fill {
+		position: absolute;
+		inset: 0;
+		background-color: color-mix(in oklab, var(--color-accent) 38%, transparent);
+		transform-origin: left center;
+	}
+	.gf-btn-labels {
+		position: relative;
+		display: grid;
+		place-items: center;
+	}
+	.gf-btn-labels > span {
+		grid-area: 1 / 1;
+	}
+	.gf-holding {
+		opacity: 0;
+	}
+	.gf-deny {
+		border: 1px solid var(--color-line-strong);
+		background-color: var(--color-bg);
+		color: var(--color-ink);
+	}
+	.gf-input {
+		margin-top: 0.25em;
+		padding: 0.45em 0.7em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.45em;
+		background-color: var(--color-bg);
+		font-size: 0.82em;
+	}
+	.gf-tools p {
+		font-family: var(--font-mono);
+		font-size: 0.8em;
+	}
+	.gf-tools ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35em;
+		margin-top: 0.45em;
+	}
+	.gf-tools li {
+		padding: 0.2em 0.55em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.35em;
+		background-color: var(--color-bg);
+		font-family: var(--font-mono);
+		font-size: 0.78em;
+		white-space: nowrap;
+	}
+	.gf-gap {
+		margin-top: 0.9em;
+	}
+	.gf-hold li {
+		border-color: color-mix(in oklab, var(--color-accent) 40%, var(--color-line));
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent-ink);
+	}
+	.gf-foot {
+		margin-top: 0.8em;
+		padding-top: 0.6em;
+		border-top: 1px solid var(--color-line);
+	}
+</style>

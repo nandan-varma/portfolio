@@ -1,0 +1,24 @@
+---
+title: Metarics
+description: "A static showcase for the Metarics Data Science Club at BVRIT Narsapur, built from typed Markdown collections and served as an assets-only Worker."
+kind: Club showcase
+tagline: "A static club showcase built from typed Markdown."
+stack: [Astro 7, React, Tailwind CSS 4, Motion, Satori, Cloudflare Workers]
+date: "2023-01-28"
+url: https://metarics.nandanvarma.com
+repository: nandan-varma/clubpage
+coverAlt: "The Metarics home page beside its typed content collections for events, posts, timeline and campus, building static pages, 12 OG image routes and an 11-URL sitemap for an assets-only Cloudflare Worker."
+published: true
+---
+
+Metarics is the Data Science Club at BVRIT Narsapur, active from 2021 to 2024. The site is the club's public record: events and hackathons, a year-by-year timeline, notes, and the roles I held as Technical Coordinator. It replaced the club's earlier Svelte site.
+
+## Content the build can check
+
+Events, posts, timeline entries and campus history live as Markdown in four typed content collections. Each schema fixes the shape: events carry a year and a type (`hackathon`, `event` or `community`), campus entries a required source URL. The claims I could not back up, from attendance numbers to event winners, sit in one `placeholders.ts` file that never renders.
+
+Everything else is built around that: static pages with React islands only where a page needs interaction (the hero, event filters, counters, theme toggle), build-time OG images for every route drawn with Satori and Sharp, and a sitemap that matches the public pages. There is no server at runtime: the site is an assets-only Cloudflare Worker.
+
+## Honest notes
+
+The record is deliberately narrow. Only my own roles are published; other team members, speakers, photos and outcomes without a source are left out rather than guessed.

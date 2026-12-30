@@ -1,0 +1,122 @@
+---
+// How undo works in src/store/metadataStore.ts: history is a list of VideoMetadata snapshots,
+// historyIndex points at the current one (HISTORY_LIMIT = 50). An edit truncates anything after
+// the index and pushes the new snapshot; undo and redo only move the index. Static, tokens only.
+type Step = { label: string; slots: { id: string; state: "past" | "current" | "future" | "new" }[]; note: string };
+const steps: Step[] = [
+	{
+		label: "edit",
+		slots: [{ id: "#0", state: "past" }, { id: "#1", state: "past" }, { id: "#2", state: "past" }, { id: "#3", state: "current" }],
+		note: "push #3, index 3",
+	},
+	{
+		label: "undo",
+		slots: [{ id: "#0", state: "past" }, { id: "#1", state: "past" }, { id: "#2", state: "current" }, { id: "#3", state: "future" }],
+		note: "index 2, restored",
+	},
+	{
+		label: "edit again",
+		slots: [{ id: "#0", state: "past" }, { id: "#1", state: "past" }, { id: "#2", state: "past" }, { id: "#4", state: "new" }],
+		note: "push #4, truncate #3",
+	},
+];
+---
+
+<figure class="my-10" aria-labelledby="atlas-history-caption">
+	<figcaption id="atlas-history-caption" class="sr-only">
+		Metadata edits push snapshots onto a history list with a limit of 50. Undo only moves the index back and restores that snapshot. The next edit truncates the
+		snapshots ahead of the index before pushing the new one.
+	</figcaption>
+
+	<div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
+		<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+			<span class="eyebrow">metadataStore · history</span>
+			<span class="font-mono text-xs text-muted">historyIndex · limit 50</span>
+		</div>
+
+		<ol class="mt-4 grid gap-2">
+			{
+				steps.map((step) => (
+					<li class="row">
+						<span class="label">{step.label}</span>
+						<span class="slots">
+							{step.slots.map((slot) => (
+								<span class:list={["slot", `slot-${slot.state}`]}>
+									{slot.id}
+									{slot.state === "current" && <span class="sr-only"> (current)</span>}
+									{slot.state === "future" && <span class="sr-only"> (kept until the next edit)</span>}
+								</span>
+							))}
+						</span>
+						<span class="note">{step.note}</span>
+					</li>
+				))
+			}
+		</ol>
+	</div>
+</figure>
+
+<style>
+	.row {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 0.5rem 0.75rem;
+		padding: 0.65rem 0.8rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-md);
+		background-color: var(--color-bg);
+	}
+	@media (min-width: 560px) {
+		.row {
+			grid-template-columns: 5.5rem auto 1fr;
+			align-items: center;
+		}
+		.note {
+			text-align: right;
+		}
+	}
+	.label {
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--color-muted);
+	}
+	.slots {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.35rem;
+	}
+	.slot {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.6rem;
+		padding: 0 0.55rem;
+		border: 1px solid var(--color-line-strong);
+		border-radius: var(--radius-sm);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+	}
+	.slot-past {
+		color: var(--color-ink);
+	}
+	.slot-future {
+		border-style: dashed;
+		color: var(--color-muted);
+	}
+	.slot-current {
+		border-color: var(--color-accent);
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent-ink);
+	}
+	.slot-new {
+		border-color: var(--color-accent);
+		color: var(--color-accent-ink);
+	}
+	.note {
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		color: var(--color-muted);
+	}
+</style>

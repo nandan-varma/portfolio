@@ -1,0 +1,156 @@
+---
+// Word Ladder's trace is produced by replaying the solution's BFS loop, not hand-drawn: the
+// excerpt on the left is data.ts, and the chips below it are LADDER_EXAMPLE's eight real steps,
+// the same rows the live visualizer (a real screenshot of dsa.nandan.fyi, right) renders. The
+// loop rests on the finished chain (step 8) and replays the pops in order, one step per beat.
+import Window from "@/components/cover/Window.astro";
+import Shot from "@/components/cover/Shot.astro";
+import light from "../assets/word-ladder-light.jpg";
+import dark from "../assets/word-ladder-dark.jpg";
+import { during, motionSafe, stepped } from "@/lib/coverLoop";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+
+// Slot 0 is the resting frame (the final step); slots 1–7 are steps 1–7, slot 8 repeats the final
+// step so the loop closes on its first frame. Statuses come from simulate() in word-ladder/data.ts.
+const SLOTS = 9;
+const STEP = 900;
+const LOOP = SLOTS * STEP;
+type Status = "active" | "result" | "queued" | "seen" | "none";
+const words: { word: string; dist: number; states: Status[] }[] = [
+	{ word: "hit", dist: 1, states: ["result", "active", "seen", "seen", "seen", "seen", "seen", "seen", "result"] },
+	{ word: "hot", dist: 2, states: ["result", "none", "result", "active", "seen", "seen", "seen", "seen", "result"] },
+	{ word: "dot", dist: 3, states: ["result", "none", "none", "result", "active", "seen", "seen", "seen", "result"] },
+	{ word: "lot", dist: 3, states: ["result", "none", "none", "result", "queued", "active", "seen", "seen", "result"] },
+	{ word: "dog", dist: 4, states: ["result", "none", "none", "none", "result", "queued", "active", "seen", "result"] },
+	{ word: "log", dist: 4, states: ["seen", "none", "none", "none", "none", "result", "queued", "active", "seen"] },
+	{ word: "cog", dist: 5, states: ["result", "none", "none", "none", "none", "none", "result", "queued", "result"] },
+];
+const DISTANCES = [1, 2, 3, 4, 5];
+const CSS: Record<Status, string> = {
+	active: "opacity: 1; background-color: var(--color-ink); border-color: var(--color-ink); color: var(--color-bg);",
+	result: "opacity: 1; background-color: var(--color-accent-soft); border-color: var(--color-accent); color: var(--color-accent-ink);",
+	queued: "opacity: 1; background-color: var(--color-surface); border-color: var(--color-line-strong); color: var(--color-ink);",
+	seen: "opacity: 1; background-color: var(--color-subtle); border-color: var(--color-line); color: var(--color-muted);",
+	none: "opacity: 0; background-color: var(--color-surface); border-color: var(--color-line); color: var(--color-ink);",
+};
+let css = "";
+for (const { word, states } of words) {
+	let frames = "";
+	states.forEach((status, i) => {
+		const from = (i / SLOTS) * 100;
+		const to = ((i + 1) / SLOTS) * 100;
+		frames += `${from}%, ${to - 0.02}% { ${CSS[status]} } `;
+	});
+	css += `@keyframes ds-${word} { ${frames} 100% { ${CSS[states[0]]} } } .w-${word} { animation: ds-${word} ${LOOP}ms linear infinite; }`;
+}
+css += stepped("ds-step", "--ds-step", [8, 1, 2, 3, 4, 5, 6, 7, 8], 0.001) + `.ds-num { animation: ds-step ${LOOP}ms steps(1, end) infinite; }`;
+css += during("ds-check", 8 / SLOTS, 1 / SLOTS, "opacity: 1;", "opacity: 0;", 0.01) + `.ds-check { animation: ds-check ${LOOP}ms linear infinite; }`;
+---
+
+<Window title="dsa.nandan.fyi/problems/word-ladder" flush class="cover-drift" style="left: 45%; top: 10%; width: 57%;">
+	<Shot light={light} dark={dark} eager={eager} />
+</Window>
+
+<Window title="word-ladder/data.ts" class="ds-code" style="left: 5%; top: 6%; width: 42%;">
+	<p class="t-muted">// replay the solution's BFS loop</p>
+	<p><span class="t-accent">for</span> (const ch of ALPHABET) {'{'}</p>
+	<p>  const candidate =</p>
+	<p>    word.slice(0, pos) + ch</p>
+	<p>    + word.slice(pos + 1);</p>
+	<p>  <span class="t-accent">if</span> (dict.has(candidate) &&</p>
+	<p>      !visited.has(candidate)) {'{'}</p>
+	<p>    discovered.push(candidate);</p>
+	<p>  {'}'}</p>
+	<p>{'}'}</p>
+</Window>
+
+<Window title="LADDER_EXAMPLE" class="cover-lift ds-replay" style="left: 5%; top: 57%; width: 44%;">
+	<span slot="bar" class="ds-step">step <span class="ds-num" style="--ds-step: 8"></span>/8</span>
+	<div class="ds-rows">
+		{
+			DISTANCES.map((dist) => (
+				<div class="ds-row">
+					<span class="ds-dist t-muted">dist {dist}</span>
+					<span class="ds-cells">
+						{words
+							.filter((w) => w.dist === dist)
+							.map(({ word, states }) => (
+								<span class:list={["ds-cell", `w-${word}`, `is-${states[0]}`]}>
+									{word}
+									{word === "cog" && <span class="ds-check t-accent"> ✓</span>}
+								</span>
+							))}
+					</span>
+				</div>
+			))
+		}
+	</div>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	:global(.cv-window.ds-code .cv-body) {
+		font-size: 0.78em;
+	}
+	.ds-step {
+		margin-left: auto;
+		color: var(--color-muted);
+	}
+	.ds-num {
+		counter-reset: dsstep var(--ds-step);
+	}
+	.ds-num::after {
+		content: counter(dsstep);
+	}
+	.ds-rows {
+		display: grid;
+		white-space: normal !important;
+	}
+	.ds-row {
+		display: flex;
+		align-items: center;
+		gap: 0.6em;
+		height: 1.75em;
+	}
+	.ds-dist {
+		display: inline-block;
+		flex: none;
+		width: 4.9em;
+		padding: 0.1em 0.45em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.35em;
+		background-color: var(--color-subtle);
+		font-size: 0.85em;
+		line-height: 1.5;
+		white-space: nowrap;
+	}
+	.ds-cells {
+		display: inline-flex;
+		gap: 0.4em;
+	}
+	.ds-cell {
+		min-width: 3.4em;
+		padding: 0.12em 0.55em;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 0.35em;
+		background-color: var(--color-surface);
+		line-height: 1.5;
+		text-align: center;
+	}
+	/* The resting frame (reduced motion) is the finished chain; the loop overrides these. */
+	.ds-cell.is-result {
+		border-color: var(--color-accent);
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent-ink);
+	}
+	.ds-cell.is-seen {
+		border-color: var(--color-line);
+		background-color: var(--color-subtle);
+		color: var(--color-muted);
+	}
+</style>

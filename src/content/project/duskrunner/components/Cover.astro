@@ -1,0 +1,65 @@
+---
+// The live web build at game.nandan.fyi, captured mid-run (156 m, 10 coins), beside the heartbeat
+// log it prints to the browser console. Samples are real heartbeats from that run (title, 119 m,
+// 242 m), rounded; the loop replays a run: 242 m, back to the title, 119 m, 242 m. While on screen
+// the heartbeat scrolls one sample at a time. Nothing else moves.
+import Window from "@/components/cover/Window.astro";
+import Shot from "@/components/cover/Shot.astro";
+import flight from "../assets/flight.jpg";
+import { motionSafe, ticker } from "@/lib/coverLoop";
+
+export interface Props {
+	eager?: boolean;
+}
+const { eager = false } = Astro.props;
+
+type Beat = { fps: string; avg: string; p95: string; max: string; mesh: number; screen: string; score: number; distance: string };
+const beats: Beat[] = [
+	{ fps: "60.0", avg: "16.67", p95: "17.8", max: "18.1", mesh: 394, screen: "Playing", score: 242, distance: "243.0" },
+	{ fps: "60.0", avg: "16.67", p95: "17.5", max: "18.0", mesh: 330, screen: "Title", score: 0, distance: "0.0" },
+	{ fps: "60.0", avg: "16.66", p95: "17.9", max: "18.5", mesh: 412, screen: "Playing", score: 119, distance: "120.0" },
+];
+const LINES = 6;
+const STEP = 1700;
+const MOVE = 0.35;
+const css =
+	ticker("dk-beats", beats.length, `${LINES * 1.75}em`, MOVE) +
+	`.dk-track { animation: dk-beats ${beats.length * STEP}ms var(--ease-out-quart) infinite; }`;
+---
+
+<Window title="game.nandan.fyi · web · wasm" flush class="cover-drift" style="left: 24%; top: 5%; width: 72%;">
+	<Shot light={flight} eager={eager} />
+</Window>
+
+<Window title="console · heartbeat" class="cover-lift" style="left: 4%; top: 44%; width: 44%; height: 14.9em;">
+	<div class="dk-view">
+		<div class="dk-track">
+			{
+				[...beats, ...beats].map((beat) => (
+					<div class="dk-beat">
+						<p><span class="t-muted">fps</span> = {beat.fps}  <span class="t-muted">avg_ms</span> = {beat.avg}</p>
+						<p><span class="t-muted">p95_ms</span> = {beat.p95}  <span class="t-muted">max_ms</span> = {beat.max}</p>
+						<p><span class="t-muted">mesh_entities</span> = {beat.mesh}</p>
+						<p><span class="t-muted">tier</span> = High  <span class="t-muted">shed</span> = 0</p>
+						<p><span class="t-muted">screen</span> = <span class:list={[beat.screen === "Playing" && "t-accent"]}>{beat.screen}</span></p>
+						<p><span class="t-muted">score</span> = {beat.score}  <span class="t-muted">distance</span> = {beat.distance}</p>
+					</div>
+				))
+			}
+		</div>
+	</div>
+</Window>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.dk-view {
+		height: calc(6 * 1.75em);
+		overflow: hidden;
+		white-space: normal !important;
+	}
+	.dk-beat p {
+		height: 1.75em;
+		white-space: pre;
+	}
+</style>

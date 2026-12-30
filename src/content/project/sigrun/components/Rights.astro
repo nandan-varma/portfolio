@@ -1,0 +1,108 @@
+---
+// CapabilityTable::derive, as its tests exercise it (kernel/src/capability/table.rs
+// test_derive_capability and test_derive_requires_grant; rights.rs test_can_derive): a parent with
+// READ | WRITE | GRANT can hand out READ or READ | WRITE on the same object; asking for EXECUTE
+// fails because the parent does not hold it; a parent without GRANT cannot derive at all.
+// Static, tokens only.
+const rights = ["READ", "WRITE", "EXECUTE", "DELETE", "ADMIN", "GRANT"] as const;
+type Right = (typeof rights)[number];
+const parent: Right[] = ["READ", "WRITE", "GRANT"];
+const rows: { call: string; child: Right[] | null; result: string; ok: boolean }[] = [
+	{ call: "derive(READ)", child: ["READ"], result: "Ok", ok: true },
+	{ call: "derive(READ | WRITE)", child: ["READ", "WRITE"], result: "Ok", ok: true },
+	{ call: "derive(EXECUTE)", child: null, result: "Err(CannotDeriveMoreRights)", ok: false },
+	{ call: "derive(READ)", child: null, result: "Err(RightsViolation)", ok: false },
+];
+---
+
+<figure class="my-10" aria-labelledby="sigrun-rights-caption">
+	<figcaption id="sigrun-rights-caption" class="sr-only">
+		A capability holding READ, WRITE and GRANT rights on Process 1 can derive a capability with READ or READ and WRITE on the same object. Asking to derive EXECUTE
+		fails with CannotDeriveMoreRights, and a capability without GRANT fails with RightsViolation.
+	</figcaption>
+
+	<div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
+		<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+			<span class="eyebrow">CapabilityTable::derive</span>
+			<span class="font-mono text-xs text-muted">Process · object_id 1</span>
+		</div>
+
+		<div class="mt-4 rounded-lg border border-line bg-bg px-4 py-3">
+			<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+				<span class="font-mono text-xs text-muted">parent slot</span>
+				<span class="chips">
+					{rights.map((right) => <span class:list={["chip", parent.includes(right) ? "chip-on" : "chip-off"]}>{right}</span>)}
+				</span>
+			</div>
+		</div>
+
+		<div class="mt-2 grid gap-2">
+			{
+				rows.map(({ call, child, result, ok }) => (
+					<div class:list={["row", !ok && "row-off"]}>
+						<div class="flex flex-wrap items-center gap-x-2 gap-y-2">
+							<span class="font-mono text-xs text-ink">{call}</span>
+							<span class="font-mono text-xs text-faint" aria-hidden="true">→</span>
+							{child ? (
+								<span class="chips">
+									{child.map((right) => (
+										<span class="chip chip-on">{right}</span>
+									))}
+								</span>
+							) : (
+								<span class="font-mono text-xs text-muted">no slot</span>
+							)}
+						</div>
+						<span class:list={["font-mono text-xs", ok ? "t-accent" : "text-muted"]}>{ok ? `✓ ${result}` : result}</span>
+					</div>
+				))
+			}
+		</div>
+
+		<p class="mt-3 font-mono text-xs text-muted">The fourth call is on a parent holding only READ | WRITE.</p>
+	</div>
+</figure>
+
+<style>
+	.chips {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0.3rem;
+	}
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.5rem;
+		padding: 0 0.5rem;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 999px;
+		background-color: var(--color-bg);
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		line-height: 1;
+	}
+	.chip-on {
+		border-color: color-mix(in oklab, var(--color-accent) 40%, var(--color-line));
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent-ink);
+	}
+	.chip-off {
+		border-style: dashed;
+		color: var(--color-muted);
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1rem;
+		padding: 0.65rem 0.85rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-md);
+		background-color: var(--color-bg);
+	}
+	.row-off {
+		border-style: dashed;
+		background-color: transparent;
+	}
+</style>

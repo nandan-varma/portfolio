@@ -1,0 +1,246 @@
+---
+// The editor as src/renderer draws it, over a real excerpt of src/domain/buffer.rs (lines 1-13):
+// a gutter of line numbers, syntax-coloured text, a blinking caret, the status bar string from
+// status_bar.rs ("Ln {}, Col {}  |  UTF-8  |  {} lines"), and the find widget (top right, 40 px
+// tall, chevron, status, arrows, replace, close). "Rope" occurs four times; while on screen the
+// current match steps 1 to 4 and the match count follows, like pressing Enter. Beside it, the
+// single-channel glyph atlas (1024×1024 R8) that fontdue fills and wgpu samples for each quad.
+import Window from "@/components/cover/Window.astro";
+import { during, motionSafe, stepped } from "@/lib/coverLoop";
+
+const lines: [string, string?][][] = [
+	[["use", "t-muted"], [" ropey::{", ""], ["Rope", "hit te-hi-0"], [", ", ""], ["Rope", "hit te-hi-1"], ["Slice};", ""]],
+	[],
+	[["pub", "t-muted"], [" struct Buffer {", ""]],
+	[["    content: ", ""], ["Rope", "hit te-hi-2"], [",", ""]],
+	[["}", ""]],
+	[],
+	[["impl", "t-muted"], [" Buffer {", ""]],
+	[["    ", ""], ["#[inline]", "t-muted"]],
+	[["    pub", "t-muted"], [" fn", "t-muted"], [" new() -> ", ""], ["Self", "t-muted"], [" {", ""]],
+	[["        ", ""], ["Self", "t-muted"], [" {", ""]],
+	[["            content: ", ""], ["Rope", "hit te-hi-3"], ["::new(),", ""]],
+	[["        }", ""]],
+	[["    }", ""]],
+];
+const glyphs = ["R", "o", "p", "e", "c", "n", "t", "B", "u", "f", "r", "S"];
+const MATCHES = 4;
+const STEP = 1350;
+const LOOP = MATCHES * STEP;
+const on = "background-color: var(--color-accent-soft); color: var(--color-accent-ink); box-shadow: inset 0 0 0 1px var(--color-accent);";
+const off = "background-color: transparent; color: inherit; box-shadow: inset 0 0 0 1px transparent;";
+let css = "";
+for (let i = 0; i < MATCHES; i++) {
+	// Match 0 is current at the start of the loop, so its window wraps around the end.
+	const from = i === 0 ? 1 - 0.1 / MATCHES : (i - 0.1) / MATCHES;
+	const to = (i + 0.9) / MATCHES;
+	css += during(`te-hi-${i}`, from, to, on, off) + `.te-hi-${i} { animation: te-hi-${i} ${LOOP}ms linear infinite; }`;
+}
+css += stepped("te-count", "--te-match", [1, 2, 3, 4], 0.2) + `.te-count { animation: te-count ${LOOP}ms steps(1, end) infinite; }`;
+---
+
+<Window chrome="mac" title="textedit - Untitled" flush class="cover-drift" style="left: 4%; top: 9%; width: 62%;">
+	<div class="te">
+		<div class="te-code">
+			<div class="te-gutter" aria-hidden="true">
+				{lines.map((_, i) => <span>{i + 1}</span>)}
+			</div>
+			<div class="te-text">
+				{
+					lines.map((line) => (
+						<p>
+							{line.length === 0 ? " " : line.map(([text, cls]) => <span class={cls || undefined}>{text}</span>)}
+						</p>
+					))
+				}
+				<span class="te-caret"></span>
+			</div>
+			<div class="te-find" style="--te-match: 1;">
+				<div class="te-row">
+					<span class="t-muted">▼</span>
+					<span class="te-input">Rope</span>
+					<span class="te-status"><span class="te-count"></span> of 4</span>
+				</div>
+				<div class="te-btns">
+					<span>↑</span><span>↓</span><span>≡</span><span>×</span>
+				</div>
+			</div>
+		</div>
+		<div class="te-statusbar">Ln 9, Col 28&nbsp; | &nbsp;UTF-8&nbsp; | &nbsp;329 lines</div>
+	</div>
+</Window>
+
+<Window title="glyph atlas · R8" class="cover-lift" style="left: 66%; top: 18%; width: 30%;">
+	<div class="te-atlas">
+		{glyphs.map((glyph) => <span class="te-cell">{glyph}</span>)}
+	</div>
+	<p class="te-cap t-muted">rasterised on first use</p>
+	<p class="te-cap t-muted">sampled as one R8 texture</p>
+</Window>
+
+<p class="te-pipe">fontdue → quads → wgpu</p>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.te {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		background-color: var(--color-surface);
+		white-space: normal !important;
+		color: var(--color-ink);
+	}
+	.te-code {
+		position: relative;
+		display: flex;
+		flex: 1;
+		min-height: 0;
+		overflow: hidden;
+	}
+	.te-gutter {
+		display: flex;
+		flex-direction: column;
+		flex-shrink: 0;
+		width: 3.4em;
+		padding: 0.55em 0.7em 0 0;
+		border-right: 1px solid var(--color-line);
+		background-color: var(--color-subtle);
+		color: var(--color-muted);
+		text-align: right;
+	}
+	.te-gutter span,
+	.te-text p {
+		height: 1.6em;
+		line-height: 1.6em;
+	}
+	.te-text {
+		position: relative;
+		padding: 0.55em 0 0 0.75em;
+		white-space: pre;
+	}
+	.te-text p {
+		margin: 0;
+	}
+	.te-text .s {
+		white-space: pre;
+	}
+	.hit {
+		border-radius: 0.15em;
+		padding: 0.05em 0.05em;
+		margin: 0 -0.05em;
+	}
+	/* Resting frame (reduced motion): the first match is the current one. */
+	.te-hi-0 {
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent-ink);
+		box-shadow: inset 0 0 0 1px var(--color-accent);
+	}
+	.te-caret {
+		position: absolute;
+		left: 17.4em;
+		top: calc(0.55em + 8 * 1.6em + 0.25em);
+		width: 0.12em;
+		height: 1.1em;
+		background-color: var(--color-ink);
+	}
+	.te-find {
+		position: absolute;
+		right: 0.5em;
+		top: 0.6em;
+		padding: 0.3em 0.4em;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 0.35em;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+	}
+	.te-row {
+		display: flex;
+		align-items: center;
+		gap: 0.4em;
+		white-space: nowrap;
+	}
+	.te-input {
+		flex: none;
+		width: 3.4em;
+		padding: 0.12em 0.4em;
+		border: 1px solid var(--color-accent);
+		border-radius: 0.25em;
+		background-color: var(--color-bg);
+	}
+	.te-status {
+		font-size: 0.82em;
+		color: var(--color-muted);
+		white-space: nowrap;
+	}
+	.te-btns {
+		display: flex;
+		gap: 0.25em;
+		margin-top: 0.3em;
+		justify-content: flex-end;
+	}
+	.te-btns span {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.8em;
+		height: 1.5em;
+		border: 1px solid var(--color-line);
+		border-radius: 0.25em;
+		color: var(--color-muted);
+		font-size: 0.85em;
+		line-height: 1;
+	}
+	.te-statusbar {
+		flex-shrink: 0;
+		height: 2.1em;
+		padding: 0 0.6em;
+		border-top: 1px solid var(--color-line);
+		background-color: var(--color-subtle);
+		font-size: 0.9em;
+		line-height: 2.1em;
+		white-space: pre;
+	}
+	.te-count {
+		counter-reset: te var(--te-match);
+	}
+	.te-count::after {
+		content: counter(te);
+	}
+	.te-atlas {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 0.45em;
+	}
+	.te-cell {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 1;
+		border: 1px solid var(--color-line);
+		border-radius: 0.3em;
+		background-color: var(--color-bg);
+		font-size: 1.7em;
+		line-height: 1;
+	}
+	.te-cap {
+		margin-top: 0.55em;
+		font-size: 0.78em;
+		line-height: 1.5;
+		white-space: nowrap;
+	}
+	.te-cap + .te-cap {
+		margin-top: 0;
+	}
+	.te-pipe {
+		position: absolute;
+		left: 66%;
+		top: 83%;
+		padding: 0.45em 0.9em;
+		border: 1px solid var(--color-line);
+		border-radius: 999px;
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
+		white-space: nowrap;
+	}
+</style>

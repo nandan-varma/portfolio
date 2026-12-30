@@ -1,0 +1,80 @@
+---
+// The fixed draw order of every frame (src/state/render.rs): one render pass, seven groups of
+// draw_indexed calls, switching between the colour pipeline (cursor.wgsl) and the text pipeline
+// (text.wgsl, sampling the glyph atlas). Geometry is rebuilt when input changes. Static.
+const passes = [
+	{ name: "UI backgrounds", detail: "gutter, status bar, separators", pipeline: "color" },
+	{ name: "Buffer text", detail: "glyph quads, wrapped lines", pipeline: "text" },
+	{ name: "Line numbers", detail: "one per logical line", pipeline: "text" },
+	{ name: "Status bar", detail: "Ln, Col, UTF-8, line count", pipeline: "text" },
+	{ name: "Scrollbar, matches, cursor", detail: "highlights behind the caret", pipeline: "color" },
+	{ name: "Find panel", detail: "background and border", pipeline: "color" },
+	{ name: "Find text", detail: "query, count, button glyphs", pipeline: "text" },
+];
+---
+
+<figure class="my-10" aria-labelledby="textedit-passes-caption">
+	<figcaption id="textedit-passes-caption" class="sr-only">
+		Each frame is one render pass with seven draw groups in a fixed order: UI backgrounds, buffer text, line numbers, status bar text, scrollbar and cursor, find panel
+		background, and find panel text. Colour groups use the solid colour pipeline, text groups use the glyph atlas pipeline.
+	</figcaption>
+
+	<div class="rounded-xl border border-line bg-surface p-4 sm:p-5">
+		<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+			<span class="eyebrow">One render pass</span>
+			<span class="font-mono text-xs text-muted">src/state/render.rs</span>
+		</div>
+		<ol class="mt-4 grid gap-1.5">
+			{
+				passes.map((pass, index) => (
+					<li class="row">
+						<span class="step" aria-hidden="true">{index + 1}</span>
+						<span class="min-w-0 flex-1">
+							<span class="block text-[0.9375rem] font-medium leading-tight tracking-tight text-ink">{pass.name}</span>
+							<span class="mt-0.5 block font-mono text-xs text-muted">{pass.detail}</span>
+						</span>
+						<span class:list={["pipe", pass.pipeline === "text" && "pipe-text"]}>{pass.pipeline === "text" ? "text.wgsl" : "cursor.wgsl"}</span>
+					</li>
+				))
+			}
+		</ol>
+	</div>
+</figure>
+
+<style>
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.55rem 0.7rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-md);
+		background-color: var(--color-bg);
+	}
+	.step {
+		display: grid;
+		flex-shrink: 0;
+		place-items: center;
+		width: 1.5rem;
+		height: 1.5rem;
+		border-radius: 999px;
+		background-color: var(--color-subtle);
+		color: var(--color-muted);
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+	}
+	.pipe {
+		flex-shrink: 0;
+		padding: 0.2rem 0.5rem;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 999px;
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		color: var(--color-muted);
+	}
+	.pipe-text {
+		border-color: color-mix(in oklab, var(--color-accent) 40%, var(--color-line));
+		background-color: var(--color-accent-soft);
+		color: var(--color-accent-ink);
+	}
+</style>
