@@ -1,34 +1,35 @@
 ---
 title: Productivity
-description: A workspace for focused work - Pomodoro timer, notes, and a todo list, all in one place with a clean UI.
+description: A calm workspace for focused work - a Pomodoro timer with session history, natural-language tasks, markdown notes, and an AI assistant, plus a browser extension.
 date: "2023-08-24"
 repository: TheBrosProj/notes
 url: https://prod.nandanvarma.com
 published: true
 ---
 
-I kept switching between a Pomodoro timer in one tab, notes in another, and a todo list somewhere else. I wanted them all in one place with a UI that didn't get in the way - so I built it.
+I kept switching between a Pomodoro timer in one tab, notes in another, and a todo list somewhere else. I wanted them all in one place with a UI that didn't get in the way - so I built it, and later rewrote it around a focus timer that keeps running across pages.
 
 ## Features
 
-- Pomodoro timer with configurable work/break intervals
-- Todo list
-- Notes editor
-- Persistent across sessions via PostgreSQL
+- Focus timer with configurable focus and break lengths, auto-start, notifications, task linking and session history
+- Tasks with natural-language due dates (`tomorrow 5pm`, `next friday`), priorities, projects, tags, subtasks and drag-and-drop ordering
+- Markdown notes with autosave, search and pinning
+- AI assistant in notes: stream a summary or pull tasks out of a note and add them in one go
+- Command palette (`⌘K`) for navigation, the timer, quick capture and search
+- A companion Chrome extension: send selected text to notes or tasks, and optionally block distracting sites
 
 ## Key decisions
 
-- **Single-page layout over tabs or separate routes** — the timer, notes, and tasks are meant to be visible simultaneously during a work session, not navigated between; the whole point is reducing context switches
-- **Schema-first design with explicit migrations** — each feature's table is versioned from the start; adding fields later doesn't require ad-hoc column additions in production
-- **Independent API endpoints per feature** — timer, notes, and tasks can evolve without coupling; adding AI features to notes later doesn't require touching the timer or task routes
-
-## Future directions
-
-- AI tools for note-taking: summarisation, cross-referencing, smart search
+- **The timer outlives the page** — a focus session keeps counting while you move between tasks and notes, because the whole point is reducing context switches
+- **Schema-first design with explicit migrations** — every table is versioned through migrations, so adding fields later doesn't mean ad-hoc column changes in production
+- **Tokens verified on every API call** — each request carries a Firebase ID token that the Worker verifies against Google's signing keys, and the extension uses the same tokens
+- **Rate-limited AI** — the assistant is capped per user with Workers Rate Limiting and a bounded input size, so a single account can't run up the bill
 
 ## Built with
 
-- [Next.js](https://nextjs.org)
-- [Chakra UI](https://chakra-ui.com)
-- PostgreSQL on [Neon](https://neon.tech/)
+- [vinext](https://github.com/cloudflare/vinext) and React 19
+- [Tailwind CSS](https://tailwindcss.com) and [shadcn/ui](https://ui.shadcn.com)
+- PostgreSQL on [Neon](https://neon.tech/) via [Cloudflare Hyperdrive](https://developers.cloudflare.com/hyperdrive/) and [Prisma](https://www.prisma.io)
+- [Firebase Authentication](https://firebase.google.com/docs/auth)
+- [OpenAI](https://platform.openai.com) - the notes assistant
 - Deployed on [Cloudflare Workers](https://workers.cloudflare.com)
