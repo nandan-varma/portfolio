@@ -1,82 +1,65 @@
 ---
-// One contract, five backends: the same generateText call, whichever provider makes the model.
-// Calls are from the README's provider table. While on screen the model line cycles through all
-// five providers and the matching chip lights up; nothing else in the code changes.
-import Window from "@/components/cover/Window.astro";
-import { during, motionSafe, ticker } from "@/lib/coverLoop";
-
-const providers: [string, string][] = [
-	["OpenAI Responses", 'openAI.responses("gpt-4.1")'],
-	["OpenAI Chat", 'openAI.chat("gpt-4.1")'],
-	["Ollama · LM Studio", 'OpenAICompatibleProvider(baseURL: ollama).chat("llama3.2")'],
-	["Anthropic", 'AnthropicProvider(apiKey: key).model("claude-sonnet-4-5")'],
-	["Apple on-device", "try AppleFoundationModelsProvider().onDevice()"],
+// One call site, any model: the model handle swaps between providers while the call and the
+// typed answer stay the same. The matching backend lights up on the right.
+const models = [
+	{ code: 'openAI.responses("gpt-4.1")', name: "OpenAI" },
+	{ code: 'anthropic.messages("claude")', name: "Anthropic" },
+	{ code: 'ollama.chat("llama3.2")', name: "Ollama" },
+	{ code: "AppleFoundationModels().onDevice()", name: "Apple on-device" },
 ];
-const STEP = 1100;
-const MOVE = 0.18;
-const N = providers.length;
-let css = ticker("sw-slot", N, "1.75em", MOVE) + `.sw-track { animation: sw-slot ${N * STEP}ms var(--ease-in-out-soft) infinite; }`;
-const on = "border-color: var(--color-accent); color: var(--color-accent-ink); background-color: var(--color-accent-soft);";
-const off = "border-color: var(--color-line); color: var(--color-ink); background-color: var(--color-surface);";
-providers.forEach((_, i) => {
-	// Provider i is on the line from the end of the previous move to the start of the next.
-	const from = (i - MOVE / 2) / N;
-	const to = (i + 1 - MOVE / 2) / N;
-	css += during(`sw-chip-${i}`, from < 0 ? from + 1 : from, to, on, off, 0.02) + `.sw-chip-${i} { animation: sw-chip-${i} ${N * STEP}ms linear infinite; }`;
-});
+const LOOP = 8;
+const step = LOOP / models.length;
 ---
 
-<Window title="Sources/App/Ask.swift" style="left: 6%; top: 10%; width: 74%;">
-	<div class="t-muted">// Swap the model. Nothing else changes.</div>
-	<div><span class="t-accent">let</span> model = <span class="slot"><span class="track sw-track">{[...providers, providers[0]].map(([, call]) => <span>{call}</span>)}</span></span></div>
-	<div></div>
-	<div><span class="t-accent">let</span> answer = <span class="t-accent">try await</span> generateText(</div>
-	<div>    model: model,</div>
-	<div>    prompt: <span class="t-muted">"Why is the sky blue?"</span></div>
-	<div>)</div>
-	<div>print(answer.text)</div>
-</Window>
+<svg class="cv" viewBox="0 0 1600 1000" aria-hidden="true">
+	<rect x="100" y="210" width="920" height="560" rx="24" class="f-surface s-line" stroke-width="2" />
+	<text x="140" y="270" font-size="24" class="f-faint">Agent.swift</text>
+	<line x1="100" y1="300" x2="1020" y2="300" class="s-line" stroke-width="2" />
+	<text x="140" y="370" font-size="30"><tspan class="f-accent-ink">let</tspan> model =</text>
+	{
+		models.map((m, i) => (
+			<text x="190" y="425" font-size="30" class={i === 0 ? "sk-model sk-first" : "sk-model"} style={`animation-delay: ${-(LOOP - i * step) % LOOP}s`}>{m.code}</text>
+		))
+	}
+	<text x="140" y="510" font-size="30"><tspan class="f-accent-ink">let</tspan> answer = <tspan class="f-accent-ink">try await</tspan></text>
+	<text x="190" y="565" font-size="30">generateText(model: model,</text>
+	<text x="190" y="620" font-size="30">  prompt: <tspan class="f-muted">"Why is the sky blue?"</tspan>)</text>
+	<rect x="140" y="665" width="840" height="64" rx="12" class="f-subtle" />
+	<text x="166" y="707" font-size="26" class="f-muted sk-answer">Sunlight scatters off air molecules, and blue…</text>
 
-<ul class="cover-lift providers">
-	{providers.map(([name], i) => <li class:list={[`sw-chip-${i}`, i === 0 && "active"]}>{name}</li>)}
-</ul>
-
-<Fragment set:html={motionSafe(css)} />
+	<!-- Five backends behind one LanguageModel contract. -->
+	<text x="1110" y="250" font-size="24" class="f-faint">LanguageModel</text>
+	{
+		models.map((m, i) => (
+			<g>
+				<rect x="1100" y={290 + i * 110} width="400" height="80" rx="40" class="f-surface s-line" stroke-width="2" />
+				<rect x="1100" y={290 + i * 110} width="400" height="80" rx="40" class={i === 0 ? "f-soft sk-lit sk-first" : "f-soft sk-lit"} style={`animation-delay: ${-(LOOP - i * step) % LOOP}s`} />
+				<text x="1300" y={340 + i * 110} font-size="27" text-anchor="middle" class="sans">{m.name}</text>
+			</g>
+		))
+	}
+	<line x1="1020" y1="480" x2="1100" y2="480" class="s-line" stroke-width="2" stroke-dasharray="8 8" />
+	<text x="1300" y="770" font-size="22" text-anchor="middle" class="f-faint">+ OpenAI-compatible servers</text>
+</svg>
 
 <style>
-	.slot {
-		display: inline-block;
-		height: 1.75em;
-		overflow: hidden;
-		vertical-align: top;
+	.sk-model { opacity: 0; }
+	.sk-first { opacity: 1; }
+	.sk-lit { opacity: 0; }
+	@media (prefers-reduced-motion: no-preference) {
+		.sk-model { animation: sk-swap 8s var(--ease-out-quart) infinite; }
+		.sk-lit { animation: sk-swap 8s var(--ease-out-quart) infinite; }
+		.sk-answer { animation: sk-type 2s steps(46, end) infinite; }
 	}
-	.track {
-		display: flex;
-		flex-direction: column;
+	/* Each provider holds the call site for a quarter of the loop. */
+	@keyframes sk-swap {
+		0% { opacity: 0; transform: translateY(10px); }
+		3%, 23% { opacity: 1; transform: none; }
+		25%, 100% { opacity: 0; transform: translateY(-10px); }
 	}
-	.track > span {
-		height: 1.75em;
-	}
-	.providers {
-		position: absolute;
-		right: 4%;
-		top: 18%;
-		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
-		gap: 0.7em;
-	}
-	.providers li {
-		padding: 0.55em 1em;
-		border: 1px solid var(--color-line);
-		border-radius: 999px;
-		background-color: var(--color-surface);
-		box-shadow: var(--shadow-card);
-		white-space: nowrap;
-	}
-	.providers .active {
-		border-color: var(--color-accent);
-		background-color: var(--color-accent-soft);
-		color: var(--color-accent-ink);
+	/* The same answer streams in for every provider. */
+	@keyframes sk-type {
+		0%, 10% { clip-path: inset(0 100% 0 0); }
+		70%, 100% { clip-path: inset(0 0 0 0); }
 	}
 </style>

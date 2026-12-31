@@ -1,92 +1,74 @@
 ---
-// A MarsOS boot from the serial port, streaming at boot speed: UEFI hands off, the kernel reports
-// each stage (os/kernel/kernel.c, diag.c), and the counter follows the newest line. CI boots it in
-// QEMU and waits for stage 200; then it boots again. Loops seamlessly while on screen.
-import Window from "@/components/cover/Window.astro";
-import { during, motionSafe, stepped, ticker } from "@/lib/coverLoop";
-
-const stages: [number, string][] = [[10,"diag"],[20,"interrupts"],[30,"event_bus"],[40,"timer"],[50,"scheduler"],[60,"memory"],[70,"framebuffer"],[80,"vm"],[90,"heap"],[100,"input"],[110,"wm"],[120,"vfs"],[130,"pci"],[200,"services_and_apps"]];
-type Line = { text: string; stage?: number };
-const boot: Line[] = [
-	{ text: "[mars] efi_main:start" },
-	{ text: "[mars] efi_main:handoff" },
-	...stages.map(([stage, name]) => ({ text: `[stage ${String(stage).padStart(3, " ")}]  ${name}`, stage })),
-	{ text: "" },
+// From firmware to desktop: the serial log counts through the kernel's boot stages up to 200,
+// the stage CI waits for, while the window manager brings up the desktop and its apps.
+const stages = [
+	["UEFI", "GOP framebuffer, input"],
+	["10", "interrupts, event bus"],
+	["60", "scheduler, processes"],
+	["120", "memory, heap, syscalls"],
+	["180", "window manager, VFS"],
+	["200", "apps ready"],
 ];
-const VISIBLE = 10;
-// Start the loop with stage 200 as the newest line on screen, so the resting picture is a finished boot.
-const done = boot.findIndex((line) => line.stage === 200);
-const lines = boot.map((_, j) => boot[(j + done - (VISIBLE - 1) + boot.length) % boot.length]);
-const N = lines.length;
-const STEP = 170;
-const MOVE = 0.35;
-const LOOP = N * STEP;
-const newest = lines.map((_, k) => lines[(k + VISIBLE - 1) % N].stage ?? 0);
-let css = ticker("ms-log", N, "1.75em", MOVE) + `.ms-track { animation: ms-log ${LOOP}ms var(--ease-out-quart) infinite; }`;
-css += stepped("ms-count", "--cv-count", newest, MOVE) + `.ms-stage { animation: ms-count ${LOOP}ms steps(1, end) infinite; }`;
-css += during("ms-done", 1 - (MOVE / 2) / N, (1 - MOVE / 2) / N, "opacity: 1; transform: none;", "opacity: 0; transform: scale(0.5);", 0.01);
-css += `.ms-done { animation: ms-done ${LOOP}ms var(--ease-out-quart) infinite; }`;
+const apps = [
+	{ x: 790, y: 210, w: 380, h: 250, title: "Terminal" },
+	{ x: 1010, y: 330, w: 420, h: 270, title: "Task Manager" },
+	{ x: 860, y: 520, w: 330, h: 190, title: "Files" },
+];
 ---
 
-<Window title="serial · qemu-system-x86_64" style={`left: 6%; top: 10%; width: 58%; height: ${VISIBLE * 1.75 + 4.4}em;`}>
-	<div class="ms-view">
-		<div class="ms-track">
-			{
-				[...lines, ...lines].map((line) => (
-					<p class:list={[line.stage === 200 ? "t-accent" : line.stage === undefined && "t-muted"]}>{line.text}</p>
-				))
-			}
-		</div>
-	</div>
-</Window>
+<svg class="cv" viewBox="0 0 1600 1000" aria-hidden="true">
+	<!-- Serial console. -->
+	<rect x="90" y="170" width="540" height="660" rx="22" class="f-ink" />
+	<text x="125" y="225" font-size="22" style="fill: var(--color-faint)">serial · COM1</text>
+	{
+		stages.map(([n, what], i) => (
+			<text x="125" y={300 + i * 82} font-size="26" class={`mr-stage mr-s${i}`} style="fill: var(--color-surface)">
+				<tspan style="fill: var(--color-accent)">[{n.padStart(4, " ")}]</tspan> {what}
+			</text>
+		))
+	}
 
-<div class="cover-lift reached">
-	<p class="t-muted">boot stage</p>
-	<p class="stage ms-stage"></p>
-	<p>CI waits for 200 <span class="t-accent ms-done check">✓</span></p>
-</div>
-
-<Fragment set:html={motionSafe(css)} />
+	<!-- The framebuffer: a desktop drawn in software. -->
+	<rect x="720" y="150" width="790" height="700" rx="22" class="f-surface s-line" stroke-width="2" />
+	{
+		apps.map((a, i) => (
+			<g class={`mr-app mr-a${i}`}>
+				<rect x={a.x} y={a.y} width={a.w} height={a.h} rx="10" class="f-subtle s-line" stroke-width="2" />
+				<rect x={a.x} y={a.y} width={a.w} height="40" rx="10" class="f-line" />
+				<text x={a.x + 18} y={a.y + 28} font-size="20">{a.title}</text>
+				<rect x={a.x + 20} y={a.y + 64} width={a.w * 0.6} height="12" rx="6" class="f-faint" />
+				<rect x={a.x + 20} y={a.y + 92} width={a.w * 0.4} height="12" rx="6" class="f-faint" />
+			</g>
+		))
+	}
+	<rect x="720" y="790" width="790" height="60" class="f-ink" />
+	<rect x="745" y="805" width="110" height="30" rx="8" class="f-accent" />
+	<text x="800" y="827" font-size="18" text-anchor="middle" style="fill: var(--color-surface)">Start</text>
+</svg>
 
 <style>
-	.ms-view {
-		height: calc(10 * 1.75em); /* VISIBLE lines */
-		overflow: hidden;
-		white-space: normal !important;
+	@media (prefers-reduced-motion: no-preference) {
+		.mr-stage { animation: mr-stage 7s linear infinite; }
+		.mr-s1 { animation-delay: 0.35s; }
+		.mr-s2 { animation-delay: 0.7s; }
+		.mr-s3 { animation-delay: 1.05s; }
+		.mr-s4 { animation-delay: 1.4s; }
+		.mr-s5 { animation-delay: 1.75s; }
+		.mr-app { animation: mr-app 7s var(--ease-out-quart) infinite; }
+		.mr-a0 { animation-delay: 2.1s; }
+		.mr-a1 { animation-delay: 2.5s; }
+		.mr-a2 { animation-delay: 2.9s; }
 	}
-	.ms-track p {
-		height: 1.75em;
-		white-space: pre;
+	/* Each boot stage prints in order... */
+	@keyframes mr-stage {
+		0%, 2% { opacity: 0; }
+		4%, 88% { opacity: 1; }
+		94%, 100% { opacity: 0; }
 	}
-	.reached {
-		position: absolute;
-		left: 68%;
-		top: 30%;
-		width: 27%;
-		padding: 1.4em 1.5em 1.5em;
-		border: 1px solid var(--color-line);
-		border-radius: 0.8em;
-		background-color: var(--color-surface);
-		box-shadow: var(--shadow-card);
-	}
-	.stage {
-		margin-top: 0.3em;
-		font-family: var(--font-sans);
-		font-size: 4.2em;
-		font-weight: 600;
-		font-variant-numeric: tabular-nums;
-		line-height: 1;
-		letter-spacing: -0.04em;
-		counter-reset: stage var(--cv-count);
-	}
-	.stage::after {
-		content: counter(stage);
-	}
-	.reached p:last-child {
-		margin-top: 0.6em;
-		white-space: nowrap;
-	}
-	.check {
-		display: inline-block;
+	/* ...and once the window manager is up, apps open on the desktop. */
+	@keyframes mr-app {
+		0% { opacity: 0; transform: translateY(16px); }
+		6%, 60% { opacity: 1; transform: none; }
+		66%, 100% { opacity: 0; transform: translateY(16px); }
 	}
 </style>

@@ -66,6 +66,50 @@ src/content/project/<slug>/        src/content/blog/<slug>/
 
 ### Covers
 
+Every published project has a cover, and it explains the project at a glance: the mechanism, not the marketing page. PushStack shows `git push` landing as packs in an R2 bucket; RepLog shows a tool call travelling from the Worker to the phone's own SQLite; purgeit shows selected folders being deleted while the reclaimed total rises. A screenshot of a home page says nothing a reader can't guess.
+
+- A cover is `components/Cover.astro` in the entry's folder. `src/lib/covers.ts` finds it by path, so there is nothing to register. Set `coverAlt` to describe what it shows; the build fails without it.
+- Draw it as one `<svg class="cv" viewBox="0 0 1600 1000">`. Keep the story inside y 100 to 900 and x 80 to 1520: the frame crops differently on cards and headers. Backgrounds that should fill the frame extend well past the viewBox.
+- Colour with the shared classes from `src/components/ui/Cover.astro` (`f-ink`, `f-muted`, `f-faint`, `f-accent`, `f-accent-ink`, `f-soft`, `f-surface`, `f-subtle`, `f-line`, `f-none`, and `s-*` for strokes). Tokens only, so both themes work. `f-accent` marks the one thing that matters.
+- Everything in it must be real: real commands, real output, real API fields, real numbers from the repo. Use a real screenshot (an `<image>` from the entry's `assets/`) wherever the product has a screen, and draw the mechanism around it.
+- Keep it static: no scripts, no islands. The frame is `inert` and hidden from assistive tech; `coverAlt` speaks for it.
+- Each project gets its own animation that shows its own mechanism. Don't reuse one recipe across covers.
+
+### Cover motion
+
+A cover is a short, muted loop of the mechanism at work: a tool call reaching the phone, pen strokes drawing themselves, a viewfinder stepping through film looks, ridges scrolling past a glider. Hover never starts, restarts or changes the story.
+
+- **CSS only.** Keyframes live in the cover's scoped `<style>`, named with a per-project prefix (`rl-`, `hw-`, `pg-`), and every `animation` rule sits inside `@media (prefers-reduced-motion: no-preference)`.
+- **The base styles are the resting frame.** Without motion the cover must show the finished story (the page filled, the total reclaimed, the message delivered), so set the end state outside the media query.
+- **One seamless loop.** End where you started. Things that scroll are drawn in repeated copies and moved by exactly one copy; shapes that repeat must be periodic over that width.
+- **Moving along a path:** use `offset-path: path('…')` with `offset-distance`. Line drawing: `pathLength="1"` with `stroke-dasharray: 1`. Scaling or rotating in place: add `tb` (`transform-box: fill-box`).
+- **Counters step.** Use `steps(1, end)` so a number jumps instead of fading through.
+- **On screen only.** `src/lib/play.ts` sets `data-live` while a cover is at least a quarter visible; otherwise every animation in it is paused, so off-screen covers cost nothing.
+- Hidden projects still use the older HTML covers (`cover/Window.astro`, `src/lib/coverLoop.ts`). Rewrite one as SVG before publishing it again.
+- The results band on project pages (`src/pages/projects/[...slug].astro`, math in `src/lib/metrics.ts`).
+- `ui/ProjectList.astro`, `ui/PostList.astro`: dense lists grouped or dated; `compact` hides descriptions.
+- `ui/SectionHeader.astro` (`quiet` for label-sized headings on the home page), `ui/CopyEmail.astro`, `ui/Icon.astro` (Lucide geometry; add icons there).
+- `article/ArticleBody.astro`: the prose column, a contents list on wide screens for pages with 3+ sections, and the end-of-article analytics marker.
+- Global classes in `src/styles/global.css`: `btn btn-primary`, `btn btn-secondary`, `link`, `eyebrow`, `arrow` / `arrow-ne` (nudge on hover inside `a`, `button` or `.group`), `rise` (entrance on first load and reload, stagger with `style="--i: n"`; a page reached by navigating enters through the view transition instead). Long-form styles are `.prose` in `src/styles/prose.css`.
+
+## Content entries
+
+Every project and post is a folder, and everything that only it uses lives inside it:
+
+```
+src/content/project/<slug>/        src/content/blog/<slug>/
+  index.mdx      text and frontmatter (required)
+  assets/        cover and images used only here
+  components/    explanation components used only here
+```
+
+- The folder name is the URL. Renaming a folder changes a public URL.
+- `pnpm new project <slug>` / `pnpm new blog <slug>` scaffolds one (projects start unpublished, posts as drafts).
+- An entry imports only from its own folder and from the shared layer (`@/components`, `@/lib`, `@/styles`), never from another entry. When a second entry needs a component, move it to `src/components/`.
+- Project frontmatter: `description` is one sentence (≤ 160 characters) for the page header, search and share images; `tagline` is the few words a featured card shows (≤ 60); `kind` is two or three words; `stack` lists up to six technologies.
+
+### Covers
+
 Every featured project has a cover, and it explains the project at a glance: the mechanism, not the marketing page. PushStack shows `git push` landing as packs in an R2 bucket; Tallo shows 32 platforms flowing into one JSON result; Meadows shows one program printing the same bytes on three runtimes. A screenshot of a home page says nothing a reader can't guess.
 
 - A cover is `components/Cover.astro` in the entry's folder. `src/lib/covers.ts` finds it by path, so there is nothing to register. Set `coverAlt` to describe what it shows; the build fails without it.

@@ -1,43 +1,37 @@
 ---
 title: Fexer
-description: "A pro camera app for iPhone with manual controls, live LUT grading and a Metal viewfinder, built from scratch in SwiftUI and now on the App Store."
+description: "A pro camera app for iPhone with manual controls, live LUT grading and a Metal viewfinder, built from scratch in SwiftUI and available on the App Store."
 kind: iOS camera app
+tagline: "A pro iPhone camera with live color grading."
 stack: [Swift 6, SwiftUI, AVFoundation, Metal, Core Image]
 metrics:
   - { value: "175", label: "App Store countries" }
   - { value: "21", label: "Built-in color looks" }
   - { value: "0", label: "Ads, purchases or tracking" }
 date: "2026-06-18"
+updatedDate: 2026-12-30
 repository: nandan-varma/fexer
 url: https://apps.apple.com/us/app/fexer-pro-camera/id6794734410
-coverAlt: "Fexer's viewfinder with the Velvia 50 look selected, beside its RenderRecipe and the two paths of one ImagePipeline: the live MTKView preview and the exported HEIF or JPEG."
+coverAlt: "Fexer's real viewfinder on an iPhone with its film look picker. The selection steps through Portra 400, Tri-X BW and Velvia 50 while a live histogram beside it changes with each look."
 published: true
 ---
 
-The built-in Camera app hides the things I want while shooting: manual ISO and shutter, a real histogram, a grade I can judge before I press the button. So I built the camera I wanted, from scratch, in SwiftUI and AVFoundation. It's free on the App Store as [Fexer - Pro Camera](https://apps.apple.com/us/app/fexer-pro-camera/id6794734410), with no in-app purchases and no analytics. The privacy manifest says Data Not Collected, and the app has no networking code to contradict it.
+The built-in Camera app hides what I want while shooting: manual ISO and shutter, a real histogram, and a color grade I can judge before pressing the button. So I built the camera I wanted from scratch in SwiftUI and AVFoundation. It's free on the App Store as [Fexer - Pro Camera](https://apps.apple.com/us/app/fexer-pro-camera/id6794734410) in 175 countries, with no purchases, no ads and no analytics. The app contains no networking code at all.
 
-import Screens from "./components/Screens.astro";
+## A viewfinder that always shows the newest frame
 
-<Screens />
+A camera preview has one job: show the latest frame with no lag. Frames come off the capture session, run through a Core Image filter chain and render into a Metal view. Between capture and render sits a one-frame mailbox. If rendering ever falls behind, the new frame replaces the pending one instead of queuing, so latency stays flat. A single Metal-backed `CIContext` is created once and reused for every frame.
 
-## A viewfinder that never builds a backlog
-
-A camera preview has one job: show the newest frame. Frames come off `AVCaptureVideoDataOutput` on a session queue, go through a Core Image filter chain, and land in an `MTKView`. Between capture and render sits a one-frame mailbox protected by a `Mutex`. If rendering runs slow, the new frame replaces the pending one instead of queuing behind it, so latency stays flat instead of growing.
-
-One `CIContext`, backed by a fixed Metal device, is created once and reused for every frame.
-
-The whole project builds under Swift 6 with complete strict concurrency and warnings as errors. Camera work lives in actors and UI work on `MainActor`. Any warning fails the build, which turns out to be a decent style guide.
+The project builds under Swift 6 with complete strict concurrency and warnings as errors. Camera work lives in actors and UI work on the main actor, so data races are caught at compile time.
 
 ## The grade you see is the grade you get
 
-Color styles are 3D LUTs: 21 built in, plus imported `.cube` files. One Core Image graph drives both the live preview and the non-destructive editor. Edits are stored as versioned, validated recipes next to the untouched original. Imported LUTs go through a bounded parser that rejects malformed or oversized files, so a bad download can't take the camera down.
+Looks are 3D LUTs: 21 built in, plus your own imported `.cube` files. One Core Image graph drives both the live preview and the non-destructive editor, so the export matches what you saw. Edits are stored as versioned recipes next to the untouched original, and imported LUTs go through a bounded parser that rejects malformed files safely.
 
-Six monitoring tools render over the live image: histogram, waveform, vectorscope, focus peaking, zebra stripes and false color. Capture modes cover photo (with RAW and ProRAW where the device supports it), 4K video, burst, multi-frame light trails and interval shooting.
+Six monitoring tools draw over the live image: histogram, waveform, vectorscope, focus peaking, zebra stripes and false color. Capture covers photos with RAW and ProRAW where supported, 4K video, burst, light trails and interval shooting.
 
-## Lose nothing, stall nowhere
+## Fast and safe with your photos
 
-The capture library is durability-first: it writes and syncs the original to disk before it publishes the record that points at it, so a crash never leaves a half-readable photo. A photo that fails to save stays in memory and can be retried, and the shutter isn't blocked while a save finishes. Exports keep the Display P3 gamut instead of clipping to sRGB, and GPS is written straight into the file.
+The photo library writes and syncs the original to disk before publishing the record that points to it, so a crash can never leave a half-written photo. A failed save stays in memory for retry without blocking the shutter. Exports keep the wide Display P3 gamut, and location is embedded directly in the file.
 
-Most of the late commits are performance work. I added end-to-end timing logs and let them point at the real bottlenecks: a roughly 4.7 second stall when starting video (fixed by activating the audio session explicitly) and serial reads in the capture store (now parallel). Changing a Live Photo or fast-capture setting on a running session rebuilds the pipeline and freezes the preview, so those are only touched inside a configuration block.
-
-57 Swift Testing unit tests and 10 UI tests cover LUT parsing, recipe clamping, color math, crop geometry, storage and GPS embedding.
+I added end-to-end timing logs and let the data pick the work. That found a 4.7-second delay when starting video, fixed by activating the audio session up front, and serial reads in the photo store, now parallel. 57 unit tests and 10 UI tests cover LUT parsing, recipe validation, color math, crop geometry, storage and location embedding.

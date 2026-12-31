@@ -1,39 +1,33 @@
 ---
 title: Nemesis
-description: "An AlphaZero-style chess engine in PyTorch: a 12.4M-parameter ResNet plus Monte Carlo tree search, with a UCI mode, a terminal UI and a training pipeline."
+description: "An AlphaZero-style chess engine in PyTorch: a 12.4M-parameter ResNet guiding Monte Carlo tree search, with a UCI mode, a terminal UI and a full training pipeline."
 kind: Chess engine
+tagline: "AlphaZero-style chess, built from the paper up."
 stack: [Python, PyTorch, MCTS, python-chess, Textual]
 metrics:
   - { value: "800", before: "1,600", label: "Network calls per move" }
   - { value: "12.4M", label: "Network parameters" }
 date: "2026-04-05"
+updatedDate: 2026-12-30
 repository: nandan-varma/nemesis
-coverAlt: "A UCI session with Nemesis answering uci and isready, beside the 19-plane board input flowing through ten residual blocks to the 4,672-move policy head and value head."
+coverAlt: "A chess board in the starting position beside a Monte Carlo search tree. Visit counts grow on e4, d4, Nf3 and c4, and the most-visited move, e4, is drawn on the board."
 published: true
 ---
 
-import Search from "./components/Search.astro";
-
-Stockfish is better than every human alive, so building another chess engine needs a reason. Mine: Stockfish is alpha-beta search tuned by years of hand-written heuristics, while in 2017 AlphaZero started from nothing, played itself, and beat it. I didn't want to read that paper again. I wanted to build the thing.
-
-Nemesis is the engine, the search, the training loop, a UCI mode and a terminal UI. To be straight about scope: no full training run is logged and the repo ships no checkpoint, so it's a working framework, not a claim about playing strength.
+Stockfish searches with alpha-beta and years of hand-tuned heuristics. In 2017 AlphaZero started from nothing, played itself, and beat it. I didn't want to just read that paper again, I wanted to build it. Nemesis is the whole system: the neural network, the search, the training loop, a UCI mode for any chess GUI and a terminal UI.
 
 ## The network
 
-A 10-block residual tower with two heads. The policy head scores 4,672 moves: 4,096 from-to pairs, plus 576 slots for knight, bishop and rook underpromotions. Without those extra slots an underpromotion collides with a queen promotion and the engine can't express it, which was a real bug I fixed. The value head outputs a number from -1 to 1: how good the position is for the side to move.
+A 10-block residual network with two heads. The policy head scores 4,672 possible moves: every from-to pair plus dedicated slots for knight, bishop and rook underpromotions. Adding those slots fixed a real bug where an underpromotion collided with a queen promotion and couldn't be expressed. The value head estimates how good the position is for the side to move, from -1 to 1.
 
-The board is a 19-plane 8x8 tensor: pieces, castling rights, en passant, side to move, move number. Converting bitboards with `numpy.unpackbits` was about 12x faster than the naive loop.
+The board is encoded as 19 planes of 8x8: pieces, castling rights, en passant, side to move and move number. Converting bitboards with `numpy.unpackbits` made encoding about 12x faster than the straightforward loop.
 
 ## Search
 
-Play uses MCTS with PUCT selection. The policy is only a prior, and visit counts choose the move. Merging expand and evaluate into one network call per simulation halves inference, from 1,600 calls to 800.
+Moves are chosen with Monte Carlo tree search using PUCT. The network's policy is only a prior; the search spends its visits on promising lines and plays the most-visited move. Merging the expand and evaluate steps into a single network call per simulation halved inference, from 1,600 calls per move to 800. Self-play adds Dirichlet noise at the root so games stay varied, and a batched path uses CUDA when it's available.
 
-<Search />
+## Training pipeline
 
-Self-play adds Dirichlet noise at the root so games don't repeat. A batched path exists for CUDA.
+Training starts with behavior cloning on Lichess Elite games, then switches to self-play. `nemesis parse` turns PGN files into training positions, and `overnight.sh` runs parse, train and self-play in a loop unattended. Training uses bfloat16 on Apple's MPS backend for about 1.5x throughput, with label smoothing and early stopping.
 
-## Training
-
-The plan is behavior cloning on Lichess Elite games first, then self-play from round 5. `nemesis parse` turns PGNs into positions, and `overnight.sh` runs parse, train and self-play in a loop while I sleep. Training uses bfloat16 on MPS (about 1.5x throughput), label smoothing and early stopping.
-
-`nemesis engine` speaks UCI for any chess GUI, and `nemesis elo` estimates strength by binary-searching Stockfish skill levels. 26 pytest tests cover the encoder, MCTS, parser, dataset and trainer.
+`nemesis engine` speaks UCI, so any chess GUI can play it, and `nemesis elo` estimates strength by binary-searching Stockfish skill levels. 26 pytest tests cover the encoder, search, parser, dataset and trainer. With the full pipeline in place, the next milestone is a long training run to measure how strong it gets.

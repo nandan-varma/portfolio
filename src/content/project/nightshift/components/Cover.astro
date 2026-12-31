@@ -1,254 +1,50 @@
 ---
-// A day in Auto mode: the menu-bar popover (captured from the current app build in its sunset
-// transition for San Diego, 27 Dec 2026) sits beside the 24-hour Kelvin curve the app draws from
-// the same pure schedule functions. While on screen a marker walks the curve through the night, the
-// smoothstep-eased sunrise window, the flat day, and the sunset window; the readout steps with it.
-// Sunrise 06:49 and sunset 16:49 are the app's offline NOAA values for San Diego on that day.
-import Window from "@/components/cover/Window.astro";
-import popover from "../assets/popover.jpg";
-import { motionSafe, stepped } from "@/lib/coverLoop";
-
-export interface Props {
-	eager?: boolean;
-}
-const { eager = false } = Astro.props;
-
-const DAY = 6500;
-const NIGHT = 2700;
-const sunrise = 6 + 49 / 60;
-const sunset = 16 + 49 / 60;
-const halfWindow = 0.5; // 60-minute default transition, centered on the solar event
-const smooth = (t: number) => t * t * (3 - 2 * t);
-const kelvinAt = (hour: number) => {
-	if (Math.abs(hour - sunrise) <= halfWindow) {
-		const t = (hour - (sunrise - halfWindow)) / (2 * halfWindow);
-		return NIGHT + (DAY - NIGHT) * smooth(t);
-	}
-	if (Math.abs(hour - sunset) <= halfWindow) {
-		const t = (hour - (sunset - halfWindow)) / (2 * halfWindow);
-		return DAY + (NIGHT - DAY) * smooth(t);
-	}
-	return hour > sunrise && hour < sunset ? DAY : NIGHT;
-};
-
-// Same mapping as ScheduleCurveView: 24 hours across, Kelvin 1800–6500 from bottom to top.
-const W = 600;
-const H = 170;
-const CHART_W = 512;
-const top = 12;
-const bottom = 150;
-const x = (hour: number) => (hour / 24) * CHART_W;
-const y = (kelvin: number) => bottom - ((kelvin - 1800) / (6500 - 1800)) * (bottom - top);
-const samples = Array.from({ length: 97 }, (_, i) => kelvinAt(i / 4));
-const line = samples.map((k, i) => `${i === 0 ? "M" : "L"} ${x(i / 4).toFixed(1)} ${y(k).toFixed(1)}`).join(" ");
-
-// The marker starts at 16:44 (16.741 h), the moment the screenshot shows (5,028 K), then walks a
-// full day in 30-minute steps. At midnight it fades at the right edge and reappears on the left.
-const START = 16.741;
-const STEPS = 48;
-const STEP = 200;
-const LOOP = STEPS * STEP;
-const kelvins = Array.from({ length: STEPS }, (_, i) => Math.round(kelvinAt((START + i * 0.5) % 24)));
-const restKelvin = Math.round(kelvinAt(START));
-const frames: string[] = [];
-const at = (u: number, style: string) => frames.push(`${(Math.min(Math.max(u, 0), 1) * 100).toFixed(3)}% { ${style} }`);
-const wrapU = (24 - START) / 24;
-for (let i = 0; i <= STEPS; i++) {
-	const u = i / STEPS;
-	const t = (START + i * 0.5) % 24;
-	const move = `transform: translate(${x(t).toFixed(1)}px, ${y(kelvinAt(t)).toFixed(1)}px);`;
-	if (i === 15) continue; // replaced by the fade-and-jump pair below
-	at(u, `${move} opacity: 1;`);
-	if (i === 14) {
-		at(wrapU - 0.003, `transform: translate(${x(23.99).toFixed(1)}px, ${y(NIGHT).toFixed(1)}px); opacity: 1;`);
-		at(wrapU, `transform: translate(${x(24).toFixed(1)}px, ${y(NIGHT).toFixed(1)}px); opacity: 0;`);
-		at(wrapU + 0.0001, `transform: translate(${x(0).toFixed(1)}px, ${y(NIGHT).toFixed(1)}px); opacity: 0;`);
-		at(wrapU + 0.01, `transform: translate(${x(0.24).toFixed(1)}px, ${y(kelvinAt(0.24)).toFixed(1)}px); opacity: 1;`);
-	}
-}
-frames.sort((a, b) => parseFloat(a) - parseFloat(b));
-let css = `@keyframes tw-dot { ${frames.join(" ")} }`;
-css += `.tw-dot { animation: tw-dot ${LOOP}ms linear infinite; }`;
-css += stepped("tw-kelvin", "--cv-k", kelvins, 0.04);
-css += `.tw-kelvin { animation: tw-kelvin ${LOOP}ms steps(1, end) infinite; }`;
+// A day on the schedule: color temperature eases from 6,500 K to 2,700 K around sunset and back
+// around sunrise (smoothstep, no visible start or stop), and the display warms in step.
+// Curve over 24 h: x 160..1440, y 260 (6500 K) .. 640 (2700 K).
+const curve = "M160 640 C 300 640, 330 640, 380 450 S 440 260, 520 260 L 1080 260 C 1160 260, 1180 260, 1220 450 S 1300 640, 1440 640";
 ---
 
-<Window title="Twilight" chrome="mac" flush class="cover-drift" style="left: 4.5%; top: 5.5%; width: 19.5%;">
-	<img src={popover.src} width={popover.width} height={popover.height} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
-</Window>
+<svg class="cv" viewBox="0 0 1600 1000" aria-hidden="true">
+	<!-- The curve. -->
+	<text x="160" y="200" font-size="22" class="f-faint">colour temperature · 24 h</text>
+	<text x="1460" y="268" font-size="22" class="f-muted">6,500 K</text>
+	<text x="1460" y="648" font-size="22" class="f-accent-ink">2,700 K</text>
+	<line x1="160" y1="700" x2="1440" y2="700" class="s-line" stroke-width="2" />
+	{["12am", "6am", "noon", "6pm", "12am"].map((t, i) => <text x={160 + i * 320} y="740" font-size="20" text-anchor="middle" class="f-faint">{t}</text>)}
+	<text x="380" y="790" font-size="20" text-anchor="middle" class="f-muted">sunrise</text>
+	<text x="1220" y="790" font-size="20" text-anchor="middle" class="f-muted">sunset</text>
+	<path d={curve} class="f-none s-ink" stroke-width="5" stroke-linecap="round" />
+	<circle class="tw-dot" r="16" style={`offset-path: path('${curve}')`} />
 
-<div class="schedule cover-lift">
-	<div class="head">
-		<span class="t-accent">Auto</span>
-		<span class="t-muted mid">24-hour preview · San Diego</span>
-		<span class="t-muted">06:49 → 16:49</span>
-	</div>
-	<svg class="curve" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-		<!-- warm (night) bands behind the curve, like ScheduleCurveView -->
-		<path class="night" d={`M 0 ${top} H ${x(sunrise - halfWindow).toFixed(1)} V ${bottom} H 0 Z`} />
-		<path class="night" d={`M ${x(sunset + halfWindow).toFixed(1)} ${top} H ${CHART_W} V ${bottom} H ${x(sunset + halfWindow).toFixed(1)} Z`} />
-		<path class="axis" d={`M 0 ${bottom} H ${CHART_W}`} />
-		<path class="path" d={line} />
-		<path class="tick" d={`M ${x(sunset)} 0 V 7`} />
-		<text class="label" x="6" y={bottom + 16}>00</text>
-		<text class="label" x={x(6)} y={bottom + 16} text-anchor="middle">06</text>
-		<text class="label" x={x(12)} y={bottom + 16} text-anchor="middle">12</text>
-		<text class="label" x={x(18)} y={bottom + 16} text-anchor="middle">18</text>
-		<text class="label" x={CHART_W - 6} y={bottom + 16} text-anchor="end">24</text>
-		<text class="label" x={W - 4} y={y(DAY) + 4} text-anchor="end">6,500 K</text>
-		<text class="label" x={W - 4} y={y(NIGHT) + 4} text-anchor="end">2,700 K</text>
-		<circle class="tw-dot dot" r="6" cx="0" cy="0" style={`transform: translate(${x(START).toFixed(1)}px, ${y(kelvinAt(START)).toFixed(1)}px)`} />
-	</svg>
-	<div class="foot">
-		<div>
-			<p class="t-muted">Display now</p>
-			<p class="readout"><span class="tw-kelvin" style={`--cv-k: ${restKelvin}`}></span> K</p>
-		</div>
-		<div class="math t-muted">
-			<p>smoothstep(t) = t²(3 − 2t)</p>
-			<p>lerp(6500 → 2700, smoothstep(t))</p>
-		</div>
-	</div>
-</div>
-
-<div class="gamma">
-	<p class="t-muted">// applied to every active display</p>
-	<p><span class="t-accent">let</span> gain = ColorTemperature.kelvinToRGBGain(kelvin)</p>
-	<p>CGSetDisplayTransferByFormula(display,</p>
-	<p>  0, gain.red, 1, 0, gain.green, 1, 0, gain.blue, 1)</p>
-	<p class="t-muted">// re-applied on wake and display change</p>
-	<p class="t-muted">// restoreNeutral() on quit</p>
-</div>
-
-<Fragment set:html={motionSafe(css)} />
+	<!-- The display, warming with the schedule. -->
+	<g transform="translate(650 350)">
+		<rect x="0" y="0" width="300" height="190" rx="12" class="f-surface s-line" stroke-width="3" />
+		<rect x="0" y="0" width="300" height="190" rx="12" class="tw-warm" />
+		<rect x="22" y="22" width="150" height="14" rx="7" class="f-faint" />
+		<rect x="22" y="50" width="220" height="14" rx="7" class="f-line" />
+		<rect x="22" y="78" width="190" height="14" rx="7" class="f-line" />
+		<rect x="125" y="190" width="50" height="30" class="f-line" />
+		<rect x="90" y="220" width="120" height="10" rx="5" class="f-line" />
+	</g>
+</svg>
 
 <style>
-	img {
-		display: block;
-		width: 100%;
-		height: auto;
+	.tw-dot { fill: var(--color-accent); offset-distance: 80%; offset-rotate: 0deg; }
+	.tw-warm { fill: #ff9a3c; opacity: 0.35; mix-blend-mode: multiply; }
+	@media (prefers-reduced-motion: no-preference) {
+		.tw-dot { animation: tw-day 9s linear infinite; }
+		.tw-warm { animation: tw-warm 9s linear infinite; }
 	}
-	.schedule {
-		position: absolute;
-		left: 26%;
-		top: 8%;
-		width: 70%;
-		padding: 1.1em 1.4em 1em;
-		border: 1px solid var(--color-line);
-		border-radius: 0.8em;
-		background-color: var(--color-surface);
-		box-shadow: var(--shadow-card);
+	/* Midnight to midnight along the curve. */
+	@keyframes tw-day {
+		from { offset-distance: 0%; }
+		to { offset-distance: 100%; }
 	}
-	.head {
-		display: flex;
-		align-items: baseline;
-		gap: 1.2em;
-		padding-bottom: 0.6em;
-		white-space: nowrap;
-	}
-	.head span:last-child {
-		margin-left: auto;
-	}
-	.curve {
-		display: block;
-		width: 100%;
-		height: 13em;
-		overflow: visible;
-	}
-	.night {
-		fill: var(--color-subtle);
-	}
-	.axis {
-		fill: none;
-		stroke: var(--color-line);
-		stroke-width: 1;
-	}
-	.path {
-		fill: none;
-		stroke: var(--color-ink);
-		stroke-width: 2;
-		stroke-linecap: round;
-	}
-	.tick {
-		stroke: var(--color-line-strong);
-		stroke-width: 1.5;
-	}
-	.label {
-		fill: var(--color-muted);
-		font-family: var(--font-mono);
-		font-size: 15px;
-	}
-	.dot {
-		fill: var(--color-accent);
-		stroke: var(--color-surface);
-		stroke-width: 2.5;
-	}
-	.foot {
-		display: flex;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 1em;
-		padding-top: 0.5em;
-		border-top: 1px solid var(--color-line);
-	}
-	.readout {
-		margin-top: 0.2em;
-		font-family: var(--font-sans);
-		font-size: 2.8em;
-		font-weight: 600;
-		font-variant-numeric: tabular-nums;
-		line-height: 1;
-		letter-spacing: -0.03em;
-	}
-	.readout .tw-kelvin {
-		counter-reset: kelvin var(--cv-k);
-	}
-	.readout .tw-kelvin::after {
-		content: counter(kelvin);
-	}
-	.math {
-		padding-bottom: 0.2em;
-		font-size: 0.92em;
-		line-height: 1.6;
-		text-align: right;
-		white-space: nowrap;
-	}
-	.gamma {
-		position: absolute;
-		left: 26%;
-		top: 73%;
-		width: 70%;
-		padding: 0.8em 1.4em;
-		border: 1px solid var(--color-line);
-		border-radius: 0.8em;
-		background-color: var(--color-surface);
-		box-shadow: var(--shadow-card);
-		font-size: 0.88em;
-		line-height: 1.7;
-	}
-	.gamma p {
-		white-space: nowrap;
-	}
-	@container (max-width: 480px) {
-		.schedule {
-			left: 27%;
-			top: 8%;
-			width: 69%;
-			padding: 0.8em 0.9em 0.7em;
-		}
-		.curve {
-			height: 9.5em;
-		}
-		.head .mid,
-		.math,
-		.gamma {
-			display: none;
-		}
-		.readout {
-			font-size: 2em;
-		}
-		.foot {
-			padding-top: 0.3em;
-		}
+	/* Warm at night, neutral by day, eased at sunrise and sunset. */
+	@keyframes tw-warm {
+		0%, 14% { opacity: 0.35; }
+		26%, 70% { opacity: 0; }
+		82%, 100% { opacity: 0.35; }
 	}
 </style>

@@ -1,34 +1,34 @@
 ---
 title: Chat
-description: "A real-time chat app where messages are encrypted in the browser, so the database only ever stores ciphertext."
+description: "A real-time chat app with end-to-end encrypted rooms: messages are encrypted in the browser, so the database only ever stores ciphertext."
 kind: Encrypted chat app
+tagline: "Real-time rooms the server can't read."
 stack: [React, Firebase, Web Crypto, TypeScript, Cloudflare Workers]
 date: "2024-02-14"
+updatedDate: 2026-12-30
 repository: nandan-varma/chat
 url: https://chat.nandanvarma.com
-coverAlt: "Two browsers in room 7f3a: a message is encrypted with AES-GCM, stored in Firebase as base64 of a 12-byte IV and ciphertext, then decrypted by the other client."
+coverAlt: "A message typed in one browser is encrypted with AES-GCM, Firebase stores only the IV and ciphertext, and the other browser in the room decrypts and shows the message."
 published: true
 ---
 
-import Derivations from "./components/Derivations.astro";
+I wanted to learn two things properly: how real-time sync works, and how to use encryption without fooling myself. A chat app with password-protected rooms needed both.
 
-I wanted to learn two things: how real-time database sync works, and how to do encryption without fooling myself. A chat app with password-protected rooms covers both.
+## Real time without a server
 
-## How it works
+Firebase Realtime Database pushes new messages to everyone in a room, so there's no WebSocket server to run. The app itself is a Vite single-page app served from Cloudflare Workers.
 
-Firebase Realtime Database pushes new messages to every client in a room, so there is no WebSocket server. The twist is that Firebase never sees plaintext.
+## Encryption in the browser
 
-The room password is turned into an AES-GCM key in the browser with PBKDF2-SHA256, 100,000 iterations. The salt includes the room id (`chats-room-<roomId>`), so the same password gives a different key in every room. Each message gets a fresh random 12-byte IV and is stored as base64 of the IV followed by the ciphertext.
+Firebase never sees a readable message. The room password becomes an AES-GCM key in the browser using PBKDF2-SHA256 with 100,000 iterations, salted with the room ID so the same password produces a different key in every room. Each message gets a fresh random 12-byte IV and is stored as the IV followed by the ciphertext.
 
 ```ts
 deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, ...)
 // -> AES-GCM 256, then: base64(iv || ciphertext)
 ```
 
-Joining a room needs a check that doesn't leak the password. The database stores a separate PBKDF2 hash with its own salt, and the client compares against that. The password itself never leaves the browser.
+Joining a room checks the password without revealing it: the database holds a separate slow hash with its own salt, and the password itself never leaves the browser.
 
-<Derivations />
+## Hardening it
 
-## What I learned
-
-Early versions got this wrong. A plain SHA-256 hash is a bad way to verify a password, and a fixed key salt means one cracked room helps with the others. The fixes (the per-room salt, the slow hash) are why old messages from before that change no longer decrypt. The app is now a Vite SPA on Cloudflare Workers.
+Encryption protects message contents, so I also locked down who can read and write. Database security rules now live in the repo with emulator tests. Only room members can read a room, a message's sender is pinned to the signed-in user so nobody can post as someone else, and protected rooms accept only encrypted messages. Earlier versions verified passwords with a fast hash and a shared salt. Moving to per-room salts and a slow hash closed both weaknesses.

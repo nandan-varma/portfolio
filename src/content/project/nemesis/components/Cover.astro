@@ -1,75 +1,72 @@
 ---
-// The engine end to end: a real UCI session in the terminal (src/nemesis/engine/uci.py) beside the
-// network it plays with (src/nemesis/model/network.py): 19 planes in, ten residual blocks, a
-// 4,672-move policy head and a value head for the side to move. The log scrolls one copy of itself.
-import Window from "@/components/cover/Window.astro";
-import { motionSafe, ticker } from "@/lib/coverLoop";
-
-const events = [
-	["$ nemesis engine --sims 800", "muted"],
-	["uci", "muted"],
-	["id name Nemesis", "ink"],
-	["id author Nemesis Dev", "ink"],
-	["…", "muted"],
-	["uciok", "accent"],
-	["isready", "muted"],
-	["readyok", "accent"],
+// How Nemesis picks a move: the network gives priors, Monte Carlo tree search spends visits on
+// the promising branches, and the most-visited move is played on the board.
+const files = "abcdefgh";
+// Starting position, rank 8 to rank 1.
+const rows = ["rnbqkbnr", "pppppppp", "........", "........", "........", "........", "PPPPPPPP", "RNBQKBNR"];
+const glyph: Record<string, string> = { r: "♜", n: "♞", b: "♝", q: "♛", k: "♚", p: "♟", R: "♖", N: "♘", B: "♗", Q: "♕", K: "♔", P: "♙" };
+const S = 76; // square size
+const X = 110, Y = 196;
+const moves = [
+	{ san: "e4", visits: 412, w: 330 },
+	{ san: "d4", visits: 268, w: 215 },
+	{ san: "Nf3", visits: 84, w: 68 },
+	{ san: "c4", visits: 36, w: 29 },
 ];
-const STEP = 1000;
-const MOVE = 0.35;
-const css = ticker("nm-log", events.length, "1.75em", MOVE) + `.nm-track { animation: nm-log ${events.length * STEP}ms var(--ease-out-quart) infinite; }`;
 ---
 
-<Window title="UCI session" class="cover-drift" style="left: 5%; top: 9%; width: 44%;">
-	<div class="nm-view">
-		<div class="nm-track">
-			{[...events, ...events].map(([line, tone]) => <p class:list={[tone === "muted" && "t-muted", tone === "accent" && "t-accent"]}>{line}</p>)}
-		</div>
-	</div>
-</Window>
+<svg class="cv" viewBox="0 0 1600 1000" aria-hidden="true">
+	{
+		rows.map((row, r) =>
+			[...row].map((p, f) => (
+				<g>
+					<rect x={X + f * S} y={Y + r * S} width={S} height={S} class={(r + f) % 2 ? "f-line" : "f-surface"} />
+					{p !== "." && <text x={X + f * S + S / 2} y={Y + r * S + S * 0.72} font-size="54" text-anchor="middle" class="sans">{glyph[p]}</text>}
+				</g>
+			)),
+		)
+	}
+	<rect x={X} y={Y} width={S * 8} height={S * 8} class="f-none s-line" stroke-width="2" />
+	<!-- The chosen move, e2 to e4. -->
+	<line class="nm-arrow" x1={X + 4.5 * S} y1={Y + 6.5 * S} x2={X + 4.5 * S} y2={Y + 4.75 * S} stroke-width="16" stroke-linecap="round" />
+	<path class="nm-arrow-head" d={`M${X + 4.5 * S - 26} ${Y + 4.85 * S} L${X + 4.5 * S} ${Y + 4.4 * S} L${X + 4.5 * S + 26} ${Y + 4.85 * S} Z`} />
+	{[...files].map((f, i) => <text x={X + i * S + S / 2} y={Y + 8 * S + 46} font-size="22" text-anchor="middle" class="f-faint">{f}</text>)}
 
-<Window title="NemesisNet" class="cover-lift" style="left: 51%; top: 28%; width: 45%;">
-	<div class="nm-net">
-		<p><span class="t-muted">in</span>     19 × 8 × 8</p>
-		<p class="t-muted">↓ Conv2d 19→256</p>
-		<p class="nm-blocks"><span>ResBlock</span><span>× 10</span></p>
-		<p><span class="t-muted">policy</span> 4,672 moves</p>
-		<p class="t-muted">  4,096 from-to</p>
-		<p class="t-muted">  + 576 underpromotions</p>
-		<p><span class="t-muted">value</span>  −1 … 1</p>
-		<p class="t-muted">  side to move</p>
-	</div>
-</Window>
-
-<Fragment set:html={motionSafe(css)} />
+	<!-- Search: priors from the network, visits from MCTS. -->
+	<text x="860" y="232" font-size="24" class="f-faint">MCTS · 800 simulations</text>
+	<circle cx="890" cy="300" r="22" class="f-ink" />
+	{
+		moves.map((m, i) => (
+			<g>
+				<path d={`M890 322 C 890 ${360 + i * 110}, 930 ${380 + i * 110}, 980 ${380 + i * 110}`} class="f-none s-line" stroke-width="2" />
+				<circle cx="1000" cy={380 + i * 110} r="18" class={i === 0 ? "f-accent" : "f-surface s-ink"} stroke-width="3" />
+				<text x="1040" y={390 + i * 110} font-size="28">{m.san}</text>
+				<rect x="1130" y={366 + i * 110} width="340" height="28" rx="14" class="f-subtle" />
+				<rect x="1130" y={366 + i * 110} width={m.w} height="28" rx="14" class={`${i === 0 ? "f-accent" : "f-faint"} nm-bar`} style={`animation-delay: ${i * 0.15}s`} />
+				<text x="1130" y={430 + i * 110} font-size="20" class="f-muted">{m.visits} visits</text>
+			</g>
+		))
+	}
+</svg>
 
 <style>
-	.nm-view {
-		height: calc(8 * 1.75em);
-		overflow: hidden;
-		white-space: normal !important;
+	.nm-arrow { stroke: var(--color-accent); opacity: 0.85; }
+	.nm-arrow-head { fill: var(--color-accent); opacity: 0.85; }
+	.nm-bar { transform-box: fill-box; transform-origin: left center; }
+	@media (prefers-reduced-motion: no-preference) {
+		.nm-bar { animation: nm-visit 6s var(--ease-out-quart) infinite; }
+		.nm-arrow, .nm-arrow-head { animation: nm-play 6s var(--ease-out-quart) infinite; }
 	}
-	.nm-track p {
-		height: 1.75em;
-		white-space: pre;
+	/* Visits accumulate on each candidate as the search runs... */
+	@keyframes nm-visit {
+		0%, 5% { transform: scaleX(0); }
+		55%, 92% { transform: scaleX(1); }
+		98%, 100% { transform: scaleX(0); }
 	}
-	.nm-net {
-		white-space: normal !important;
-	}
-	.nm-net p {
-		height: 1.75em;
-		white-space: pre;
-	}
-	.nm-blocks {
-		display: flex;
-		gap: 0.6em;
-	}
-	.nm-blocks span {
-		display: inline-flex;
-		align-items: center;
-		padding: 0 0.7em;
-		border: 1px solid var(--color-line-strong);
-		border-radius: 0.5em;
-		background-color: var(--color-bg);
+	/* ...and the most-visited move is played. */
+	@keyframes nm-play {
+		0%, 58% { opacity: 0; }
+		66%, 92% { opacity: 0.85; }
+		98%, 100% { opacity: 0; }
 	}
 </style>

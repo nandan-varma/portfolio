@@ -1,34 +1,33 @@
 ---
 title: "Twilight: Warm Display"
-description: "A macOS menu-bar app that warms your display on a sunrise and sunset schedule, with no dependencies and sunlight maths computed offline."
+description: "A Mac App Store menu-bar app that warms your display on a sunrise and sunset schedule, with no dependencies and solar maths computed offline."
 kind: macOS app
+tagline: "Your Mac's display, warmed with the sun."
 stack: [Swift, SwiftUI, AppKit, CoreGraphics, App Intents]
 metrics:
   - { value: "Aug 2026", label: "On the App Store since" }
   - { value: "0", label: "Dependencies" }
+  - { value: "64", label: "Unit tests" }
 date: "2026-07-16"
+updatedDate: 2026-12-30
 repository: nandan-varma/NightShift
 url: https://apps.apple.com/us/app/twilight-warm-display/id6796829257?mt=12
-coverAlt: "Twilight's menu-bar popover beside its 24-hour colour temperature curve, easing with smoothstep from 6,500 K in the day to 2,700 K at night around sunrise and sunset."
+coverAlt: "A 24-hour colour temperature curve easing from 6,500 K by day to 2,700 K at night around sunrise and sunset, with a marker moving through the day and a display that warms in step."
 published: true
 ---
 
-I like f.lux and macOS's Night Shift, but I wanted to know exactly when the transitions happen and how hard the bedtime warming hits. So I wrote one I fully understand: a menu-bar app with no SPM packages and no CocoaPods, only Apple frameworks.
-
-It is on the Mac App Store as **Twilight: Warm Display**. It was called NightShift until App Review rejected the name under Guideline 5.2.5 for trademark confusion. I renamed it and resubmitted. The repo and bundle ID still say NightShift. v1.0 has been live since August 8, 2026.
+I like f.lux and macOS Night Shift, but I wanted to control exactly when the transitions happen and how warm the screen gets at bedtime. So I built my own menu-bar app using only Apple frameworks, with no third-party packages. It's been on the Mac App Store as **Twilight: Warm Display** since August 2026. I renamed it from NightShift during App Review so it couldn't be confused with Apple's feature.
 
 ## Maths you can test
 
-The schedule engine is built from pure value types (`SolarTimes`, `ColorTemperature` with Kelvin-to-RGB via Tanner Helland's black-body approximation) and one service per system API. The core functions, `interpolatedKelvin`, `phase`, `nextTransition` and the taper maths, are static and take everything as parameters. Tests never need live CoreLocation or a real display. That is where the 64 unit tests live.
+The schedule engine is built from pure value types: solar times, and color temperature converted from Kelvin to RGB with a black-body approximation. The core functions that compute the current temperature, the phase of the day and the next transition take everything as parameters, so the 64 unit tests never need live location services or a real display.
 
-Sunrise and sunset come from NOAA's low-precision formulas, computed offline. The only network-adjacent call is a one-time geocode when you type a location by hand.
+Sunrise and sunset come from NOAA's formulas, computed offline. The only network call is a one-time geocode if you type a location by hand.
 
-The warm-up is a smoothstep-eased window centred on the solar event, not a linear ramp, so the change has no visible start or stop. An opt-in bedtime taper can only make auto mode warmer. It never overrides a forced day, night or off mode.
+The transition is a smoothstep curve centred on each solar event instead of a linear ramp, so the change has no visible start or stop. An optional bedtime taper can only make the screen warmer and never overrides a mode you've chosen.
 
-## The bug that took longest
+## Reliable across sleep and displays
 
-macOS silently resets display transfer functions when an external display reconfigures and when the Mac wakes from sleep. The screen just goes back to cold white. Twilight re-applies its state on both events, debounced through a cancellable `Task` so a burst of reconfiguration events does not flicker.
+macOS silently resets display color when an external monitor reconnects or the Mac wakes from sleep, and the screen snaps back to cold white. Twilight reapplies its state on both events, debounced so a burst of display changes doesn't flicker. It also guarantees the opposite: the display is restored to neutral on quit, on termination signals and from every exit path, so a screen is never left stuck orange.
 
-The opposite failure is worse: leaving someone's display stuck orange. So `restoreNeutral()` runs on quit, on SIGINT and SIGTERM, and from every quit path in the UI.
-
-v1.0 also added a wake-up taper, fixed-clock schedules for night shifts, per-display warmth offsets, and App Intents for Shortcuts.
+Version 1.0 shipped with a wake-up taper, fixed-clock schedules for night-shift workers, per-display warmth offsets and App Intents for Shortcuts.

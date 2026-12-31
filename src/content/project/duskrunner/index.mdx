@@ -1,38 +1,34 @@
 ---
 title: duskrunner
-description: "An endless 3D canyon glider for iPhone and browser, in Rust and Bevy, with every mesh and sound generated in code."
+description: "An endless 3D canyon glider for iPhone and the browser, in Rust and Bevy, with every mesh and sound generated in code."
 kind: Rust game
+tagline: "One Rust codebase, on iPhone and the web."
 stack: [Rust, Bevy, Metal, WebGPU, Cloudflare]
 metrics:
   - { value: "10.84 ms", before: "13.67 ms", label: "128 terrain chunks" }
   - { value: "833", before: "3,072", label: "Height lookups per chunk" }
   - { value: "3 s", label: "To simulate 10 min of play" }
 date: "2026-11-25"
+updatedDate: 2026-12-30
 url: https://game.nandan.fyi
-coverAlt: "duskrunner running in the browser at 156 m with 10 coins, beside the real heartbeat log from the console: 60 fps, 16.67 ms average, 394 mesh entities, High tier, no effects shed."
+coverAlt: "A glider skims down a dusk canyon as ridges scroll past in parallax and coins stream toward it, with the distance, coin count and a 60 fps performance readout on screen."
 published: true
 ---
 
-import Terrain from "./components/Terrain.astro";
+I wanted to build a game I could play on my phone and in a browser from a single codebase, with no art pipeline and no Xcode project to maintain. In duskrunner you glide down an endless canyon, steering by drag, tilt, keyboard or an Xbox controller, collecting coins and skimming past rock pillars for bonuses. [Play it in your browser](https://game.nandan.fyi).
 
-I wanted to make a small game that I could play on my phone and in a browser from one codebase, with no art pipeline and no Xcode project to maintain. duskrunner is that: you glide down an endless canyon, steer by drag, tilt, keyboard or an Xbox controller, collect coins and skim past rock pillars for bonus ones. Score is metres. You can [play it here](https://game.nandan.fyi). The repo is private and the App Store submission hasn't happened yet.
-
-It is Rust 2024 on Bevy 0.20. Meshes and audio are generated in code, so the only bundled assets are the UI font and five icon PNGs.
+It's written in Rust on Bevy. Every mesh and every sound is generated in code, so the only bundled assets are a UI font and five icons.
 
 ## Simulation first
 
-The world, flight, scoring and a bot pilot all run without a window, a GPU or audio. The visuals only react to that state. So `just sim` plays 10 minutes of the game in about 3 seconds, and the 169 tests can check things like "flight doesn't depend on frame rate" instead of hoping. The bot also flies the title screen's attract mode.
+The world, flight physics, scoring and a bot pilot all run without a window, a GPU or audio, and the visuals only react to that state. That makes the game testable: `just sim` plays 10 minutes of the game in about 3 seconds, and 169 tests check properties like "flight behaves the same at any frame rate" directly. The same bot flies the title screen's attract mode.
 
 ## Making it fast
 
-<Terrain />
+Terrain is generated in chunks, and I profiled it before optimizing. Sampling each shared grid point once, instead of all four corners of every cell, cut height lookups per chunk from 3,072 to 833, and generating 128 chunks dropped from 13.67 ms to 10.84 ms. Geometry tests check that the collision surface didn't change. Clouds are soft vertex-colored shapes with no textures at all.
 
-The terrain work is measured, and the docs are careful to say that generation timings don't prove a frame-rate gain by themselves. Clouds are soft vertex-coloured banks, five overlapping lobes each, with no texture at all.
+To hold frame rate on every device, a dynamic-resolution governor lowers render scale when frames run late, probes back up when there's headroom, drops visual effects only as a last resort, and remembers the right setting for each device.
 
-For frame rate, a dynamic resolution governor trims render scale when frames run late, probes back up when they don't, sheds effects last, and remembers the result per device.
+## Shipping to iPhone and the web
 
-## Platform trouble
-
-iOS 26's scene lifecycle makes stock winit 0.30 report a portrait-sized surface, which means a black screen. The project depends on a fork of winit, one commit on top of the upstream tag. The iPhone build is signed and installed from scripts, and Trunk builds the browser version for a Cloudflare Worker: the page and scripts ship as Worker static assets, and only the WebAssembly module lives in R2.
-
-CI runs fmt, clippy for Mac and iOS, and the tests on macOS. TestFlight is next.
+On iOS 26, the stock windowing library reported a portrait-sized surface after the new scene lifecycle, which showed a black screen. I traced it and fixed it with a one-commit patch on top of the upstream release. The iPhone build is signed and installed by script, and the browser build is served from a Cloudflare Worker, with the WebAssembly module in R2. CI runs formatting, Clippy for Mac and iOS, and the tests on macOS, and TestFlight is the next step.

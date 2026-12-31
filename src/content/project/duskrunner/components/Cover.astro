@@ -1,65 +1,70 @@
 ---
-// The live web build at game.nandan.fyi, captured mid-run (156 m, 10 coins), beside the heartbeat
-// log it prints to the browser console. Samples are real heartbeats from that run (title, 119 m,
-// 242 m), rounded; the loop replays a run: 242 m, back to the title, 119 m, 242 m. While on screen
-// the heartbeat scrolls one sample at a time. Nothing else moves.
-import Window from "@/components/cover/Window.astro";
-import Shot from "@/components/cover/Shot.astro";
-import flight from "../assets/flight.jpg";
-import { motionSafe, ticker } from "@/lib/coverLoop";
-
-export interface Props {
-	eager?: boolean;
+// Gliding down an endless canyon: procedurally shaped ridges scroll past in parallax, coins
+// stream toward the glider, and the dynamic-resolution readout holds 60 fps.
+// Each ridge is drawn twice side by side and moved by exactly one width, so the loop is seamless.
+const W = 1600;
+function ridge(seed: number, base: number, amp: number, step: number) {
+	// Periodic over W (whole numbers of waves), so the copy at x = W continues it exactly.
+	let d = `M0 1000 L0 ${base}`;
+	for (let x = 0; x <= W; x += step) {
+		const t = (2 * Math.PI * x) / W;
+		const y = base - amp * (0.5 + 0.3 * Math.sin(3 * t + seed) + 0.2 * Math.sin(7 * t + seed * 2));
+		d += ` L${x} ${y.toFixed(1)}`;
+	}
+	return `${d} L${W} 1000 Z`;
 }
-const { eager = false } = Astro.props;
-
-type Beat = { fps: string; avg: string; p95: string; max: string; mesh: number; screen: string; score: number; distance: string };
-const beats: Beat[] = [
-	{ fps: "60.0", avg: "16.67", p95: "17.8", max: "18.1", mesh: 394, screen: "Playing", score: 242, distance: "243.0" },
-	{ fps: "60.0", avg: "16.67", p95: "17.5", max: "18.0", mesh: 330, screen: "Title", score: 0, distance: "0.0" },
-	{ fps: "60.0", avg: "16.66", p95: "17.9", max: "18.5", mesh: 412, screen: "Playing", score: 119, distance: "120.0" },
-];
-const LINES = 6;
-const STEP = 1700;
-const MOVE = 0.35;
-const css =
-	ticker("dk-beats", beats.length, `${LINES * 1.75}em`, MOVE) +
-	`.dk-track { animation: dk-beats ${beats.length * STEP}ms var(--ease-out-quart) infinite; }`;
+const far = ridge(1, 560, 220, 80);
+const mid = ridge(4, 680, 200, 100);
+const near = ridge(7, 820, 180, 100);
 ---
 
-<Window title="game.nandan.fyi · web · wasm" flush class="cover-drift" style="left: 24%; top: 5%; width: 72%;">
-	<Shot light={flight} eager={eager} />
-</Window>
+<svg class="cv" viewBox="0 0 1600 1000" aria-hidden="true">
+	<defs>
+		<linearGradient id="dr-sky" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#2b2346" />
+			<stop offset="0.6" stop-color="#c8664a" />
+			<stop offset="1" stop-color="#f2b36b" />
+		</linearGradient>
+	</defs>
+	<rect x="-1600" y="-200" width="4800" height="1400" fill="url(#dr-sky)" />
+	<circle cx="1180" cy="430" r="90" fill="#ffd9a0" opacity="0.9" />
+	<g class="dr-far"><path d={far} fill="#5b3a5e" stroke="#5b3a5e" stroke-width="3" transform="translate(-1600 0)" /><path d={far} fill="#5b3a5e" stroke="#5b3a5e" stroke-width="3" transform="translate(0 0)" /><path d={far} fill="#5b3a5e" stroke="#5b3a5e" stroke-width="3" transform="translate(1600 0)" /><path d={far} fill="#5b3a5e" stroke="#5b3a5e" stroke-width="3" transform="translate(3200 0)" /></g>
+	<g class="dr-mid"><path d={mid} fill="#3f2a48" stroke="#3f2a48" stroke-width="3" transform="translate(-1600 0)" /><path d={mid} fill="#3f2a48" stroke="#3f2a48" stroke-width="3" transform="translate(0 0)" /><path d={mid} fill="#3f2a48" stroke="#3f2a48" stroke-width="3" transform="translate(1600 0)" /><path d={mid} fill="#3f2a48" stroke="#3f2a48" stroke-width="3" transform="translate(3200 0)" /></g>
+	<g class="dr-coins">
+		{[0, 1, 2, 3, 4, 5].map((i) => <circle cx={300 + i * 270} cy={470 + (i % 2) * 40} r="16" fill="#ffd24a" stroke="#b8860b" stroke-width="4" />)}
+		{[0, 1, 2, 3, 4, 5].map((i) => <circle cx={-1300 + i * 270} cy={470 + (i % 2) * 40} r="16" fill="#ffd24a" stroke="#b8860b" stroke-width="4" />)}
+		{[0, 1, 2, 3, 4, 5].map((i) => <circle cx={1900 + i * 270} cy={470 + (i % 2) * 40} r="16" fill="#ffd24a" stroke="#b8860b" stroke-width="4" />)}
+		{[0, 1, 2, 3, 4, 5].map((i) => <circle cx={3500 + i * 270} cy={470 + (i % 2) * 40} r="16" fill="#ffd24a" stroke="#b8860b" stroke-width="4" />)}
+	</g>
+	<g class="dr-near"><path d={near} fill="#231a2e" stroke="#231a2e" stroke-width="3" transform="translate(-1600 0)" /><path d={near} fill="#231a2e" stroke="#231a2e" stroke-width="3" transform="translate(0 0)" /><path d={near} fill="#231a2e" stroke="#231a2e" stroke-width="3" transform="translate(1600 0)" /><path d={near} fill="#231a2e" stroke="#231a2e" stroke-width="3" transform="translate(3200 0)" /></g>
 
-<Window title="console · heartbeat" class="cover-lift" style="left: 4%; top: 44%; width: 44%; height: 14.9em;">
-	<div class="dk-view">
-		<div class="dk-track">
-			{
-				[...beats, ...beats].map((beat) => (
-					<div class="dk-beat">
-						<p><span class="t-muted">fps</span> = {beat.fps}  <span class="t-muted">avg_ms</span> = {beat.avg}</p>
-						<p><span class="t-muted">p95_ms</span> = {beat.p95}  <span class="t-muted">max_ms</span> = {beat.max}</p>
-						<p><span class="t-muted">mesh_entities</span> = {beat.mesh}</p>
-						<p><span class="t-muted">tier</span> = High  <span class="t-muted">shed</span> = 0</p>
-						<p><span class="t-muted">screen</span> = <span class:list={[beat.screen === "Playing" && "t-accent"]}>{beat.screen}</span></p>
-						<p><span class="t-muted">score</span> = {beat.score}  <span class="t-muted">distance</span> = {beat.distance}</p>
-					</div>
-				))
-			}
-		</div>
-	</div>
-</Window>
+	<!-- The glider. -->
+	<g class="dr-glider tb">
+		<path d="M520 470 L640 492 L520 514 L548 492 Z" fill="#f4f1ea" />
+		<path d="M548 492 L470 492" stroke="#f4f1ea" stroke-width="3" opacity="0.6" />
+	</g>
 
-<Fragment set:html={motionSafe(css)} />
+	<!-- HUD. -->
+	<text x="80" y="140" font-size="40" style="fill: #fff">156 m</text>
+	<text x="80" y="190" font-size="26" style="fill: #ffd24a">● 10</text>
+	<text x="1520" y="140" font-size="22" text-anchor="end" style="fill: rgb(255 255 255 / 0.8)">60 fps · 16.7 ms · High</text>
+</svg>
 
 <style>
-	.dk-view {
-		height: calc(6 * 1.75em);
-		overflow: hidden;
-		white-space: normal !important;
+	@media (prefers-reduced-motion: no-preference) {
+		.dr-far { animation: dr-scroll 24s linear infinite; }
+		.dr-mid { animation: dr-scroll 12s linear infinite; }
+		.dr-coins { animation: dr-scroll 8s linear infinite; }
+		.dr-near { animation: dr-scroll 6s linear infinite; }
+		.dr-glider { animation: dr-bob 3s var(--ease-in-out-soft) infinite alternate; }
 	}
-	.dk-beat p {
-		height: 1.75em;
-		white-space: pre;
+	/* Each layer moves by exactly one copy, faster the closer it is. */
+	@keyframes dr-scroll {
+		from { transform: translateX(0); }
+		to { transform: translateX(-1600px); }
+	}
+	@keyframes dr-bob {
+		from { transform: translateY(-14px) rotate(-2deg); }
+		to { transform: translateY(14px) rotate(2deg); }
 	}
 </style>

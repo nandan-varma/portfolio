@@ -1,136 +1,66 @@
 ---
-// A message leaves one browser as plaintext, is encrypted with AES-GCM before it reaches Firebase,
-// sits there as base64 of the 12-byte IV followed by the ciphertext, and decrypts in the other
-// client. The sealed string was produced by the repo's encryptMessage() for this room and password.
-import Window from "@/components/cover/Window.astro";
-import { during, motionSafe } from "@/lib/coverLoop";
-
-export interface Props {
-	eager?: boolean;
-}
-
-const LOOP = 6800;
-const sealed = "ZbuTqkTGYYbBK8j9vg/fX9o5vtQrlLwTmkk2IWPDjKtbe9VrPxEI";
-const plainBubble = "border-color: var(--color-line-strong); background-color: var(--color-subtle);";
-const hotBubble = "border-color: var(--color-accent); background-color: var(--color-accent-soft);";
-let css = "";
-css += during("ch-send", 0.07, 0.19, hotBubble, plainBubble, 0.02);
-css += during("ch-arrive", 0.47, 0.61, hotBubble, plainBubble, 0.02);
-css += during("ch-store", 0.22, 0.37, "background-color: var(--color-accent-soft);", "background-color: transparent;", 0.02);
-css += `.ch-sent { animation: ch-send ${LOOP}ms linear infinite; }`;
-css += `.ch-recv { animation: ch-arrive ${LOOP}ms linear infinite; }`;
-css += `.ch-ct { animation: ch-store ${LOOP}ms linear infinite; }`;
-// The packet crosses the two gaps: into Firebase, then out to the other browser.
-css += `@keyframes ch-pulse { 0%, 8% { left: 28%; opacity: 0; } 10% { opacity: 1; } 21% { left: 37%; opacity: 1; } 23% { left: 37%; opacity: 0; } 35% { left: 68%; opacity: 0; } 37% { opacity: 1; } 50% { left: 75%; opacity: 1; } 52%, 100% { left: 75%; opacity: 0; } }`;
-css += `.ch-pulse { animation: ch-pulse ${LOOP}ms linear infinite; }`;
+// End-to-end encrypted rooms: a message is encrypted in one browser, Firebase stores and syncs
+// only ciphertext, and the other browser decrypts it with the room key derived from the password.
 ---
 
-<div class="ch-wire" aria-hidden="true"></div>
-<span class="ch-pulse" aria-hidden="true"></span>
+<svg class="cv" viewBox="0 0 1600 1000" aria-hidden="true">
+	<!-- Sender. -->
+	<rect x="80" y="230" width="460" height="540" rx="22" class="f-surface s-line" stroke-width="2" />
+	<text x="115" y="285" font-size="22" class="f-faint">room 7f3a · you</text>
+	<rect x="170" y="580" width="330" height="74" rx="22" class="f-ink ch-sent" />
+	<text x="200" y="626" font-size="26" class="ch-sent" style="fill: var(--color-surface)">see you at 7?</text>
+	<text x="115" y="720" font-size="20" class="f-muted">🔒 AES-GCM · PBKDF2 key</text>
 
-<Window title="Chats · room 7f3a" class="cover-drift ch-side" style="left: 3%; top: 9%; width: 27%;">
-	<div class="thread">
-		<p class="t-muted who">nandan</p>
-		<p class="bubble ch-sent">Lunch at 1?</p>
-		<p class="t-muted meta">sent · encrypted</p>
-	</div>
-</Window>
+	<!-- The database only sees ciphertext. -->
+	<path d="M540 520 H 640" class="s-line" stroke-width="3" stroke-dasharray="8 10" />
+	<path d="M960 520 H 1060" class="s-line" stroke-width="3" stroke-dasharray="8 10" />
+	<rect x="640" y="380" width="320" height="280" rx="22" class="f-subtle s-line" stroke-width="2" />
+	<text x="800" y="440" font-size="24" text-anchor="middle">Firebase</text>
+	<text x="800" y="475" font-size="19" text-anchor="middle" class="f-faint">stores only this</text>
+	<text x="800" y="545" font-size="23" text-anchor="middle" class="f-accent-ink ch-cipher">q9Xf2LkR0v…</text>
+	<text x="800" y="585" font-size="23" text-anchor="middle" class="f-accent-ink ch-cipher">iv‖ciphertext</text>
 
-<Window title="Firebase Realtime Database" class="ch-db" style="left: 36%; top: 14%; width: 32%;">
-	<div class="db">
-		<p class="t-muted">messages/7f3a/msg_01</p>
-		<p>{"{"}</p>
-		<p>{'  "sender": "nandan",'}</p>
-		<p class="ct ch-ct">{'  "content": "'}<span class="b64">{sealed}</span>{'",'}</p>
-		<p>{'  "encrypted": true'}</p>
-		<p>{"}"}</p>
-	</div>
-</Window>
-
-<Window title="Chats · room 7f3a" class="cover-lift ch-side" style="left: 74%; top: 9%; width: 27%;">
-	<div class="thread">
-		<p class="t-muted who">asha</p>
-		<p class="bubble ch-recv">Lunch at 1?</p>
-		<p class="t-muted meta">decrypted · AES-GCM</p>
-	</div>
-</Window>
-
-<Window title="Web Crypto · in the browser" class="ch-crypto" style="left: 8%; top: 58%; width: 58%;">
-	<div class="crypto">
-		<p class="t-muted">{'// before sending'}</p>
-		<p>{'password + "chats-room-7f3a"'}</p>
-		<p>{'  → PBKDF2-SHA256 · 100,000 → AES-GCM 256'}</p>
-		<p>{'  → 12-byte IV ‖ ciphertext → base64'}</p>
-	</div>
-</Window>
-
-<Fragment set:html={motionSafe(css)} />
+	<!-- Recipient. -->
+	<rect x="1060" y="230" width="460" height="540" rx="22" class="f-surface s-line" stroke-width="2" />
+	<text x="1095" y="285" font-size="22" class="f-faint">room 7f3a · friend</text>
+	<rect x="1095" y="580" width="330" height="74" rx="22" class="f-subtle s-line ch-recv" stroke-width="2" />
+	<text x="1125" y="626" font-size="26" class="ch-recv">see you at 7?</text>
+	<text x="1095" y="720" font-size="20" class="f-muted">🔓 decrypted in the browser</text>
+	<rect class="ch-packet" x="560" y="502" width="60" height="36" rx="10" />
+</svg>
 
 <style>
-	.ch-wire {
-		position: absolute;
-		left: 3%;
-		right: 3%;
-		top: 23%;
-		height: 1px;
-		background-color: var(--color-line-strong);
-		opacity: 0.7;
+	.ch-packet { fill: var(--color-accent); opacity: 0; }
+	@media (prefers-reduced-motion: no-preference) {
+		.ch-sent { animation: ch-sent 6s var(--ease-out-quart) infinite; }
+		.ch-packet { animation: ch-packet 6s var(--ease-in-out-soft) infinite; }
+		.ch-cipher { animation: ch-cipher 6s linear infinite; }
+		.ch-recv { animation: ch-recv 6s var(--ease-out-quart) infinite; }
 	}
-	.ch-pulse {
-		position: absolute;
-		top: calc(23% - 0.4em);
-		width: 0.8em;
-		height: 0.8em;
-		border-radius: 999px;
-		background-color: var(--color-accent);
-		opacity: 0;
+	@keyframes ch-sent {
+		0% { opacity: 0; transform: translateY(14px); }
+		6%, 88% { opacity: 1; transform: none; }
+		94%, 100% { opacity: 0; }
 	}
-	:global(.ch-side) {
-		font-size: 0.9em;
-		z-index: 1;
+	/* The encrypted message crosses the database: plaintext never leaves a browser. */
+	@keyframes ch-packet {
+		0%, 10% { opacity: 0; transform: translateX(0); }
+		14% { opacity: 1; }
+		30% { transform: translateX(180px); opacity: 1; }
+		34% { opacity: 0; transform: translateX(180px); }
+		44% { opacity: 0; transform: translateX(400px); }
+		48% { opacity: 1; transform: translateX(420px); }
+		60% { opacity: 1; transform: translateX(480px); }
+		64%, 100% { opacity: 0; transform: translateX(480px); }
 	}
-	:global(.ch-db) {
-		font-size: 0.82em;
-		z-index: 1;
+	@keyframes ch-cipher {
+		0%, 28% { opacity: 0.25; }
+		34%, 88% { opacity: 1; }
+		94%, 100% { opacity: 0.25; }
 	}
-	:global(.ch-crypto) {
-		font-size: 0.9em;
-		z-index: 1;
-	}
-	.thread {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 0.35em;
-		white-space: normal;
-	}
-	.who,
-	.meta {
-		font-size: 0.82em;
-		min-height: 1.5em;
-	}
-	.bubble {
-		padding: 0.35em 0.8em;
-		border: 1px solid var(--color-line-strong);
-		border-radius: 0.9em;
-		border-bottom-left-radius: 0.25em;
-		background-color: var(--color-subtle);
-		white-space: nowrap;
-	}
-	.db,
-	.crypto {
-		line-height: 1.75em;
-	}
-	.db p,
-	.crypto p {
-		min-height: 1.75em;
-	}
-	.ct {
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-		background-color: transparent;
-	}
-	.b64 {
-		color: var(--color-accent-ink);
+	@keyframes ch-recv {
+		0%, 60% { opacity: 0; transform: translateY(14px); }
+		66%, 88% { opacity: 1; transform: none; }
+		94%, 100% { opacity: 0; }
 	}
 </style>

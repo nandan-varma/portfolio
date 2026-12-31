@@ -1,33 +1,33 @@
 ---
 title: Friday
-description: "An AI calendar on Google Calendar where you type what you want, like two hours on Thursday for deep work, and an agent edits your schedule."
+description: "An AI calendar on top of Google Calendar: type what you want, like two hours on Thursday for deep work, and an agent schedules it."
 kind: AI calendar app
+tagline: "Type what you want. Your calendar does it."
 stack: [Next.js, Vercel AI SDK, Google Calendar, Better Auth, Cloudflare Workers]
 date: "2024-07-07"
+updatedDate: 2026-12-30
 repository: nandan-varma/friday
 url: https://friday.nandanvarma.com
-coverAlt: "Friday chat: a request to block two hours on Thursday triggers listEvents then createEvent, and Deep work appears on the calendar at 15:00."
+coverAlt: "A chat request to block two hours on Thursday afternoon runs listEvents, then createEvent, and a Deep work block appears on Thursday from 3 to 5 pm in the week view."
 published: true
 ---
 
-Calendar apps make you do all the work. You work out when you're free, fill in the fields and remember to add things. I wanted to type "block two hours Thursday afternoon for deep work" and have it done.
+Calendar apps make you do the work: find a free slot, fill in the fields, remember to add things. I wanted to type "block two hours Thursday afternoon for deep work" and have it done.
 
-I led a 3-person team as technical lead on Friday: I scoped the features, split the work across three engineers and shipped it. The repository holds my side of that work, not the whole team's.
+I led a team of three as technical lead on Friday. I scoped the features, split the work across the engineers and shipped it. This repository holds my part of that work.
 
 ## An agent with six tools
 
-The model doesn't parse dates out of prose. It calls structured functions: `listCalendars`, `listEvents`, `getTodayEvents`, `createEvent`, `updateEvent` and `deleteEvent`, run by a Vercel AI SDK `ToolLoopAgent`.
+The model never parses dates out of prose. It calls structured tools, `listCalendars`, `listEvents`, `getTodayEvents`, `createEvent`, `updateEvent` and `deleteEvent`, through a Vercel AI SDK agent.
 
-"Sometime next week" and "after my morning meetings" are vague, so the agent reads your existing events first and then writes. That's the list, reason, mutate loop, and it's capped at 10 steps to bound cost and latency.
+Requests like "sometime next week" or "after my morning meetings" depend on what's already there, so the agent reads your events first, reasons about free time, and then writes. The loop is capped at 10 steps to keep cost and latency predictable.
 
-The part I care about most is scoping. The agent's tools don't take a user id from the model. A per-request context injects the authenticated user's id server-side, so the model has no way to ask for someone else's calendar.
+The design choice I care about most is scoping. Tools never accept a user ID from the model. The server injects the signed-in user's ID into every tool call, so there is no prompt that could reach someone else's calendar.
 
-## Where it runs
+## Built for reliability
 
-Friday runs as a Cloudflare Worker. Chat history is stored per user and streamed with resumable streams, using a Durable Object per chat, so a dropped connection picks up where it left off. Chat requests are rate limited with a Workers binding.
+Friday runs on Cloudflare Workers. Each chat lives in its own Durable Object with resumable streaming, so a dropped connection picks up exactly where it left off, and chat requests are rate limited per user.
 
-Sign-in is Better Auth with passkeys, which suits an app that can write to your calendar: there's no password to leak. Google Calendar access goes through [Calendar SDK](/projects/calendar-sdk), which I wrote for exactly this. OAuth tokens are encrypted before they're stored.
+Sign-in uses Better Auth with passkeys, so there's no password to leak for an app that can write to your calendar. Google Calendar access goes through [Calendar SDK](/projects/calendar-sdk), a typed client I wrote and published to npm for this project, and OAuth tokens are encrypted at rest.
 
-## Tests
-
-Unit and integration tests run on Node's built-in test runner and cover API routes, streaming, timezones, rate limiting and schemas. Playwright specs cover auth, compliance and the landing page.
+Unit and integration tests cover the API routes, streaming, time zones, rate limiting and schemas, and Playwright tests cover sign-in and the main flows.
