@@ -1,0 +1,87 @@
+---
+// No fixed headcount: the orchestrator keeps every slot busy, launching an agent the moment one
+// finishes, and every finished agent hands its result to one upsert into Turso. Each slot is its
+// own endless cycle (spawn, work, hand off, retire), offset from the others, so the swarm churns
+// without ever rewinding. Agent names and totals are from the post. browser-sweeper is left out:
+// the orchestrator never runs it alongside the judges.
+const slots = [
+	"title-triage",
+	"verdict-writer",
+	"resume-builder",
+	"verdict-writer",
+	"review-writer",
+	"resume-builder",
+].map((name, i) => {
+	const x = 190 + (i % 3) * 420;
+	const y = 280 + Math.floor(i / 3) * 170;
+	return { name, x, y, drop: `M${x + 180} ${y + 132} C ${x + 180} 700, 800 640, 800 730` };
+});
+const CYCLE = 4.2;
+---
+
+<svg class="cv" viewBox="0 0 1600 1000" data-start="2.4" aria-hidden="true">
+	<!-- One orchestrator deciding what help it needs right now. -->
+	<rect x="560" y="110" width="480" height="88" rx="44" class="f-ink" />
+	<text x="800" y="166" font-size="31" text-anchor="middle" style="fill: var(--color-surface)">orchestrator</text>
+	{slots.map(({ x, y }) => <path d={`M800 198 C 800 240, ${x + 180} 236, ${x + 180} ${y}`} class="f-none s-line" stroke-width="2" />)}
+
+	{
+		slots.map(({ name, x, y, drop }, i) => (
+			<g style={`--d: ${(-i * CYCLE) / slots.length}s`}>
+				<rect x={x} y={y} width="360" height="132" rx="22" class="f-none s-line" stroke-width="2" stroke-dasharray="10 10" />
+				<path d={drop} class="f-none s-line" stroke-width="2" opacity="0.6" />
+				<g class="bjs-agent tb">
+					<rect x={x} y={y} width="360" height="132" rx="22" class="f-surface s-line" stroke-width="2" />
+					<text x={x + 32} y={y + 58} font-size="27">{name}</text>
+					<rect x={x + 32} y={y + 86} width="296" height="12" rx="6" class="f-subtle" />
+					<rect x={x + 32} y={y + 86} width="296" height="12" rx="6" class="bjs-work f-accent tb" style="transform-origin: left center" />
+				</g>
+				<circle class="bjs-drop f-accent" r="10" style={`offset-path: path('${drop}')`} />
+			</g>
+		))
+	}
+
+	<!-- The one narrow door: an upsert keyed by a stable ID. -->
+	<ellipse cx="800" cy="902" rx="150" ry="30" class="f-subtle s-line" stroke-width="2" />
+	<rect x="650" y="752" width="300" height="150" class="f-subtle" />
+	<line x1="650" y1="752" x2="650" y2="902" class="s-line" stroke-width="2" />
+	<line x1="950" y1="752" x2="950" y2="902" class="s-line" stroke-width="2" />
+	<ellipse cx="800" cy="752" rx="150" ry="30" class="f-surface s-line" stroke-width="2" />
+	<text x="800" y="830" font-size="30" text-anchor="middle">Turso</text>
+	<text x="800" y="868" font-size="21" text-anchor="middle" class="f-muted">upsert</text>
+
+	<!-- The receipt, five days in. -->
+	<text x="190" y="800" font-size="60" class="sans" font-weight="600">45,419</text>
+	<text x="190" y="844" font-size="23" class="f-muted">postings judged</text>
+	<text x="1410" y="800" font-size="60" class="sans" font-weight="600" text-anchor="end">2,078</text>
+	<text x="1410" y="844" font-size="23" class="f-muted" text-anchor="end">tailored resumes</text>
+</svg>
+
+<style define:vars={{ cycle: `${CYCLE}s` }}>
+	.bjs-drop {
+		opacity: 0;
+		offset-distance: 100%;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		/* Negative delays only shift each slot's phase in a cycle that never pauses. */
+		.bjs-agent { animation: bjs-agent var(--cycle) var(--ease-in-out-soft) var(--d) infinite; }
+		.bjs-work { animation: bjs-work var(--cycle) linear var(--d) infinite; }
+		.bjs-drop { animation: bjs-drop var(--cycle) linear var(--d) infinite; }
+	}
+	/* Spawn, work, hand off, retire upward; the slot sits empty for a beat before the next agent. */
+	@keyframes bjs-agent {
+		0% { opacity: 0; transform: scale(0.94) translateY(0); }
+		9%, 70% { opacity: 1; transform: scale(1) translateY(0); }
+		82%, 100% { opacity: 0; transform: scale(1) translateY(-14px); }
+	}
+	@keyframes bjs-work {
+		0%, 9% { transform: scaleX(0); }
+		66%, 100% { transform: scaleX(1); }
+	}
+	@keyframes bjs-drop {
+		0%, 68% { offset-distance: 0%; opacity: 0; }
+		70% { opacity: 1; }
+		90% { offset-distance: 100%; opacity: 1; }
+		92%, 100% { offset-distance: 100%; opacity: 0; }
+	}
+</style>

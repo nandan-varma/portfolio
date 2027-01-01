@@ -1,30 +1,31 @@
 ---
-// The frame around a project's cover drawing (the entry's components/Cover.astro, see lib/covers.ts).
+// The frame around an entry's cover drawing (the entry's components/Cover.astro, see lib/covers.ts).
 // The frame is a size container: drawings size text in cqw-scaled em, so one drawing works on a
 // phone card and a wide page header alike.
 import type { CollectionEntry } from "astro:content";
-import { coverFor } from "@/lib/covers";
+import { coverFor, coverName } from "@/lib/covers";
 
 export interface Props {
-	project: CollectionEntry<"project">;
+	entry: CollectionEntry<"project"> | CollectionEntry<"blog">;
 	/** Cards crop the drawing into a frame; the page header shows more of it. */
 	size: "card" | "hero";
 	/** The first card on a page is above the fold: load its images eagerly. */
 	eager?: boolean;
 }
-const { project, size, eager = false } = Astro.props;
-const Drawing = coverFor(project.id);
-if (Drawing && !project.data.coverAlt) throw new Error(`Project "${project.id}" has a cover but no coverAlt.`);
+const { entry, size, eager = false } = Astro.props;
+const Drawing = coverFor(entry);
+if (Drawing && !entry.data.coverAlt) throw new Error(`${entry.collection} "${entry.id}" has a cover but no coverAlt.`);
+const name = coverName(entry);
 ---
 
 {
 	Drawing && (
 		<div
 			role="img"
-			aria-label={project.data.coverAlt}
+			aria-label={entry.data.coverAlt}
 			data-loop
-			style={size === "hero" ? `view-transition-name: cover-${project.id}; view-transition-class: cover` : undefined}
-			data-vt={size === "card" ? `cover-${project.id}` : undefined}
+			style={size === "hero" ? `view-transition-name: ${name}; view-transition-class: cover` : undefined}
+			data-vt={size === "card" ? name : undefined}
 			class:list={[
 				"cover relative isolate overflow-hidden bg-subtle",
 				size === "card" ? "aspect-[16/10] border-b border-line" : "aspect-[16/10] rounded-xl border border-line sm:aspect-[2/1]",

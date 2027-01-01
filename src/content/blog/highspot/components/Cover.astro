@@ -1,0 +1,96 @@
+---
+// The assistant Nandan worked on, across the three layers he owned parts of (frontend, API, LLM):
+// a question leaves the chat, the orchestration calls tools one after another, and the answer
+// streams back. The conversation is a feed: each finished exchange scrolls up for the next one,
+// so the loop never rewinds. Tool names stay generic on purpose; the post keeps the feature vague.
+import { beat, motionSafe } from "@/lib/coverLoop";
+
+const LOOP = 9;
+const SHIFT = 290; // one exchange
+const tools = [0, 1, 2].map((i) => ({ y: 384 + i * 100, at: 1.35 + i * 0.55 }));
+const lines = [300, 320, 260, 180];
+
+const rise = { from: "opacity: 0; transform: translateY(14px);", on: "opacity: 1; transform: translateY(0);" };
+const css = [
+	beat("bhs-ask", LOOP, [0.3, 8.3], { ...rise, to: rise.on }, [0.45, 0.6]),
+	beat("bhs-reply", LOOP, [4.9, 8.3], { ...rise, to: rise.on }, [0.45, 0.6]),
+	...lines.map((_, i) => beat(`bhs-line${i}`, LOOP, [5.2 + i * 0.3, 8.3], { from: "transform: scaleX(0);", on: "transform: scaleX(1);", to: "transform: scaleX(1);" }, [0.35, 0.6])),
+	...tools.map(({ at }, i) =>
+		beat(`bhs-tool${i}`, LOOP, [at, 7.6], { from: "opacity: 0; transform: translateX(-16px);", on: "opacity: 1; transform: translateX(0);", to: "opacity: 0; transform: translateX(0);" }, [0.4, 0.6]),
+	),
+	...tools.map(({ at }, i) => beat(`bhs-done${i}`, LOOP, [at + 0.45, 7.6], { from: "opacity: 0; transform: scale(0.4);", on: "opacity: 1; transform: scale(1);", to: "opacity: 0; transform: scale(1);" }, [0.3, 0.6])),
+	beat("bhs-answer", LOOP, [4.2, 7.6], { from: "opacity: 0;", on: "opacity: 1;" }, [0.3, 0.6]),
+	// The question travels out to the model, the answer travels back.
+	`@keyframes bhs-out { 0%, 5% { offset-distance: 0%; opacity: 0; } 7% { opacity: 1; } 14% { offset-distance: 100%; opacity: 1; } 16%, 100% { offset-distance: 100%; opacity: 0; } }`,
+	`.bhs-out { animation: bhs-out ${LOOP}s linear infinite; }`,
+	`@keyframes bhs-back { 0%, 46% { offset-distance: 0%; opacity: 0; } 48% { opacity: 1; } 55% { offset-distance: 100%; opacity: 1; } 57%, 100% { offset-distance: 100%; opacity: 0; } }`,
+	`.bhs-back { animation: bhs-back ${LOOP}s linear infinite; }`,
+	// The finished exchange scrolls up and the new one takes its place: the end frame equals the start.
+	`@keyframes bhs-feed { 0%, 91% { transform: translateY(0); } 100% { transform: translateY(-${SHIFT}px); } }`,
+	`.bhs-feed { animation: bhs-feed ${LOOP}s var(--ease-in-out-soft) infinite; }`,
+].join("");
+
+// One exchange: the question (right) and the streamed answer (left), as text-free bubbles.
+const exchange = (y: number, live: boolean) => ({ y, live });
+const exchanges = [exchange(262, false), exchange(262 + SHIFT, true)];
+---
+
+<svg class="cv" viewBox="0 0 1600 1000" data-start="7" aria-hidden="true">
+	<defs>
+		<clipPath id="bhs-chat"><rect x="122" y="244" width="516" height="604" /></clipPath>
+	</defs>
+
+	<!-- The chat, in the product's own UI. -->
+	<rect x="120" y="150" width="520" height="700" rx="28" class="f-surface s-line" stroke-width="2" />
+	<circle cx="166" cy="198" r="9" class="f-accent" />
+	<text x="190" y="207" font-size="27" class="sans">Assistant</text>
+	<line x1="120" y1="242" x2="640" y2="242" class="s-line" stroke-width="2" />
+	<g clip-path="url(#bhs-chat)">
+		<g class="bhs-feed">
+			{
+				exchanges.map(({ y, live }) => (
+					<g>
+						<g class:list={[live && "bhs-ask"]}>
+							<rect x="300" y={y} width="300" height="66" rx="22" class="f-soft" />
+							<rect x="330" y={y + 27} width="210" height="12" rx="6" class="f-accent" opacity="0.55" />
+						</g>
+						<g class:list={[live && "bhs-reply"]}>
+							<rect x="160" y={y + 86} width="390" height="176" rx="22" class="f-subtle" />
+							{lines.map((width, i) => (
+								<rect x="192" y={y + 120 + i * 32} width={width} height="12" rx="6" class:list={["f-faint tb", live && `bhs-line${i}`]} style="transform-origin: left center" />
+							))}
+						</g>
+					</g>
+				))
+			}
+		</g>
+	</g>
+
+	<!-- API between the chat and the model. -->
+	<path d="M640 500 H1080" class="f-none s-line" stroke-width="3" />
+	<circle class="bhs-out f-accent" r="11" style="offset-path: path('M640 500 H1080')" />
+	<circle class="bhs-back f-accent" r="11" style="offset-path: path('M1080 500 H640')" />
+	<rect x="760" y="450" width="180" height="100" rx="20" class="f-surface s-line" stroke-width="2" />
+	<text x="850" y="510" font-size="30" text-anchor="middle">API</text>
+
+	<!-- The orchestration: tool calls, one after another, each coming back before the answer. -->
+	<rect x="1080" y="226" width="420" height="548" rx="28" class="f-ink" />
+	<text x="1120" y="292" font-size="27" style="fill: var(--color-surface)">LLM orchestration</text>
+	<text x="1120" y="330" font-size="21" style="fill: var(--color-faint)">plan, call tools, answer</text>
+	{
+		tools.map(({ y }, i) => (
+			<g class={`bhs-tool${i}`}>
+				<rect x="1120" y={y} width="340" height="76" rx="18" fill="none" style="stroke: var(--color-muted)" stroke-width="2" />
+				<text x="1148" y={y + 47} font-size="24" style="fill: var(--color-surface)">tool_call</text>
+				<rect x="1296" y={y + 32} width="80" height="12" rx="6" style="fill: var(--color-muted)" />
+				<g class={`bhs-done${i} tb`}>
+					<circle cx="1424" cy={y + 38} r="17" class="f-accent" />
+					<path d={`M1416 ${y + 38} l6 6 l10 -12`} fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--color-ink)" />
+				</g>
+			</g>
+		))
+	}
+	<text x="1120" y="728" font-size="22" class="bhs-answer" style="fill: var(--color-accent)">→ answer</text>
+</svg>
+
+<Fragment set:html={motionSafe(css)} />

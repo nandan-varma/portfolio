@@ -11,15 +11,30 @@ export const profile = {
 	availability: "Open to software engineering roles" as string | null,
 };
 
-export type ExperienceItem = { org: string; role: string; period: string; summary?: string; href?: string };
+export type ExperienceItem = {
+	org: string;
+	role: string;
+	period: string;
+	summary?: string;
+	/** Headline results, shown as big numbers on the home page. */
+	results?: { value: string; label: string }[];
+	/** The post that tells the story; its cover illustrates the role on the home page. */
+	post?: string;
+	href?: string;
+};
 
 export const experience: ExperienceItem[] = [
 	{
 		org: "Highspot",
 		role: "Software Engineering Intern",
 		period: "2025",
-		summary:
-			"Owned the tool calling and LLM orchestration behind an AI assistant shipped to every customer. It halved the time people took to finish tasks, and 20% of eligible accounts adopted it in its first week.",
+		summary: "Owned the tool calling and LLM orchestration behind an AI assistant shipped to every customer.",
+		// "Halved the time people took to finish tasks" is 2x faster.
+		results: [
+			{ value: "2×", label: "faster task completion" },
+			{ value: "20%", label: "adoption in week one" },
+		],
+		post: "highspot",
 		href: "/blog/highspot",
 	},
 	{

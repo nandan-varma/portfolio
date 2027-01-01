@@ -1,0 +1,34 @@
+---
+// A post as a small card: its cover, the date and the title. Same hover language as ProjectCard.
+import type { CollectionEntry } from "astro:content";
+import { clickEvent } from "@/lib/analyticsEvents";
+import { isoDate, readingMinutes, shortDate } from "@/lib/format";
+import Cover from "./Cover.astro";
+
+export interface Props {
+	post: CollectionEntry<"blog">;
+	placement: "home" | "list" | "next";
+	as?: "h2" | "h3";
+}
+const { post, placement, as: Heading = "h3" } = Astro.props;
+---
+
+<article class="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-[border-color,box-shadow] duration-(--duration-base) ease-out-quart hover:border-line-strong hover:shadow-card has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent">
+	<Cover entry={post} size="card" />
+	<div class="flex flex-1 flex-col p-5 sm:p-6">
+		<p class="eyebrow">
+			<time datetime={isoDate(post.data.date)}>{shortDate(post.data.date)}</time>
+			<span aria-hidden="true">&middot;</span>
+			{readingMinutes(post.body)} min read
+		</p>
+		<Heading class="mt-2 w-fit text-lg leading-snug font-medium tracking-tight text-balance" data-vt={`post-${post.id}`}>
+			<a
+				href={`/blog/${post.id}`}
+				class="sweep after:absolute after:inset-0 focus-visible:outline-none"
+				{...clickEvent("blog_post_card_clicked", { post_id: post.id, post_title: post.data.title, card_placement: placement })}
+			>
+				{post.data.title}
+			</a>
+		</Heading>
+	</div>
+</article>

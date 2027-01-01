@@ -1,7 +1,7 @@
 ---
 import Layout from "@/components/layout/Layout.astro";
 import Icon from "@/components/ui/Icon.astro";
-import PostList from "@/components/ui/PostList.astro";
+import PostCard from "@/components/ui/PostCard.astro";
 import { getBlogPosts } from "@/lib/markdown";
 import { SITE_TITLE } from "@/consts";
 
@@ -24,6 +24,8 @@ const posts = await getBlogPosts();
 		</a>
 	</section>
 	<section class="container-page" aria-label="All posts">
-		<PostList posts={posts} placement="list" as="h2" />
+		<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+			{posts.map((post) => <li><PostCard post={post} placement="list" as="h2" /></li>)}
+		</ul>
 	</section>
 </Layout>

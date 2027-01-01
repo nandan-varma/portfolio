@@ -30,7 +30,7 @@ const lead = wide ? (comparisons[0] ?? stats[0]) : undefined;
 	]}
 >
 	<div class:list={[wide && "lg:order-2 lg:border-l lg:border-line [&_.cover]:lg:aspect-[16/9] [&_.cover]:lg:border-b-0"]}>
-		<Cover project={project} size="card" eager={eager} />
+		<Cover entry={project} size="card" eager={eager} />
 	</div>
 	<div class:list={["flex flex-1 flex-col p-6 sm:p-7", wide && "lg:p-10"]}>
 		{

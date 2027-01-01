@@ -1,0 +1,68 @@
+---
+// The bug the post chases: the commit history walk behind the file tree fetched one commit at a
+// time, waiting for each, and ate 36 of the 39 seconds a cold page load took. The outlines are that
+// old waterfall; the accent bars play it, then fold into one parallel batch and the page lands at
+// ~3 s. Then the batch leaves and the walk runs again. Numbers from the post and the project page.
+import { beat, motionSafe } from "@/lib/coverLoop";
+
+const LOOP = 10;
+const X0 = 360; // 0 s
+const PX = 1080 / 39; // px per second across the axis
+const STEP = (36 / 8) * PX; // each serial fetch: 36 s of walk over 8 commits
+const rows = Array.from({ length: 8 }, (_, i) => ({ y: 252 + i * 62, x: X0 + 3 * PX + i * STEP }));
+const BAR = STEP - 8;
+const PARALLEL = 2 * PX; // the batched walk fits inside the ~3 s page
+
+const css = [
+	...rows.map(({ x }, i) => {
+		const serial = `transform: translateX(0) scaleX(1); opacity: 1;`;
+		const name = `bps-bar${i}`;
+		const at = (s: number) => `${(s / LOOP) * 100}%`;
+		const start = 0.4 + i * 0.34;
+		const batched = `transform: translateX(${X0 - x}px) scaleX(${PARALLEL / BAR}); opacity: 1;`;
+		const gone = `transform: translateX(${X0 - x}px) scaleX(${PARALLEL / BAR}); opacity: 0;`;
+		return (
+			`@keyframes ${name} { 0%, ${at(start)} { transform: translateX(0) scaleX(0); opacity: 1; } ${at(start + 0.32)}, ${at(4.3)} { ${serial} } ${at(5.3)}, ${at(8.4 + i * 0.06)} { ${batched} } ${at(9 + i * 0.06)}, 100% { ${gone} } }` +
+			`.${name} { animation: ${name} ${LOOP}s var(--ease-in-out-soft) infinite; }`
+		);
+	}),
+	beat("bps-slow", LOOP, [3.1, 4.4], { from: "opacity: 0;", on: "opacity: 1;" }, [0.3, 0.4]),
+	beat("bps-fast", LOOP, [5.2, 8.6], { from: "opacity: 0; transform: translateY(10px);", on: "opacity: 1; transform: translateY(0);" }, [0.4, 0.6]),
+].join("");
+// Without motion the story is finished: the walk batched, the page at ~3 s.
+const rest = rows.map(({ x }, i) => `.bps-bar${i} { transform: translateX(${X0 - x}px) scaleX(${PARALLEL / BAR}); } .bps-slow { opacity: 0; }`).join("");
+---
+
+<svg class="cv" viewBox="0 0 1600 1000" data-start="6.5" aria-hidden="true">
+	<rect x="100" y="120" width="1400" height="780" rx="28" class="f-surface s-line" stroke-width="2" />
+
+	<!-- Before: one commit at a time, each waiting for the last. -->
+	{
+		rows.map(({ x, y }, i) => (
+			<g>
+				<text x="140" y={y + 26} font-size="22" class="f-faint">commit {i + 1}</text>
+				<rect x={x} y={y} width={BAR} height="36" rx="10" class="f-none s-line" stroke-width="2" stroke-dasharray="8 8" />
+				<rect x={x} y={y} width={BAR} height="36" rx="10" class={`bps-bar${i} f-accent tb`} style="transform-origin: left center" />
+			</g>
+		))
+	}
+
+	<!-- The time axis: 39 s then, ~3 s now. -->
+	<line x1={X0} y1="770" x2="1440" y2="770" class="s-line" stroke-width="2" />
+	{[0, 10, 20, 30].map((s) => <text x={X0 + s * PX} y="810" font-size="21" text-anchor="middle" class="f-faint">{s} s</text>)}
+	<line x1="1440" y1="230" x2="1440" y2="780" class="s-line" stroke-width="2" stroke-dasharray="6 8" />
+	<text x="1440" y="810" font-size="21" text-anchor="middle" class="f-faint">39 s</text>
+	<text x="140" y="862" font-size="23" class="f-muted">cold page load · commit history walk</text>
+	<g class="bps-slow">
+		<text x="1380" y="206" font-size="44" text-anchor="end" class="sans" font-weight="600">39 s</text>
+	</g>
+
+	<!-- After: the same walk in parallel, inside a ~3 s page. -->
+	<g class="bps-fast">
+		<line x1={X0 + 3 * PX} y1="230" x2={X0 + 3 * PX} y2="780" class="s-accent" stroke-width="3" />
+		<text x={X0 + 3 * PX + 24} y="206" font-size="44" class="sans" font-weight="600">~3 s</text>
+		<text x={X0 + 3 * PX + 24} y="244" font-size="22" class="f-accent-ink">in parallel</text>
+	</g>
+</svg>
+
+<Fragment set:html={`<style>${rest}</style>${motionSafe(css)}`} />

@@ -1,0 +1,91 @@
+---
+// The app the post sets out to build: log an exercise on the phone, offline, into SQLite on the
+// device, and watch progress over time. The log is a feed (each entry slides in at the top) and the
+// progress chart scrolls by one session per entry; both are drawn periodic and move by whole
+// periods, so the loop has no seam. The exercises and bars are a sample log, not measurements.
+import { motionSafe } from "@/lib/coverLoop";
+const STEP = 2; // seconds per logged exercise
+const STEPS = 6;
+const LOOP = STEP * STEPS;
+const exercises = [
+	["Bench press", "3 × 8"],
+	["Squat", "3 × 5"],
+	["Pull-up", "3 × 8"],
+];
+const ROW = 118;
+// Enough copies to cover the window before and after moving STEPS rows.
+const log = Array.from({ length: 4 * exercises.length }, (_, i) => ({ e: exercises[i % exercises.length], y: 262 + (i - STEPS) * ROW }));
+const GAP = 64;
+const heights = [150, 196, 172, 228, 188, 246];
+const bars = Array.from({ length: 18 }, (_, i) => ({ x: 800 + i * GAP, h: heights[i % heights.length] }));
+// Each step holds, then moves on by one: the log down a row, the chart left a session.
+const stepped = (name: string, move: (i: number) => string) =>
+	`@keyframes ${name} {${Array.from({ length: STEPS }, (_, i) => `${((i / STEPS) * 100).toFixed(2)}%, ${(((i + 0.72) / STEPS) * 100).toFixed(2)}% { transform: ${move(i)}; }`).join(" ")} 100% { transform: ${move(STEPS)}; } }` +
+	`.${name} { animation: ${name} ${LOOP}s var(--ease-in-out-soft) infinite; }`;
+const css =
+	stepped("bft-feed", (i) => `translateY(${i * ROW}px)`) +
+	stepped("bft-bars", (i) => `translateX(${-i * GAP}px)`) +
+	`@keyframes bft-hop { 0%, 70% { offset-distance: 0%; opacity: 0; } 74% { opacity: 1; } 96% { offset-distance: 100%; opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }` +
+	`.bft-hop { animation: bft-hop ${STEP}s linear infinite; }`;
+---
+
+<svg class="cv" viewBox="0 0 1600 1000" data-start="1.8" aria-hidden="true">
+	<defs>
+		<clipPath id="bft-screen"><rect x="198" y="246" width="384" height="488" /></clipPath>
+		<clipPath id="bft-chart"><rect x="780" y="300" width="650" height="420" /></clipPath>
+		<clipPath id="bft-today"><rect x={800 + 9 * GAP - 12} y="300" width="64" height="420" /></clipPath>
+	</defs>
+
+	<!-- The phone: today's log. -->
+	<rect x="180" y="100" width="420" height="800" rx="58" class="f-surface s-line" stroke-width="2" />
+	<rect x="340" y="124" width="100" height="22" rx="11" class="f-subtle" />
+	<text x="222" y="208" font-size="32" class="sans" font-weight="600">Today</text>
+	<g clip-path="url(#bft-screen)">
+		<g class="bft-feed">
+			{
+				log.map(({ e: [name, sets], y }) => (
+					<g>
+						<rect x="212" y={y} width="356" height="100" rx="20" class="f-subtle" />
+						<text x="240" y={y + 44} font-size="27" class="sans">{name}</text>
+						<text x="240" y={y + 78} font-size="22" class="f-muted">{sets}</text>
+						<circle cx="526" cy={y + 50} r="19" class="f-accent" />
+						<path d={`M517 ${y + 50} l6 6 l11 -13`} fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--color-surface)" />
+					</g>
+				))
+			}
+		</g>
+	</g>
+	<!-- Where it goes: nowhere. SQLite on the phone, offline. -->
+	<rect x="212" y="772" width="356" height="84" rx="20" class="f-none s-line" stroke-width="2" />
+	<path d="M246 808 v-8 a 12 12 0 0 1 24 0 v8" fill="none" class="s-muted" stroke-width="3" />
+	<rect x="240" y="806" width="36" height="28" rx="6" class="f-muted" />
+	<text x="296" y="822" font-size="23">SQLite on device</text>
+	<text x="296" y="848" font-size="19" class="f-muted">works offline</text>
+
+	<!-- Progress over time, one bar per session. -->
+	<path d="M568 312 C 680 312, 700 250, 780 250" class="f-none s-line" stroke-width="2" stroke-dasharray="6 8" />
+	<circle class="bft-hop f-accent" r="10" style="offset-path: path('M568 312 C 680 312, 700 250, 780 250 H 1396 V 300')" />
+	<rect x="740" y="190" width="760" height="600" rx="28" class="f-surface s-line" stroke-width="2" />
+	<text x="780" y="258" font-size="27" class="sans" font-weight="600">Progress</text>
+	<line x1="780" y1="720" x2="1460" y2="720" class="s-line" stroke-width="2" />
+	<!-- The newest session is always the last slot. -->
+	<rect x={800 + 9 * GAP - 12} y="300" width="64" height="420" rx="12" class="f-soft" />
+	<g clip-path="url(#bft-chart)">
+		<g class="bft-bars">
+			{bars.map(({ x, h }) => <rect x={x} y={720 - h} width="40" height={h} rx="8" class="f-line" />)}
+		</g>
+	</g>
+	<!-- The same bars in accent, seen only through today's slot. -->
+	<g clip-path="url(#bft-today)">
+		<g class="bft-bars">
+			{bars.map(({ x, h }) => <rect x={x} y={720 - h} width="40" height={h} rx="8" class="f-accent" />)}
+		</g>
+	</g>
+</svg>
+
+<style>
+	.bft-hop {
+		opacity: 0;
+	}
+</style>
+<Fragment set:html={motionSafe(css)} />

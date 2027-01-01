@@ -51,11 +51,12 @@ const isoDate = (date?: string) => (date && !Number.isNaN(Date.parse(date)) ? ne
 		const entity = (url) => {
 			const match = url && new URL(url, location.href).pathname.match(/^\/(projects|blog)\/([^/.]+)$/);
 			if (!match) return [];
-			return match[1] === "projects" ? [`project-${match[2]}`, `cover-${match[2]}`] : [`post-${match[2]}`];
+			return match[1] === "projects" ? [`project-${match[2]}`, `cover-${match[2]}`] : [`post-${match[2]}`, `cover-post-${match[2]}`];
 		};
 		const onScreen = (element) => {
 			const box = element.getBoundingClientRect();
-			return box.width > 0 && box.bottom > 0 && box.top < innerHeight;
+			// checkVisibility: a cover waiting its turn on the home stage is laid out but transparent.
+			return box.width > 0 && box.bottom > 0 && box.top < innerHeight && element.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false;
 		};
 		const nameFor = (names, transition) => {
 			const named = names.flatMap((name) => {

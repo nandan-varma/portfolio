@@ -4,6 +4,8 @@ import Layout from "@/components/layout/Layout.astro";
 import ArticleBody from "@/components/article/ArticleBody.astro";
 import PostList from "@/components/ui/PostList.astro";
 import Icon from "@/components/ui/Icon.astro";
+import Cover from "@/components/ui/Cover.astro";
+import { coverFor } from "@/lib/covers";
 import { pageEvent } from "@/lib/analyticsEvents";
 import { getBlogPosts } from "@/lib/markdown";
 import { isoDate, longDate, readingMinutes } from "@/lib/format";
@@ -22,6 +24,7 @@ type Props = { post: CollectionEntry<"blog">; more: CollectionEntry<"blog">[] };
 const { post, more } = Astro.props;
 const { Content, headings } = await render(post);
 const { title, description, date, updatedDate } = post.data;
+const hasCover = Boolean(coverFor(post));
 ---
 
 <Layout
@@ -48,6 +51,14 @@ const { title, description, date, updatedDate } = post.data;
 				<p class="rise mt-5 text-lg leading-relaxed text-muted sm:text-xl sm:leading-relaxed" style="--i: 1">{description}</p>
 			</div>
 		</header>
+
+		{
+			hasCover && (
+				<div class="container-page rise -mt-2 mb-14 sm:mb-20" style="--i: 2">
+					<Cover entry={post} size="hero" eager />
+				</div>
+			)
+		}
 
 		<ArticleBody headings={headings}>
 			<Content />

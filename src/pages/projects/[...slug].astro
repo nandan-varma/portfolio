@@ -28,7 +28,7 @@ const repoUrl = repository && `https://github.com/${repository}`;
 // Measured changes first, then plain numbers, in one grid.
 const { comparisons, stats } = splitMetrics(metrics);
 const cells = [...comparisons.map((m) => ({ ...m, kind: "change" as const })), ...stats.map((m) => ({ ...m, kind: "stat" as const }))];
-const hasCover = Boolean(coverFor(project.id));
+const hasCover = Boolean(coverFor(project));
 ---
 
 <Layout
@@ -101,7 +101,7 @@ const hasCover = Boolean(coverFor(project.id));
 		{
 			hasCover && (
 				<div class="container-page rise -mt-2" style="--i: 3">
-					<Cover project={project} size="hero" eager />
+					<Cover entry={project} size="hero" eager />
 				</div>
 			)
 		}

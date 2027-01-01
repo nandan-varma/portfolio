@@ -41,7 +41,9 @@ const blogSchema = z.object({
 	// YYYY-MM-DD published.
 	date: z.string(),
 	updatedDate: z.coerce.date().optional(),
-	draft: z.boolean().optional()
+	draft: z.boolean().optional(),
+	// Describes the entry's components/Cover.astro for screen readers. Required when it has one.
+	coverAlt: z.string().optional(),
 })
 
 const project = defineCollection({

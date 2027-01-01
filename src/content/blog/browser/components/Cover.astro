@@ -1,0 +1,79 @@
+---
+// The post's pattern: a pile of windows from two profiles sorts into a 2x2 (logged in or out,
+// one-off or kept), and the dashboard that only needs a glance shrinks into Peek's corner. Then
+// the sorted windows leave in the order they arrived and the next pile lands. Each window is drawn
+// where it ends up (the resting frame); motion starts it in the pile.
+import { motionSafe } from "@/lib/coverLoop";
+
+const LOOP = 10;
+const Q = { x: 120, y: 150, w: 530, h: 360 };
+const quadrants = ["logged in · kept", "logged out · kept", "logged in · one-off", "logged out · one-off"];
+// Pile poses: every window starts in one heap near the middle, each a little off and tilted.
+const PILE = { x: 520, y: 380 };
+const jitter = [
+	[-60, -40, -7], [40, -70, 5], [90, 10, 4], [-20, 30, -5],
+	[60, 80, 8], [-90, 60, -4], [10, -10, -6], [120, -50, 7],
+];
+const windows = jitter.map(([jx, jy, tilt], i) => {
+	const q = Math.floor(i / 2);
+	const x = Q.x + (q % 2) * Q.w + 30 + (i % 2) * 250;
+	const y = Q.y + Math.floor(q / 2) * Q.h + 92;
+	return { x, y, dx: PILE.x + jx - x, dy: PILE.y + jy - y, tilt, profile: i % 3 === 1 ? "personal" : "work", enter: 0.2 + i * 0.12, sort: 1.5 + i * 0.16, leave: 8.2 + i * 0.1 };
+});
+const peek = { x: 1262, y: 196, dx: PILE.x + 30 - 1262, dy: PILE.y + 20 - 196, tilt: -6, enter: 0.2 + 8 * 0.12, sort: 1.5 + 8 * 0.16 + 0.3, leave: 8.2 + 8 * 0.1 };
+
+const at = (s: number) => `${((s / LOOP) * 100).toFixed(2)}%`;
+const keyframes = (name: string, w: { dx: number; dy: number; tilt: number; enter: number; sort: number; leave: number }) => {
+	const pile = `transform: translate(${w.dx}px, ${w.dy}px) rotate(${w.tilt}deg) scale(1.08)`;
+	const home = "transform: translate(0, 0) rotate(0deg) scale(1)";
+	return (
+		`@keyframes ${name} { 0%, ${at(w.enter)} { opacity: 0; ${pile}; } ${at(w.enter + 0.4)}, ${at(w.sort)} { opacity: 1; ${pile}; } ${at(w.sort + 0.8)}, ${at(w.leave)} { opacity: 1; ${home}; } ${at(w.leave + 0.5)}, 100% { opacity: 0; ${home}; } }` +
+		`.${name} { animation: ${name} ${LOOP}s var(--ease-in-out-soft) infinite; }`
+	);
+};
+const css = [...windows.map((w, i) => keyframes(`bbr-w${i}`, w)), keyframes("bbr-peek", peek)].join("");
+---
+
+<svg class="cv" viewBox="0 0 1600 1000" data-start="6" aria-hidden="true">
+	<!-- The 2x2. -->
+	<rect x="100" y="118" width="1100" height="764" rx="26" class="f-none s-line" stroke-width="2" />
+	<line x1={Q.x + Q.w} y1="150" x2={Q.x + Q.w} y2="850" class="s-line" stroke-width="2" stroke-dasharray="8 10" />
+	<line x1="120" y1={Q.y + Q.h} x2="1180" y2={Q.y + Q.h} class="s-line" stroke-width="2" stroke-dasharray="8 10" />
+	{quadrants.map((label, q) => <text x={Q.x + (q % 2) * Q.w + 30} y={Q.y + Math.floor(q / 2) * Q.h + 52} font-size="24" class="f-muted">{label}</text>)}
+
+	{
+		windows.map(({ x, y, profile }, i) => (
+			<g class={`bbr-w${i} tb`}>
+				<rect x={x} y={y} width="220" height="150" rx="16" class="f-surface s-line" stroke-width="2" />
+				<circle cx={x + 24} cy={y + 24} r="6" class="f-line" />
+				<circle cx={x + 44} cy={y + 24} r="6" class="f-line" />
+				<rect x={x + 22} y={y + 58} width="150" height="12" rx="6" class="f-subtle" />
+				<rect x={x + 22} y={y + 84} width="110" height="12" rx="6" class="f-subtle" />
+				<rect x={x + 22} y={y + 112} width={profile === "work" ? 74 : 110} height="26" rx="13" class={profile === "work" ? "f-subtle" : "f-soft"} />
+				<text x={x + 34} y={y + 131} font-size="17" class={profile === "work" ? "f-muted" : "f-accent-ink"}>{profile}</text>
+			</g>
+		))
+	}
+
+	<!-- Peek: the tabs that only need a glance, in a corner, refreshing on a timer. -->
+	<rect x="1240" y="118" width="280" height="330" rx="24" class="f-surface s-line" stroke-width="2" />
+	<text x="1272" y="168" font-size="26" class="sans" font-weight="600">Peek</text>
+	<g class="bbr-spin tb">
+		<circle cx="1478" cy="158" r="14" fill="none" class="s-accent" stroke-width="4" stroke-linecap="round" stroke-dasharray="62 26" />
+	</g>
+	<g class="bbr-peek tb">
+		<rect x={peek.x} y={peek.y} width="236" height="226" rx="14" class="f-subtle" />
+		{[70, 120, 90, 150, 110].map((h, i) => <rect x={peek.x + 24 + i * 40} y={peek.y + 196 - h} width="26" height={h} rx="6" class={i === 3 ? "f-accent" : "f-line"} />)}
+	</g>
+	<text x="1380" y="500" font-size="22" text-anchor="middle" class="f-faint">refreshes itself</text>
+</svg>
+
+<style>
+	@media (prefers-reduced-motion: no-preference) {
+		.bbr-spin { animation: bbr-spin 2.5s linear infinite; }
+	}
+	@keyframes bbr-spin {
+		to { transform: rotate(360deg); }
+	}
+</style>
+<Fragment set:html={motionSafe(css)} />
