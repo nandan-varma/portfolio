@@ -1,12 +1,19 @@
 ---
 // One program, three runtimes that must agree byte for byte: the native LLVM build, the
 // bytecode VM and the WebAssembly playground print the same lines, then the check passes.
+// Between runs the output scrolls up and away like a console, in the order it was printed.
+import { beat, motionSafe } from "@/lib/coverLoop";
+
 const lines = ["fib(6) = 8", "fib(7) = 13", "fib(8) = 21", "fib(9) = 34"];
 const runtimes = [
 	{ name: "native", sub: "LLVM → clang" },
 	{ name: "bytecode VM", sub: "stack machine" },
 	{ name: "browser", sub: "WebAssembly" },
 ];
+const L = 6.5;
+const css =
+	lines.map((_, j) => beat(`md-l${j}`, L, [0.4 + j * 0.35, 5.0 + j * 0.12], { from: "opacity: 0; transform: translateY(10px)", on: "opacity: 1; transform: none", to: "opacity: 0; transform: translateY(-18px)" }, [0.3, 0.6])).join("") +
+	beat("md-ok", L, [2.5, 5.0], { from: "opacity: 0; transform: scale(0.6)", on: "opacity: 1; transform: scale(1)", to: "opacity: 0; transform: scale(1)" }, [0.5, 0.8]);
 ---
 
 <svg class="cv" viewBox="0 0 1600 1000" aria-hidden="true">
@@ -29,7 +36,7 @@ const runtimes = [
 				<rect x="720" y={140 + i * 260} width="540" height="200" rx="18" class="f-surface s-line" stroke-width="2" />
 				<text x="750" y={185 + i * 260} font-size="24">{r.name} <tspan class="f-faint">· {r.sub}</tspan></text>
 				{lines.map((l, j) => (
-					<text x={750 + (j % 2) * 260} y={240 + i * 260 + Math.floor(j / 2) * 50} font-size="26" class={`f-muted md-line md-l${j}`}>{l}</text>
+					<text x={750 + (j % 2) * 260} y={240 + i * 260 + Math.floor(j / 2) * 50} font-size="26" class={`f-muted md-l${j}`}>{l}</text>
 				))}
 			</g>
 		))
@@ -37,29 +44,11 @@ const runtimes = [
 
 	<!-- The conformance check: same bytes from all three. -->
 	<path d="M1260 240 H1330 V720 H1260 M1260 500 H1330" class="f-none s-line" stroke-width="2" />
-	<circle cx="1420" cy="500" r="70" class="f-accent tb md-ok" />
-	<path d="M1388 502 l22 22 l42 -46" class="f-none tb md-ok-mark" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
+	<g class="md-ok tb">
+		<circle cx="1420" cy="500" r="70" class="f-accent" />
+		<path d="M1388 502 l22 22 l42 -46" class="f-none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--color-surface)" />
+	</g>
 	<text x="1420" y="620" font-size="24" text-anchor="middle" class="f-muted">identical</text>
 </svg>
 
-<style>
-	.md-ok-mark { stroke: var(--color-surface); }
-	@media (prefers-reduced-motion: no-preference) {
-		.md-line { animation: md-line 6s linear infinite; }
-		.md-l1 { animation-delay: 0.35s; }
-		.md-l2 { animation-delay: 0.7s; }
-		.md-l3 { animation-delay: 1.05s; }
-		.md-ok, .md-ok-mark { animation: md-ok 6s var(--ease-out-quart) infinite; }
-	}
-	/* All three runtimes print each line at the same moment. */
-	@keyframes md-line {
-		0%, 6% { opacity: 0; }
-		10%, 90% { opacity: 1; }
-		95%, 100% { opacity: 0; }
-	}
-	@keyframes md-ok {
-		0%, 38% { opacity: 0; transform: scale(0.6); }
-		46%, 90% { opacity: 1; transform: scale(1); }
-		95%, 100% { opacity: 0; transform: scale(0.6); }
-	}
-</style>
+<Fragment set:html={motionSafe(css)} />

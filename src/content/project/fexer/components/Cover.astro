@@ -52,10 +52,10 @@ const LOOP = 7.5;
 	@media (prefers-reduced-motion: no-preference) {
 		.fx-ring, .fx-set { animation: fx-step 7.5s var(--ease-out-quart) infinite; }
 	}
-	/* Each look holds for a third of the loop. */
+	/* Each look holds for a third of the loop and crossfades into the next. */
 	@keyframes fx-step {
 		0% { opacity: 0; }
-		4%, 31% { opacity: 1; }
-		34%, 100% { opacity: 0; }
+		5%, 33.3% { opacity: 1; }
+		38.3%, 100% { opacity: 0; }
 	}
 </style>

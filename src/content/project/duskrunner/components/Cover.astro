@@ -1,70 +1,98 @@
 ---
-// Gliding down an endless canyon: procedurally shaped ridges scroll past in parallax, coins
-// stream toward the glider, and the dynamic-resolution readout holds 60 fps.
-// Each ridge is drawn twice side by side and moved by exactly one width, so the loop is seamless.
-const W = 1600;
-function ridge(seed: number, base: number, amp: number, step: number) {
-	// Periodic over W (whole numbers of waves), so the copy at x = W continues it exactly.
-	let d = `M0 1000 L0 ${base}`;
-	for (let x = 0; x <= W; x += step) {
-		const t = (2 * Math.PI * x) / W;
-		const y = base - amp * (0.5 + 0.3 * Math.sin(3 * t + seed) + 0.2 * Math.sin(7 * t + seed * 2));
-		d += ` L${x} ${y.toFixed(1)}`;
-	}
-	return `${d} L${W} 1000 Z`;
-}
-const far = ridge(1, 560, 220, 80);
-const mid = ridge(4, 680, 200, 100);
-const near = ridge(7, 820, 180, 100);
+// The real game (a frame from game.nandan.fyi) and the governor that keeps it smooth: frame
+// times scroll past, a burst of late frames (over 18.5 ms) trims render scale in 2.5% steps, and
+// after a run of clean windows it probes back up (src/graphics/governor.rs). The strip is drawn
+// twice and moves by exactly one copy, and the readout follows the value at its right edge, so
+// the loop has no seam.
+import play from "../assets/play.webp";
+
+const L = 12; // seconds per pass of the strip
+const X0 = 80, W = 1440, PITCH = 16, N = W / PITCH; // 90 frames per pass
+const BASE = 780, MS = 6; // frame-time lane: baseline y, units per millisecond
+const LATE = 18.5;
+// Render scale per frame: trimmed twice after the burst, then probed back up a step at a time.
+const scaleAt = (i: number) => (i >= 24 && i < 30 ? 97.5 : i >= 30 && i < 62 ? 95 : i >= 62 && i < 80 ? 97.5 : 100);
+const noise = (i: number) => (Math.sin(i * 12.9898) * 43758.5453) % 1;
+const frames = Array.from({ length: N }, (_, i) => {
+	const burst = i >= 16 && i < 27 ? 5.5 + Math.abs(noise(i)) * 3 : 0;
+	const relief = (100 - scaleAt(i)) * 0.35; // fewer pixels, shorter frames
+	const ms = 14.6 + noise(i) * 0.9 + burst - relief;
+	return { ms, late: ms > LATE };
+});
+// The scale lane: 100% at y 818, 95% at y 858.
+const sy = (s: number) => 818 + (100 - s) * 8;
+const lane = (dx: number) =>
+	`M${X0 + dx} ${sy(scaleAt(0))} ` + frames.map((_, i) => `H${X0 + dx + i * PITCH} V${sy(scaleAt(i))}`).join(" ") + ` H${X0 + dx + W}`;
+// Readout: which scale is at the right edge, as a fraction of the pass.
+const changes = [0, 24, 30, 62, 80].map((i) => i / N);
+const values = [100, 97.5, 95, 97.5, 100];
+const pct = (f: number) => `${(f * 100).toFixed(3)}%`;
+const readout = [100, 97.5, 95]
+	.map((v) => {
+		const frames = values.map((x, k) => `${pct(changes[k])} { opacity: ${x === v ? 1 : 0}; }`).join(" ");
+		return `@keyframes dr-v${String(v).replace(".", "")} { ${frames} 100% { opacity: ${v === 100 ? 1 : 0}; } }
+			.dr-v${String(v).replace(".", "")} { animation: dr-v${String(v).replace(".", "")} ${L}s steps(1, end) infinite; }`;
+	})
+	.join("");
+// The softer image while trimmed: a blurred copy fades in with each step down.
+const soft = `@keyframes dr-soft { ${values.map((x, k) => `${pct(changes[k])} { opacity: ${((100 - x) / 5) * 0.7}; }`).join(" ")} 100% { opacity: 0; } }
+	.dr-soft { animation: dr-soft ${L}s steps(1, end) infinite; }`;
+const css = `<style>@media (prefers-reduced-motion: no-preference) { ${readout} ${soft}
+	.dr-strip { animation: dr-scroll ${L}s linear infinite; }
+	@keyframes dr-scroll { to { transform: translateX(-${W}px); } } }</style>`;
 ---
 
 <svg class="cv" viewBox="0 0 1600 1000" aria-hidden="true">
 	<defs>
-		<linearGradient id="dr-sky" x1="0" y1="0" x2="0" y2="1">
-			<stop offset="0" stop-color="#2b2346" />
-			<stop offset="0.6" stop-color="#c8664a" />
-			<stop offset="1" stop-color="#f2b36b" />
-		</linearGradient>
+		<clipPath id="dr-screen"><rect x="104" y="134" width="952" height="438" rx="36" /></clipPath>
+		<clipPath id="dr-chart"><rect x={X0} y="600" width={W} height="300" /></clipPath>
+		<filter id="dr-blur"><feGaussianBlur stdDeviation="3" /></filter>
 	</defs>
-	<rect x="-1600" y="-200" width="4800" height="1400" fill="url(#dr-sky)" />
-	<circle cx="1180" cy="430" r="90" fill="#ffd9a0" opacity="0.9" />
-	<g class="dr-far"><path d={far} fill="#5b3a5e" stroke="#5b3a5e" stroke-width="3" transform="translate(-1600 0)" /><path d={far} fill="#5b3a5e" stroke="#5b3a5e" stroke-width="3" transform="translate(0 0)" /><path d={far} fill="#5b3a5e" stroke="#5b3a5e" stroke-width="3" transform="translate(1600 0)" /><path d={far} fill="#5b3a5e" stroke="#5b3a5e" stroke-width="3" transform="translate(3200 0)" /></g>
-	<g class="dr-mid"><path d={mid} fill="#3f2a48" stroke="#3f2a48" stroke-width="3" transform="translate(-1600 0)" /><path d={mid} fill="#3f2a48" stroke="#3f2a48" stroke-width="3" transform="translate(0 0)" /><path d={mid} fill="#3f2a48" stroke="#3f2a48" stroke-width="3" transform="translate(1600 0)" /><path d={mid} fill="#3f2a48" stroke="#3f2a48" stroke-width="3" transform="translate(3200 0)" /></g>
-	<g class="dr-coins">
-		{[0, 1, 2, 3, 4, 5].map((i) => <circle cx={300 + i * 270} cy={470 + (i % 2) * 40} r="16" fill="#ffd24a" stroke="#b8860b" stroke-width="4" />)}
-		{[0, 1, 2, 3, 4, 5].map((i) => <circle cx={-1300 + i * 270} cy={470 + (i % 2) * 40} r="16" fill="#ffd24a" stroke="#b8860b" stroke-width="4" />)}
-		{[0, 1, 2, 3, 4, 5].map((i) => <circle cx={1900 + i * 270} cy={470 + (i % 2) * 40} r="16" fill="#ffd24a" stroke="#b8860b" stroke-width="4" />)}
-		{[0, 1, 2, 3, 4, 5].map((i) => <circle cx={3500 + i * 270} cy={470 + (i % 2) * 40} r="16" fill="#ffd24a" stroke="#b8860b" stroke-width="4" />)}
-	</g>
-	<g class="dr-near"><path d={near} fill="#231a2e" stroke="#231a2e" stroke-width="3" transform="translate(-1600 0)" /><path d={near} fill="#231a2e" stroke="#231a2e" stroke-width="3" transform="translate(0 0)" /><path d={near} fill="#231a2e" stroke="#231a2e" stroke-width="3" transform="translate(1600 0)" /><path d={near} fill="#231a2e" stroke="#231a2e" stroke-width="3" transform="translate(3200 0)" /></g>
 
-	<!-- The glider. -->
-	<g class="dr-glider tb">
-		<path d="M520 470 L640 492 L520 514 L548 492 Z" fill="#f4f1ea" />
-		<path d="M548 492 L470 492" stroke="#f4f1ea" stroke-width="3" opacity="0.6" />
+	<!-- The phone, playing the real game. -->
+	<rect x="80" y="110" width="1000" height="486" rx="58" class="f-ink" />
+	<g clip-path="url(#dr-screen)">
+		<image href={play.src} x="104" y="134" width="952" height="438" preserveAspectRatio="xMidYMid slice" />
+		<image href={play.src} x="104" y="134" width="952" height="438" preserveAspectRatio="xMidYMid slice" filter="url(#dr-blur)" class="dr-soft" />
 	</g>
 
-	<!-- HUD. -->
-	<text x="80" y="140" font-size="40" style="fill: #fff">156 m</text>
-	<text x="80" y="190" font-size="26" style="fill: #ffd24a">● 10</text>
-	<text x="1520" y="140" font-size="22" text-anchor="end" style="fill: rgb(255 255 255 / 0.8)">60 fps · 16.7 ms · High</text>
+	<!-- The governor's rules, and where it is now. -->
+	<text x="1130" y="160" font-size="22" class="f-faint">frame governor</text>
+	<text x="1130" y="222" font-size="24">late: <tspan class="f-accent-ink">over 18.5 ms</tspan></text>
+	<text x="1130" y="282" font-size="22" class="f-muted">over 3% late in 1.5 s</text>
+	<text x="1130" y="316" font-size="22">→ trim scale 2.5%</text>
+	<text x="1130" y="376" font-size="22" class="f-muted">6 clean windows</text>
+	<text x="1130" y="410" font-size="22">→ probe back up</text>
+	<text x="1130" y="492" font-size="20" class="f-faint">render scale</text>
+	<text x="1130" y="566" font-size="64" class="sans dr-v100">100%</text>
+	<text x="1130" y="566" font-size="64" class="sans dr-v975 dr-hide">97.5%</text>
+	<text x="1130" y="566" font-size="64" class="sans dr-v95 dr-hide">95%</text>
+
+	<!-- Frame times and render scale, scrolling past. -->
+	<text x={X0} y="628" font-size="20" class="f-faint">frame time</text>
+	<text x={X0 + W} y="900" font-size="18" text-anchor="end" class="f-faint">render scale</text>
+	<line x1={X0} y1={BASE - LATE * MS} x2={X0 + W} y2={BASE - LATE * MS} class="s-accent" stroke-width="2" stroke-dasharray="6 8" />
+	<text x={X0 + W} y={BASE - LATE * MS - 12} font-size="18" text-anchor="end" class="f-accent-ink">18.5 ms</text>
+	<g clip-path="url(#dr-chart)">
+		<g class="dr-strip">
+			{
+				[0, W].map((dx) => (
+					<g>
+						{frames.map((f, i) => (
+							<rect x={X0 + dx + i * PITCH + 2} y={BASE - f.ms * MS} width={PITCH - 5} height={f.ms * MS} rx="3" class={f.late ? "f-accent" : "f-line"} />
+						))}
+						<path d={lane(dx)} class="f-none s-ink" stroke-width="3" stroke-linejoin="round" />
+					</g>
+				))
+			}
+		</g>
+	</g>
+	<line x1={X0} y1={BASE} x2={X0 + W} y2={BASE} class="s-line" stroke-width="2" />
 </svg>
 
+<Fragment set:html={css} />
+
 <style>
-	@media (prefers-reduced-motion: no-preference) {
-		.dr-far { animation: dr-scroll 24s linear infinite; }
-		.dr-mid { animation: dr-scroll 12s linear infinite; }
-		.dr-coins { animation: dr-scroll 8s linear infinite; }
-		.dr-near { animation: dr-scroll 6s linear infinite; }
-		.dr-glider { animation: dr-bob 3s var(--ease-in-out-soft) infinite alternate; }
-	}
-	/* Each layer moves by exactly one copy, faster the closer it is. */
-	@keyframes dr-scroll {
-		from { transform: translateX(0); }
-		to { transform: translateX(-1600px); }
-	}
-	@keyframes dr-bob {
-		from { transform: translateY(-14px) rotate(-2deg); }
-		to { transform: translateY(14px) rotate(2deg); }
-	}
+	.dr-soft { opacity: 0; }
+	.dr-hide { opacity: 0; }
 </style>

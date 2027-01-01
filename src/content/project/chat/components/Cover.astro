@@ -1,6 +1,15 @@
 ---
 // End-to-end encrypted rooms: a message is encrypted in one browser, Firebase stores and syncs
 // only ciphertext, and the other browser decrypts it with the room key derived from the password.
+// Between messages both conversations scroll up, the way a chat does, rather than clearing.
+import { beat, motionSafe } from "@/lib/coverLoop";
+
+const L = 6.5;
+const scroll = "opacity: 0; transform: translateY(-60px)";
+const css =
+	beat("ch-sent", L, [0.2, 5.4], { from: "opacity: 0; transform: translateY(14px)", on: "opacity: 1; transform: none", to: scroll }, [0.4, 0.8]) +
+	beat("ch-cipher", L, [2.0, 5.4], { from: "opacity: 0.25", on: "opacity: 1", to: "opacity: 0.25" }, [0.3, 0.8]) +
+	beat("ch-recv", L, [3.9, 5.4], { from: "opacity: 0; transform: translateY(14px)", on: "opacity: 1; transform: none", to: scroll }, [0.4, 0.8]);
 ---
 
 <svg class="cv" viewBox="0 0 1600 1000" aria-hidden="true">
@@ -32,15 +41,7 @@
 <style>
 	.ch-packet { fill: var(--color-accent); opacity: 0; }
 	@media (prefers-reduced-motion: no-preference) {
-		.ch-sent { animation: ch-sent 6s var(--ease-out-quart) infinite; }
-		.ch-packet { animation: ch-packet 6s var(--ease-in-out-soft) infinite; }
-		.ch-cipher { animation: ch-cipher 6s linear infinite; }
-		.ch-recv { animation: ch-recv 6s var(--ease-out-quart) infinite; }
-	}
-	@keyframes ch-sent {
-		0% { opacity: 0; transform: translateY(14px); }
-		6%, 88% { opacity: 1; transform: none; }
-		94%, 100% { opacity: 0; }
+		.ch-packet { animation: ch-packet 6.5s var(--ease-in-out-soft) infinite; }
 	}
 	/* The encrypted message crosses the database: plaintext never leaves a browser. */
 	@keyframes ch-packet {
@@ -53,14 +54,6 @@
 		60% { opacity: 1; transform: translateX(480px); }
 		64%, 100% { opacity: 0; transform: translateX(480px); }
 	}
-	@keyframes ch-cipher {
-		0%, 28% { opacity: 0.25; }
-		34%, 88% { opacity: 1; }
-		94%, 100% { opacity: 0.25; }
-	}
-	@keyframes ch-recv {
-		0%, 60% { opacity: 0; transform: translateY(14px); }
-		66%, 88% { opacity: 1; transform: none; }
-		94%, 100% { opacity: 0; }
-	}
 </style>
+
+<Fragment set:html={motionSafe(css)} />

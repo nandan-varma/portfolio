@@ -49,17 +49,18 @@ const step = LOOP / models.length;
 	@media (prefers-reduced-motion: no-preference) {
 		.sk-model { animation: sk-swap 8s var(--ease-out-quart) infinite; }
 		.sk-lit { animation: sk-swap 8s var(--ease-out-quart) infinite; }
-		.sk-answer { animation: sk-type 2s steps(46, end) infinite; }
+		.sk-answer { animation: sk-type 2s linear infinite; }
 	}
-	/* Each provider holds the call site for a quarter of the loop. */
+	/* Each provider holds the call site for a quarter of the loop, handing over with a crossfade. */
 	@keyframes sk-swap {
 		0% { opacity: 0; transform: translateY(10px); }
-		3%, 23% { opacity: 1; transform: none; }
-		25%, 100% { opacity: 0; transform: translateY(-10px); }
+		5%, 22% { opacity: 1; transform: none; }
+		27%, 100% { opacity: 0; transform: translateY(-10px); }
 	}
-	/* The same answer streams in for every provider. */
+	/* The same answer streams in for every provider, then fades as the next model takes over. */
 	@keyframes sk-type {
-		0%, 10% { clip-path: inset(0 100% 0 0); }
-		70%, 100% { clip-path: inset(0 0 0 0); }
+		0%, 14% { clip-path: inset(0 100% 0 0); opacity: 1; animation-timing-function: steps(46, end); }
+		70%, 86% { clip-path: inset(0 0 0 0); opacity: 1; animation-timing-function: var(--ease-in-out-soft); }
+		98%, 100% { clip-path: inset(0 0 0 0); opacity: 0; }
 	}
 </style>

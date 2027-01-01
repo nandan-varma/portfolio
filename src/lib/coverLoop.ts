@@ -38,5 +38,31 @@ export function stepped(name: string, property: string, values: (string | number
   return css + `100% { ${property}: ${values[0]}; } }`;
 }
 
+/**
+ * One element's part in a story that repeats every `loop` seconds: hidden (`from`) until `enter`,
+ * shown (`on`) until `exit`, then leaving (`to`, default `from`) before the loop starts over.
+ * Timing is baked into the keyframes rather than animation-delay, so staggered elements can leave
+ * together or in order and none of them resets while the next run is already playing.
+ * Name every animated property in all three states: a property missing from one is interpolated
+ * across the gap, so an element meant to hold would fade for the whole loop.
+ * Returns the keyframes and the rule that plays them on `.${name}`.
+ */
+export function beat(
+  name: string,
+  loop: number,
+  [enter, exit]: [number, number],
+  { from, on, to = from }: { from: string; on: string; to?: string },
+  [moveIn, moveOut] = [0.5, 0.6],
+): string {
+  if (enter < 0 || enter + moveIn > exit || exit + moveOut > loop) {
+    throw new Error(`beat ${name}: ${enter}s to ${exit}s does not fit a ${loop}s loop`);
+  }
+  const at = (s: number) => pct(s / loop);
+  return (
+    `@keyframes ${name} { 0%, ${at(enter)} { ${from} } ${at(enter + moveIn)}, ${at(exit)} { ${on} } ${at(exit + moveOut)}, 100% { ${to} } }` +
+    `.${name} { animation: ${name} ${loop}s var(--ease-in-out-soft) infinite; }`
+  );
+}
+
 /** Wrap loop CSS so it only exists for readers who allow motion. */
 export const motionSafe = (css: string) => `<style>@media (prefers-reduced-motion: no-preference) {${css}}</style>`;

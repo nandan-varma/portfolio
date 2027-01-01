@@ -1,8 +1,19 @@
 ---
 // Profile facts in, one tailored page out: the posting's requirements pick matching facts from
 // the master profile, they become resume bullets, and the layout budget keeps it to one page.
+// Each run ends by handing the finished page off to the right; a fresh page comes in for the next.
+import { beat, motionSafe } from "@/lib/coverLoop";
+
 const facts = ["Built a GitHub-compatible forge", "Shipped an iOS app to the App Store", "Led a team of three", "Wrote a job data API"];
 const picked = [0, 3, 2];
+const L = 7;
+const EXIT = 5.6;
+const css =
+	picked.map((_, k) => beat(`jm-p${k}`, L, [0.8 + k * 0.6, EXIT], { from: "fill: var(--color-subtle)", on: "fill: var(--color-accent-soft)" }, [0.4, 0.8])).join("") +
+	// Bullets stay until the page leaves; they reset while the page is out of sight.
+	picked.map((_, k) => beat(`jm-b${k}`, L, [1.1 + k * 0.6, L - 0.1], { from: "opacity: 0; transform: translateX(-24px)", on: "opacity: 1; transform: none", to: "opacity: 1; transform: none" }, [0.5, 0.05])).join("") +
+	beat("jm-fill", L, [1.0, L - 0.1], { from: "transform: scaleY(0.45)", on: "transform: scaleY(0.93)", to: "transform: scaleY(0.93)" }, [2.4, 0.05]) +
+	beat("jm-page", L, [0, EXIT], { from: "opacity: 0; transform: translateY(24px)", on: "opacity: 1; transform: none", to: "opacity: 0; transform: translateX(80px)" }, [0.6, 0.8]);
 ---
 
 <svg class="cv" viewBox="0 0 1600 1000" aria-hidden="true">
@@ -20,61 +31,42 @@ const picked = [0, 3, 2];
 	{
 		facts.map((f, i) => (
 			<g>
-				<rect x="120" y={590 + i * 58} width="460" height="46" rx="10" class={picked.includes(i) ? "f-soft jm-pick" : "f-subtle"} style={picked.includes(i) ? `animation-delay: ${picked.indexOf(i) * 0.5}s` : undefined} />
+				<rect x="120" y={590 + i * 58} width="460" height="46" rx="10" class={picked.includes(i) ? `f-soft jm-p${picked.indexOf(i)}` : "f-subtle"} />
 				<text x="140" y={621 + i * 58} font-size="21" class="sans">{f}</text>
 			</g>
 		))
 	}
 
-	<!-- The tailored resume, one page. -->
-	<rect x="760" y="120" width="560" height="760" rx="10" class="f-surface s-line" stroke-width="2" />
-	<rect x="800" y="165" width="260" height="22" rx="6" class="f-ink" />
-	<rect x="800" y="200" width="380" height="12" rx="6" class="f-faint" />
-	<text x="800" y="270" font-size="20" class="f-accent-ink">EXPERIENCE AND PROJECTS</text>
-	{
-		picked.map((_, i) => (
-			<g class="jm-bullet" style={`animation-delay: ${0.25 + i * 0.5}s`}>
-				<circle cx="812" cy={318 + i * 120} r="6" class="f-ink" />
-				<rect x="836" y={308 + i * 120} width="440" height="16" rx="8" class="f-muted" />
-				<rect x="836" y={338 + i * 120} width="360" height="16" rx="8" class="f-faint" />
-				<rect x="836" y={368 + i * 120} width="300" height="16" rx="8" class="f-faint" />
-			</g>
-		))
-	}
-	<rect x="800" y="690" width="470" height="14" rx="7" class="f-line" />
-	<rect x="800" y="720" width="420" height="14" rx="7" class="f-line" />
-	<rect x="800" y="750" width="440" height="14" rx="7" class="f-line" />
+	<!-- The tailored resume, one page, with its page budget. -->
+	<g class="jm-page">
+		<rect x="760" y="120" width="560" height="760" rx="10" class="f-surface s-line" stroke-width="2" />
+		<rect x="800" y="165" width="260" height="22" rx="6" class="f-ink" />
+		<rect x="800" y="200" width="380" height="12" rx="6" class="f-faint" />
+		<text x="800" y="270" font-size="20" class="f-accent-ink">EXPERIENCE AND PROJECTS</text>
+		{
+			picked.map((_, k) => (
+				<g class={`jm-b${k}`}>
+					<circle cx="812" cy={318 + k * 120} r="6" class="f-ink" />
+					<rect x="836" y={308 + k * 120} width="440" height="16" rx="8" class="f-muted" />
+					<rect x="836" y={338 + k * 120} width="360" height="16" rx="8" class="f-faint" />
+					<rect x="836" y={368 + k * 120} width="300" height="16" rx="8" class="f-faint" />
+				</g>
+			))
+		}
+		<rect x="800" y="690" width="470" height="14" rx="7" class="f-line" />
+		<rect x="800" y="720" width="420" height="14" rx="7" class="f-line" />
+		<rect x="800" y="750" width="440" height="14" rx="7" class="f-line" />
 
-	<!-- Page budget: simulated glyph widths keep it on one page. -->
-	<rect x="1380" y="160" width="44" height="680" rx="22" class="f-subtle s-line" stroke-width="2" />
-	<rect x="1380" y="160" width="44" height="680" rx="22" class="f-accent jm-fill" />
-	<line x1="1360" y1="200" x2="1444" y2="200" class="s-ink" stroke-width="3" stroke-dasharray="6 6" />
-	<text x="1402" y="890" font-size="22" text-anchor="middle" class="f-accent-ink">1 page</text>
+		<!-- Page budget: simulated glyph widths keep it on one page. -->
+		<rect x="1380" y="160" width="44" height="680" rx="22" class="f-subtle s-line" stroke-width="2" />
+		<rect x="1380" y="160" width="44" height="680" rx="22" class="f-accent jm-fill" />
+		<line x1="1360" y1="200" x2="1444" y2="200" class="s-ink" stroke-width="3" stroke-dasharray="6 6" />
+		<text x="1402" y="890" font-size="22" text-anchor="middle" class="f-accent-ink">1 page</text>
+	</g>
 </svg>
+
+<Fragment set:html={motionSafe(css)} />
 
 <style>
 	.jm-fill { transform-box: fill-box; transform-origin: center bottom; transform: scaleY(0.93); }
-	@media (prefers-reduced-motion: no-preference) {
-		.jm-pick { animation: jm-pick 6s var(--ease-out-quart) infinite; }
-		.jm-bullet { animation: jm-bullet 6s var(--ease-out-quart) infinite; }
-		.jm-fill { animation: jm-fill 6s var(--ease-out-quart) infinite; }
-	}
-	/* A matching fact lights up in the profile... */
-	@keyframes jm-pick {
-		0%, 8% { fill: var(--color-subtle); }
-		14%, 88% { fill: var(--color-accent-soft); }
-		94%, 100% { fill: var(--color-subtle); }
-	}
-	/* ...and becomes a bullet on the page. */
-	@keyframes jm-bullet {
-		0%, 12% { opacity: 0; transform: translateX(-24px); }
-		20%, 88% { opacity: 1; transform: none; }
-		94%, 100% { opacity: 0; }
-	}
-	/* The page fills to just under its limit and never spills. */
-	@keyframes jm-fill {
-		0%, 10% { transform: scaleY(0.45); }
-		60%, 88% { transform: scaleY(0.93); }
-		96%, 100% { transform: scaleY(0.45); }
-	}
 </style>

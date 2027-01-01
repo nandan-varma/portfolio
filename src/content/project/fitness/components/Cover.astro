@@ -18,7 +18,14 @@ import workout from "../assets/02-workout.webp";
 	</g>
 	<rect x="960" y="560" width="520" height="210" rx="18" class="f-surface s-line" stroke-width="2" />
 	<text x="990" y="608" font-size="22" class="f-muted">sets</text>
-	{[0, 1, 2].map((i) => <text x="990" y={655 + i * 40} font-size="23" class="rl-row" style={`animation-delay: ${i * 0.25}s`}>bench  185 lb × 5  <tspan class="f-accent-ink">+ new</tspan></text>)}
+	<!-- Each tool call adds a set at the top; older sets move down and out of the table. -->
+	<defs><clipPath id="rl-table"><rect x="960" y="628" width="520" height="124" /></clipPath></defs>
+	<g clip-path="url(#rl-table)">
+		<g class="rl-log">
+			{[-1, 0, 1, 2].map((i) => <text x="990" y={655 + i * 40} font-size="23">bench  185 lb × 5</text>)}
+		</g>
+	</g>
+	<text x="1290" y="655" font-size="23" class="f-accent-ink rl-new">+ new</text>
 
 	<!-- The Worker: inference only. -->
 	<rect x="960" y="150" width="520" height="160" rx="22" class="f-surface s-line" stroke-width="2" stroke-dasharray="10 10" />
@@ -35,7 +42,8 @@ import workout from "../assets/02-workout.webp";
 	.rl-call { fill: var(--color-accent); offset-rotate: 0deg; opacity: 0; offset-distance: 100%; }
 	@media (prefers-reduced-motion: no-preference) {
 		.rl-call { animation: rl-call 6s var(--ease-in-out-soft) infinite; }
-		.rl-row { animation: rl-row 6s var(--ease-out-quart) infinite; }
+		.rl-log { animation: rl-log 6s var(--ease-in-out-soft) infinite; }
+		.rl-new { animation: rl-new 6s var(--ease-in-out-soft) infinite; }
 	}
 	/* The model asks for a tool; the call travels to the phone... */
 	@keyframes rl-call {
@@ -44,10 +52,14 @@ import workout from "../assets/02-workout.webp";
 		40% { offset-distance: 100%; opacity: 1; }
 		46%, 100% { offset-distance: 100%; opacity: 0; }
 	}
-	/* ...which writes the sets to its own database. */
-	@keyframes rl-row {
-		0%, 44% { opacity: 0; transform: translateX(-16px); }
-		52%, 90% { opacity: 1; transform: none; }
-		96%, 100% { opacity: 0; }
+	/* ...which writes the set to its own database: the log moves down one row. */
+	@keyframes rl-log {
+		0%, 42% { transform: translateY(0); }
+		54%, 100% { transform: translateY(40px); }
+	}
+	@keyframes rl-new {
+		0%, 46% { opacity: 0; }
+		56%, 84% { opacity: 1; }
+		98%, 100% { opacity: 0; }
 	}
 </style>

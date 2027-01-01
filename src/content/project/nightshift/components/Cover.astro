@@ -36,10 +36,11 @@ const curve = "M160 640 C 300 640, 330 640, 380 450 S 440 260, 520 260 L 1080 26
 		.tw-dot { animation: tw-day 9s linear infinite; }
 		.tw-warm { animation: tw-warm 9s linear infinite; }
 	}
-	/* Midnight to midnight along the curve. */
+	/* Midnight to midnight along the curve; the dot fades across midnight instead of jumping back. */
 	@keyframes tw-day {
-		from { offset-distance: 0%; }
-		to { offset-distance: 100%; }
+		0% { offset-distance: 0%; opacity: 0; }
+		4%, 96% { opacity: 1; }
+		100% { offset-distance: 100%; opacity: 0; }
 	}
 	/* Warm at night, neutral by day, eased at sunrise and sunset. */
 	@keyframes tw-warm {

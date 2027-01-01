@@ -1,4 +1,5 @@
 ---
+import { beat, motionSafe } from "@/lib/coverLoop";
 // From firmware to desktop: the serial log counts through the kernel's boot stages up to 200,
 // the stage CI waits for, while the window manager brings up the desktop and its apps.
 const stages = [
@@ -14,6 +15,12 @@ const apps = [
 	{ x: 1010, y: 330, w: 420, h: 270, title: "Task Manager" },
 	{ x: 860, y: 520, w: 330, h: 190, title: "Files" },
 ];
+// Boot, use, reboot: stages print in order, apps open once the window manager is up, then on
+// reboot the windows close newest first and the log scrolls away before the firmware line returns.
+const L = 8;
+const css =
+	stages.map((_, i) => beat(`mr-s${i}`, L, [0.3 + i * 0.3, 6.3 + i * 0.08], { from: "opacity: 0; transform: none", on: "opacity: 1; transform: none", to: "opacity: 0; transform: translateY(-30px)" }, [0.15, 0.6])).join("") +
+	apps.map((_, i) => beat(`mr-a${i}`, L, [2.2 + i * 0.4, 5.9 - i * 0.2], { from: "opacity: 0; transform: translateY(16px)", on: "opacity: 1; transform: none", to: "opacity: 0; transform: scale(0.96)" }, [0.5, 0.4])).join("");
 ---
 
 <svg class="cv" viewBox="0 0 1600 1000" aria-hidden="true">
@@ -32,7 +39,7 @@ const apps = [
 	<rect x="720" y="150" width="790" height="700" rx="22" class="f-surface s-line" stroke-width="2" />
 	{
 		apps.map((a, i) => (
-			<g class={`mr-app mr-a${i}`}>
+			<g class={`mr-app mr-a${i} tb`}>
 				<rect x={a.x} y={a.y} width={a.w} height={a.h} rx="10" class="f-subtle s-line" stroke-width="2" />
 				<rect x={a.x} y={a.y} width={a.w} height="40" rx="10" class="f-line" />
 				<text x={a.x + 18} y={a.y + 28} font-size="20">{a.title}</text>
@@ -46,29 +53,4 @@ const apps = [
 	<text x="800" y="827" font-size="18" text-anchor="middle" style="fill: var(--color-surface)">Start</text>
 </svg>
 
-<style>
-	@media (prefers-reduced-motion: no-preference) {
-		.mr-stage { animation: mr-stage 7s linear infinite; }
-		.mr-s1 { animation-delay: 0.35s; }
-		.mr-s2 { animation-delay: 0.7s; }
-		.mr-s3 { animation-delay: 1.05s; }
-		.mr-s4 { animation-delay: 1.4s; }
-		.mr-s5 { animation-delay: 1.75s; }
-		.mr-app { animation: mr-app 7s var(--ease-out-quart) infinite; }
-		.mr-a0 { animation-delay: 2.1s; }
-		.mr-a1 { animation-delay: 2.5s; }
-		.mr-a2 { animation-delay: 2.9s; }
-	}
-	/* Each boot stage prints in order... */
-	@keyframes mr-stage {
-		0%, 2% { opacity: 0; }
-		4%, 88% { opacity: 1; }
-		94%, 100% { opacity: 0; }
-	}
-	/* ...and once the window manager is up, apps open on the desktop. */
-	@keyframes mr-app {
-		0% { opacity: 0; transform: translateY(16px); }
-		6%, 60% { opacity: 1; transform: none; }
-		66%, 100% { opacity: 0; transform: translateY(16px); }
-	}
-</style>
+<Fragment set:html={motionSafe(css)} />
