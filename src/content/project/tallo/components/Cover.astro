@@ -1,149 +1,93 @@
 ---
-// Career sites on 32 platforms, mapped into one shape: the public API and the search site on top
-// of it (a real screenshot). Live while on screen: a posting arrives from one platform, its wire
-// carries it, a pulse lands at the API and the response shows it, then the next platform.
-// The three postings are real /v1/search results (Dec 2026), trimmed; the last is the resting state.
-import Window from "@/components/cover/Window.astro";
-import Shot from "@/components/cover/Shot.astro";
-import light from "../assets/search-light.jpg";
-import { during, motionSafe } from "@/lib/coverLoop";
-import dark from "../assets/search-dark.jpg";
-
-export interface Props {
-	eager?: boolean;
-}
-const { eager = false } = Astro.props;
-
-const platforms = ["Greenhouse", "Lever", "Workday", "Ashby", "SmartRecruiters", "iCIMS", "+ 26 more"];
-const top = (i: number) => 14 + i * 7.5;
-const endY = (i: number) => 63 + i * 1.6;
-// Wires leave each pill and land spread along the API window's left edge, with room to curve.
-const wire = (i: number) => `M 19 ${top(i)} C 28 ${top(i)}, 27 ${endY(i)}, 37 ${endY(i)}`;
-
-const STEP = 1200;
-const postings = [
-	{ platform: 0, title: "Software Engineer, Payments", company: "Airbnb", workMode: "remote", postedAt: "2026-10-21", applyUrl: "careers.airbnb.com/positions/8274152" },
-	{ platform: 1, title: "Senior Software Engineer", company: "Spotify", workMode: "remote", postedAt: "2026-10-02", applyUrl: "jobs.lever.co/spotify/e04833c0…" },
-	{ platform: 3, title: "Software Engineer, Security", company: "Cohere", workMode: "remote", postedAt: "2026-09-17", applyUrl: "jobs.ashbyhq.com/cohere/a10a96b5…" },
+// 32 hiring platforms, one shape: postings stream from each platform's own job board through
+// its map() into a single search result that links back to the employer.
+// The results are a live feed: each new posting slides in at the top and pushes the rest down.
+// The list is drawn twice and moves by exactly one copy, so the loop has no seam.
+const sources = ["Greenhouse", "Lever", "Workday", "Ashby", "SmartRecruiters", "iCIMS"];
+const ys = sources.map((_, i) => 190 + i * 112);
+const results = [
+	["Backend Engineer", "Stripe · Remote"],
+	["Platform Engineer", "Ramp · New York"],
+	["Software Engineer", "Walmart · Seattle"],
 ];
-const step = (platform: number) => postings.findIndex((posting) => posting.platform === platform);
-
-// Four slots: three arrivals, then a beat on the last one. The loop ends where it starts.
-const SLOTS = postings.length + 1;
-const LOOP = SLOTS * STEP;
-const lit = "border-color: var(--color-accent); color: var(--color-accent-ink); background-color: var(--color-accent-soft);";
-const plain = "border-color: var(--color-line); color: var(--color-ink); background-color: var(--color-surface);";
-let css = "";
-postings.forEach((_, i) => {
-	const from = i / SLOTS + 0.01;
-	css += during(`tl-src-${i}`, from, from + 0.16, lit, plain) + during(`tl-wire-${i}`, from, from + 0.16, "opacity: 1;", "opacity: 0;");
-	css += `.tl-src-${i} { animation: tl-src-${i} ${LOOP}ms linear infinite; } .tl-wire-${i} { animation: tl-wire-${i} ${LOOP}ms linear infinite; }`;
-	const arrive = (i + 0.45) / SLOTS;
-	const next = (i + 1.45) / SLOTS;
-	css += i < postings.length - 1
-		? during(`tl-post-${i}`, arrive, next, "opacity: 1;", "opacity: 0;")
-		: during(`tl-post-${i}`, arrive, 0.45 / SLOTS, "opacity: 1;", "opacity: 0;");
-	css += `.tl-post-${i} { animation: tl-post-${i} ${LOOP}ms ease infinite; }`;
-});
-const pulses = postings.map((_, i) => (i + 0.38) / SLOTS);
-css += `@keyframes tl-arrival { 0% { opacity: 0; } ${pulses.map((at) => `${at * 100}% { opacity: 0; transform: scale(0.4); } ${(at + 0.02) * 100}% { opacity: 1; } ${(at + 0.12) * 100}% { opacity: 0; transform: scale(2.4); }`).join(" ")} 100% { opacity: 0; } }`;
-css += `.tl-arrival { animation: tl-arrival ${LOOP}ms var(--ease-out-quart) infinite; }`;
+const ROW = 136;
+// Positions -3..2: a copy above the window, then the visible rows.
+const feed = [...results, ...results].map((r, i) => ({ r, y: 326 + (i - results.length) * ROW }));
 ---
 
-<Window title="tallo.nandan.fyi" flush class="cover-drift" style="left: 44%; top: 9%; width: 62%;">
-	<Shot light={light} dark={dark} eager={eager} />
-</Window>
-
-<ul class="sources">
+<svg class="cv" viewBox="0 0 1600 1000" data-start="0.5" aria-hidden="true">
+	<defs>
+		<clipPath id="tl-window"><rect x="960" y="304" width="560" height="460" /></clipPath>
+	</defs>
 	{
-		platforms.map((name, i) => (
-			<li class:list={[i === platforms.length - 1 && "t-muted", step(i) >= 0 && `tl-src-${step(i)}`]} style={`top: ${top(i)}%`}>
-				{name}
-			</li>
+		sources.map((name, i) => (
+			<g>
+				<rect x="90" y={ys[i] - 34} width="300" height="60" rx="30" class="f-surface s-line" stroke-width="2" />
+				<text x="240" y={ys[i] + 6} font-size="25" text-anchor="middle">{name}</text>
+				<path d={`M390 ${ys[i] - 4} C 560 ${ys[i] - 4}, 560 480, 690 480`} class="f-none s-line" stroke-width="2" />
+				<circle class="tl-dot" r="9" style={`offset-path: path('M390 ${ys[i] - 4} C 560 ${ys[i] - 4}, 560 480, 690 480'); animation-delay: ${-i * 0.55}s`} />
+			</g>
 		))
 	}
-</ul>
+	<text x="240" y="880" font-size="24" text-anchor="middle" class="f-faint">+ 26 more platforms</text>
 
-<svg class="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-	{platforms.map((_, i) => <path d={wire(i)} />)}
-	{postings.map(({ platform }, i) => <path class={`lit tl-wire-${i}`} d={wire(platform)} />)}
+	<!-- One folder per platform: list, map, fingerprint. -->
+	<rect x="690" y="420" width="190" height="120" rx="18" class="f-ink" />
+	<text x="785" y="472" font-size="28" text-anchor="middle" style="fill: var(--color-surface)">map()</text>
+	<text x="785" y="510" font-size="20" text-anchor="middle" style="fill: var(--color-faint)">one shape</text>
+	<path d="M880 480 H 960" class="f-none s-ink" stroke-width="3" />
+	<circle class="tl-out" r="9" style="offset-path: path('M880 480 H 960')" />
+
+	<!-- The result: one search, every employer, links to their own application page. -->
+	<rect x="960" y="200" width="560" height="580" rx="24" class="f-surface s-line" stroke-width="2" />
+	<text x="1000" y="262" font-size="24" class="f-muted">GET /v1/search?title=engineer</text>
+	<line x1="960" y1="292" x2="1520" y2="292" class="s-line" stroke-width="2" />
+	<g clip-path="url(#tl-window)">
+		<g class="tl-feed">
+			{
+				feed.map(({ r: [title, meta], y }) => (
+					<g>
+						<rect x="996" y={y} width="488" height="112" rx="14" class="f-subtle" />
+						<text x="1024" y={y + 46} font-size="28" class="sans">{title}</text>
+						<text x="1024" y={y + 86} font-size="22" class="f-muted">{meta}</text>
+						<text x="1456" y={y + 66} font-size="26" text-anchor="end" class="f-accent-ink">Apply ↗</text>
+					</g>
+				))
+			}
+		</g>
+	</g>
 </svg>
 
-<span class="arrival tl-arrival" style={`top: ${endY(1)}%`}></span>
-
-<Window title="GET /v1/search?title=software+engineer" style="left: 37%; top: 54%; width: 46%;">
-	<div class="posts">
-		{
-			postings.map((posting, i) => (
-				<div class:list={["post", `tl-post-${i}`, i < postings.length - 1 && "incoming"]}>
-					<p class="t-muted">{"{"}</p>
-					<p>  <span class="t-muted">"title":</span> "{posting.title}",</p>
-					<p>  <span class="t-muted">"company":</span> "{posting.company}",</p>
-					<p>  <span class="t-muted">"workMode":</span> "{posting.workMode}",</p>
-					<p>  <span class="t-muted">"postedAt":</span> "{posting.postedAt}",</p>
-					<p>  <span class="t-muted">"applyUrl":</span> <span class="t-accent">"{posting.applyUrl}"</span></p>
-					<p class="t-muted">{"}"}</p>
-				</div>
-			))
-		}
-	</div>
-</Window>
-
-<Fragment set:html={motionSafe(css)} />
-
 <style>
-	.sources li {
-		position: absolute;
-		left: 4%;
-		width: 15%;
-		translate: 0 -50%;
-		padding: 0.35em 0.8em;
-		border: 1px solid var(--color-line);
-		border-radius: 999px;
-		background-color: var(--color-surface);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-	.wires {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		fill: none;
-		stroke: var(--color-line-strong);
-		stroke-width: 1;
-	}
-	.wires path {
-		vector-effect: non-scaling-stroke;
-	}
-	.wires .lit {
-		stroke: var(--color-accent);
-		stroke-width: 1.75;
+	.tl-dot,
+	.tl-out {
+		fill: var(--color-accent);
+		offset-distance: 100%;
 		opacity: 0;
 	}
-	/* Where postings land: a ring that pulses once per arrival. */
-	.arrival {
-		position: absolute;
-		left: 37%;
-		width: 1.2em;
-		height: 1.2em;
-		translate: -50% -50%;
-		border: 2px solid var(--color-accent);
-		border-radius: 999px;
-		opacity: 0;
+	@media (prefers-reduced-motion: no-preference) {
+		.tl-dot { animation: tl-flow 3.3s linear infinite; }
+		.tl-out { animation: tl-out 2.2s linear infinite; }
+		.tl-feed { animation: tl-feed 6.6s var(--ease-in-out-soft) infinite; }
 	}
-	.posts {
-		display: grid;
+	@keyframes tl-flow {
+		0% { offset-distance: 0%; opacity: 0; }
+		10% { opacity: 1; }
+		55% { offset-distance: 100%; opacity: 1; }
+		60%, 100% { offset-distance: 100%; opacity: 0; }
 	}
-	.post {
-		grid-area: 1 / 1;
+	/* One posting leaves map() just before each new row lands in the feed. */
+	@keyframes tl-out {
+		0%, 50% { offset-distance: 0%; opacity: 0; }
+		55% { opacity: 1; }
+		85% { offset-distance: 100%; opacity: 1; }
+		90%, 100% { offset-distance: 100%; opacity: 0; }
 	}
-	.post p {
-		min-height: 1.75em;
-		white-space: pre;
-	}
-	.incoming {
-		opacity: 0;
+	/* New postings arrive at the top, one row at a time; after three the feed is back where it began. */
+	@keyframes tl-feed {
+		0%, 21% { transform: translateY(0); }
+		33%, 54% { transform: translateY(136px); }
+		66%, 87% { transform: translateY(272px); }
+		100% { transform: translateY(408px); }
 	}
 </style>

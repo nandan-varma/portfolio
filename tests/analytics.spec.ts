@@ -78,7 +78,7 @@ test('counts email copies and finished articles', async ({ page }) => {
 
 test('a short article that fits on screen is not counted as finished at a glance', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 2400 });
-  await page.goto('/projects/metarics');
+  await page.goto('/projects/calendar'); // the shortest published page
   await expect(page.locator('[data-analytics-read-end]')).toBeInViewport();
   await page.waitForTimeout(4000);
   expect(await captured(page, 'article_finished')).toHaveLength(0);

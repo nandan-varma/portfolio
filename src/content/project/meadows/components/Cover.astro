@@ -1,64 +1,54 @@
 ---
-// One program, three runtimes that must print the same bytes. The playground (a real screenshot
-// running examples/fibonacci.ms) is the browser build; beside it the native compiler and the
-// bytecode VM stream the same stdout (fibonacci.expected), line for line, in step.
-import Window from "@/components/cover/Window.astro";
-import Shot from "@/components/cover/Shot.astro";
-import light from "../assets/playground-light.jpg";
-import dark from "../assets/playground-dark.jpg";
-import { motionSafe, ticker } from "@/lib/coverLoop";
+// One program, three runtimes that must agree byte for byte: the native LLVM build, the
+// bytecode VM and the WebAssembly playground print the same lines, then the check passes.
+// Between runs the output scrolls up and away like a console, in the order it was printed.
+import { beat, motionSafe } from "@/lib/coverLoop";
 
-export interface Props {
-	eager?: boolean;
-}
-const { eager = false } = Astro.props;
-const runners = ["native · LLVM", "bytecode VM"];
-const output = ["fib(0) = 0","fib(1) = 1","fib(2) = 1","fib(3) = 2","fib(4) = 3","fib(5) = 5","fib(6) = 8","fib(7) = 13","fib(8) = 21","fib(9) = 34","fib(10) = 55","fib(11) = 89","fib(12) = 144","fib(13) = 233","fib(14) = 377"];
-const STEP = 260;
-const css = ticker("md-out", output.length, "1.75em", 0.4) + `.md-track { animation: md-out ${output.length * STEP}ms var(--ease-out-quart) infinite; }`;
+const lines = ["fib(6) = 8", "fib(7) = 13", "fib(8) = 21", "fib(9) = 34"];
+const runtimes = [
+	{ name: "native", sub: "LLVM → clang" },
+	{ name: "bytecode VM", sub: "stack machine" },
+	{ name: "browser", sub: "WebAssembly" },
+];
+const L = 6.5;
+const css =
+	lines.map((_, j) => beat(`md-l${j}`, L, [0.4 + j * 0.35, 5.0 + j * 0.12], { from: "opacity: 0; transform: translateY(10px)", on: "opacity: 1; transform: none", to: "opacity: 0; transform: translateY(-18px)" }, [0.3, 0.6])).join("") +
+	beat("md-ok", L, [2.5, 5.0], { from: "opacity: 0; transform: scale(0.6)", on: "opacity: 1; transform: scale(1)", to: "opacity: 0; transform: scale(1)" }, [0.5, 0.8]);
 ---
 
-<Window title="meadows.nandanvarma.com · browser · wasm" flush class="cover-drift" style="left: 5%; top: 9%; width: 68%;">
-	<Shot light={light} dark={dark} eager={eager} />
-</Window>
+<svg class="cv" viewBox="0 0 1600 1000" data-start="3.6" aria-hidden="true">
+	<!-- The source. -->
+	<rect x="90" y="250" width="470" height="500" rx="22" class="f-surface s-line" stroke-width="2" />
+	<text x="125" y="305" font-size="22" class="f-faint">fib.ms</text>
+	<text x="125" y="375" font-size="26"><tspan class="f-accent-ink">func</tspan> fib(n) {"{"}</text>
+	<text x="125" y="420" font-size="26">  <tspan class="f-accent-ink">if</tspan> (n {"<"} 2) {"{"} <tspan class="f-accent-ink">return</tspan> n; {"}"}</text>
+	<text x="125" y="465" font-size="26">  <tspan class="f-accent-ink">return</tspan> fib(n-1)</text>
+	<text x="125" y="510" font-size="26">       + fib(n-2);</text>
+	<text x="125" y="555" font-size="26">{"}"}</text>
+	<text x="125" y="625" font-size="26"><tspan class="f-accent-ink">for</tspan> (i <tspan class="f-accent-ink">in</tspan> range(6, 10))</text>
+	<text x="125" y="670" font-size="26">  print(...);</text>
 
-{
-	runners.map((runner, r) => (
-		<Window title={runner} class:list={[r === 1 && "cover-lift"]} style={`left: ${62 + r * 4}%; top: ${24 + r * 32}%; width: 33%;`}>
-			<div class="md-view">
-				<div class="md-track">
-					{[...output, ...output].map((line) => (
-						<p>{line}</p>
-					))}
-				</div>
-			</div>
-		</Window>
-	))
-}
+	<!-- Fan out to three runtimes. -->
+	{runtimes.map((_, i) => <path d={`M560 500 C 640 500, 640 ${235 + i * 260}, 720 ${235 + i * 260}`} class="f-none s-line" stroke-width="2" />)}
+	{
+		runtimes.map((r, i) => (
+			<g>
+				<rect x="720" y={140 + i * 260} width="540" height="200" rx="18" class="f-surface s-line" stroke-width="2" />
+				<text x="750" y={185 + i * 260} font-size="24">{r.name} <tspan class="f-faint">· {r.sub}</tspan></text>
+				{lines.map((l, j) => (
+					<text x={750 + (j % 2) * 260} y={240 + i * 260 + Math.floor(j / 2) * 50} font-size="26" class={`f-muted md-l${j}`}>{l}</text>
+				))}
+			</g>
+		))
+	}
 
-<p class="same"><span class="t-accent">✓</span> same bytes on all three</p>
+	<!-- The conformance check: same bytes from all three. -->
+	<path d="M1260 240 H1330 V720 H1260 M1260 500 H1330" class="f-none s-line" stroke-width="2" />
+	<g class="md-ok tb">
+		<circle cx="1420" cy="500" r="70" class="f-accent" />
+		<path d="M1388 502 l22 22 l42 -46" class="f-none" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" style="stroke: var(--color-surface)" />
+	</g>
+	<text x="1420" y="620" font-size="24" text-anchor="middle" class="f-muted">identical</text>
+</svg>
 
 <Fragment set:html={motionSafe(css)} />
-
-<style>
-	.md-view {
-		height: calc(4 * 1.75em);
-		overflow: hidden;
-		white-space: normal !important;
-	}
-	.md-track p {
-		height: 1.75em;
-		white-space: pre;
-	}
-	.same {
-		position: absolute;
-		left: 62%;
-		top: 90%;
-		padding: 0.5em 0.9em;
-		border: 1px solid var(--color-line);
-		border-radius: 999px;
-		background-color: var(--color-surface);
-		box-shadow: var(--shadow-card);
-		white-space: nowrap;
-	}
-</style>

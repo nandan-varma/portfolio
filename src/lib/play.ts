@@ -10,6 +10,11 @@ const onScreen = new Set<Element>();
 const sync = (cover: Element) => cover.toggleAttribute("data-live", onScreen.has(cover) && !document.hidden);
 const covers = document.querySelectorAll("[data-loop]");
 for (const cover of covers) {
+  // Start each loop at the moment its story is complete (the drawing's data-start, in seconds),
+  // so a cover waiting off screen, or caught mid-navigation, shows the whole story, not a blank
+  // first frame. Playback continues from there.
+  const start = Number(cover.querySelector<SVGElement>("svg.cv")?.dataset.start ?? 0) * 1000;
+  if (start) for (const animation of cover.getAnimations({ subtree: true })) animation.currentTime = start;
   whenVisible(cover, 0.25, (visible) => {
     if (visible) onScreen.add(cover);
     else onScreen.delete(cover);

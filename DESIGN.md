@@ -66,28 +66,33 @@ src/content/project/<slug>/        src/content/blog/<slug>/
 
 ### Covers
 
-Every featured project has a cover, and it explains the project at a glance: the mechanism, not the marketing page. PushStack shows `git push` landing as packs in an R2 bucket; Tallo shows 32 platforms flowing into one JSON result; Meadows shows one program printing the same bytes on three runtimes. A screenshot of a home page says nothing a reader can't guess.
+Every published project has a cover, and it explains the project at a glance: the mechanism, not the marketing page. PushStack shows `git push` landing as packs in an R2 bucket; RepLog shows a tool call travelling from the Worker to the phone's own SQLite; purgeit shows selected folders being deleted while the reclaimed total rises. A screenshot of a home page says nothing a reader can't guess.
 
 - A cover is `components/Cover.astro` in the entry's folder. `src/lib/covers.ts` finds it by path, so there is nothing to register. Set `coverAlt` to describe what it shows; the build fails without it.
-- Build it from `cover/Window.astro` and plain elements. Place things with `style="left: 6%; top: 10%; width: 60%"` (percent of the cover) and size them in `em`. The frame sets `font-size` from its width (`cqw`), so one drawing works on a phone card, a desktop card and the page header.
-- Compose like a screenshot: panels start near the top left (6%, 10%) and run off the right or bottom edge. Mark the panel that should move on hover with `cover-lift`.
-- Text roles: default ink, `t-muted`, `t-accent` for the one thing that matters, `t-faint` only for punctuation. Tokens only, so both themes work.
-- Everything in it must be real: real commands, real output, real API fields, real code from the repo. Use real screenshots wherever the product has a screen: show the mechanism as a drawing and the product as a screenshot in the same cover (PushStack's repository page, Tallo's search, the Meadows playground, crosswind's app frames).
+- Draw it as one `<svg class="cv" viewBox="0 0 1600 1000">`. Keep the story inside y 100 to 900 and x 80 to 1520: the frame crops differently on cards and headers. Backgrounds that should fill the frame extend well past the viewBox.
+- Colour with the shared classes from `src/components/ui/Cover.astro` (`f-ink`, `f-muted`, `f-faint`, `f-accent`, `f-accent-ink`, `f-soft`, `f-surface`, `f-subtle`, `f-line`, `f-none`, and `s-*` for strokes). Tokens only, so both themes work. `f-accent` marks the one thing that matters.
+- Everything in it must be real: real commands, real output, real API fields, real numbers from the repo. Use a real screenshot (an `<image>` from the entry's `assets/`) wherever the product has a screen, and draw the mechanism around it. duskrunner's cover is a frame captured from the live game beside its frame governor.
 - Keep it static: no scripts, no islands. The frame is `inert` and hidden from assistive tech; `coverAlt` speaks for it.
+- Each project gets its own animation that shows its own mechanism. Don't reuse one recipe across covers.
 
 ### Cover motion
 
-A cover is a short, muted video of the project in use: a terminal session against PushStack, postings arriving in Tallo, the providers cycling in SwiftAgentKit, the same output streaming from all three Meadows runtimes, a cursor switching windows in crosswind, a MarsOS boot. Hover never starts, restarts or changes the story.
+A cover is a short, muted loop of the mechanism at work: a tool call reaching the phone, pen strokes drawing themselves, a viewfinder stepping through film looks, frame times scrolling past the governor. Hover never starts, restarts or changes the story.
 
-- **One seamless loop per cover.** The last frame equals the first, so it never restarts, fades or cuts. Lists that scroll (logs, terminals, output) are rendered twice and moved by exactly one copy. Build keyframes with `src/lib/coverLoop.ts` (`ticker`, `during`, `stepped`) and inline them with `motionSafe`.
-- **Snappy and real.** Steps of roughly 0.2 to 1.5 s, quick moves (a third of a step or less), real commands, real postings, real output. One clear event at a time.
-- **Never cut a line.** A scrolling view is a whole number of lines tall (`calc(n * 1.75em)`, overflow hidden), and every line fits its window's width.
-- **Counters step.** An integer custom property interpolates between keyframes; use `steps(1, end)` so a counter jumps from 40 to 50 instead of passing 45.
-- **On screen only.** `src/lib/play.ts` sets `data-live` while a cover is at least a quarter visible; otherwise its animations are paused, so off-screen covers cost nothing.
-- **Hover is a light lift.** `cover-lift` (the front panel) comes forward and `cover-drift` (the layer behind) eases back, and both return smoothly.
-- **Reduced motion:** nothing moves, and the resting frame (the loop's first) tells the whole story.
+- **CSS only.** Keyframes are named with a per-project prefix (`rl-`, `hw-`, `pg-`) and every `animation` rule sits inside `@media (prefers-reduced-motion: no-preference)`: write them in the cover's scoped `<style>`, or build them with `src/lib/coverLoop.ts` and inline them with `motionSafe`.
+- **The base styles are the resting frame.** Without motion the cover must show the finished story (the page filled, the total reclaimed, the message delivered), so set the end state outside the media query.
+- **Never rewind.** The loop carries the story forward instead of snapping back to its first frame. Prefer a story that is already cyclic: a feed where each new row pushes the rest down (Tallo, RepLog), a chain that slides along so the new commit becomes the base (PushStack), a strip that scrolls by exactly one copy (duskrunner). Otherwise end with a deliberate exit of 0.6 to 1 s: finished work scrolls up, is handed off or leaves in the order it arrived, then the next run starts. Nothing shrinks back, slides backwards or vanishes in a single frame.
+- **Stagger with `beat`, not `animation-delay`.** `beat(name, loop, [enter, exit], { from, on, to })` bakes each element's timing into its own keyframes, so staggered elements can leave together. A positive delay shifts an element's whole cycle, so it resets while the next run plays and shows its resting frame before it starts. Name every animated property in all three states, or it interpolates across the gap.
+- **Moving along a path:** use `offset-path: path('…')` with `offset-distance`, on the same path the wire is drawn with. Line drawing: `pathLength="1"` with `stroke-dasharray: 1`. Scaling or rotating in place: add `tb` (`transform-box: fill-box`).
+- **Counters step.** Use `steps(1, end)` so a number jumps instead of fading through.
+- **On screen only.** `src/lib/play.ts` sets `data-live` while a cover is at least a quarter visible; otherwise every animation in it is paused, so off-screen covers cost nothing. A one-time intro (crosswind's window opening) plays the first time the cover comes into view.
+- Check a loop by seeking it: pause every animation in the cover (`el.getAnimations({ subtree: true })`), set `currentTime` to moments around the loop's end and start, and look at the frames side by side.
+- Hidden projects still use the older HTML covers (`cover/Window.astro`, `during` and `ticker` in `src/lib/coverLoop.ts`). Rewrite one as SVG before publishing it again.
+
+### Hover and reveal
+
+- Rows and cards share one hover language: the title's accent underline draws in (`sweep`), the arrow nudges, the surface tints or the card's border and shadow deepen. Nothing else moves: text and boxes keep their exact position, so hovering never shifts the layout.
 - The results band on project pages plays once when it scrolls into view (`data-reveal`): bars grow to scale, then the change label lands.
-- Rows and cards share one hover language: the title's accent underline draws in (`sweep`), the arrow nudges, the surface tints or lifts.
 
 ### Metrics
 

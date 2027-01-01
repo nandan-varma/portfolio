@@ -37,7 +37,7 @@ const morph = (name: string) => (isHome ? undefined : `view-transition-name: ${n
 								aria-current={path === href ? "page" : undefined}
 								data-active={inSection(href) ? "" : undefined}
 								class="nav-link"
-								data-dock-target={`nav-${label.toLowerCase()}`}
+								data-vt-swap data-dock-target={`nav-${label.toLowerCase()}`}
 								style={morph(`nav-${label.toLowerCase()}`)}
 								{...clickEvent("navigation_link_clicked", { nav_destination: href, nav_label: label, nav_location: "header" })}
 							>
@@ -53,7 +53,7 @@ const morph = (name: string) => (isHome ? undefined : `view-transition-name: ${n
 						target="_blank"
 						rel="noopener"
 						class="nav-link"
-						data-dock-target="nav-resume"
+						data-vt-swap data-dock-target="nav-resume"
 						style={morph("nav-resume")}
 						{...clickEvent("cta_clicked", { cta: "resume", cta_location: "header" })}
 					>
@@ -65,7 +65,7 @@ const morph = (name: string) => (isHome ? undefined : `view-transition-name: ${n
 						href="/contact"
 						aria-current={path === "/contact" ? "page" : undefined}
 						class="btn btn-primary min-h-9 px-3.5 text-sm max-[359px]:px-3 sm:px-4"
-						data-dock-target="nav-contact"
+						data-vt-swap data-dock-target="nav-contact"
 						style={morph("nav-contact")}
 						{...clickEvent("navigation_link_clicked", { nav_destination: "/contact", nav_label: "Contact", nav_location: "header" })}
 					>

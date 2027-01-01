@@ -1,191 +1,72 @@
 ---
-// A real JobMatch search (job.nandan.fyi/?title=software+engineer&job=227221) beside the stages
-// tailorPipeline() runs for one posting and the one-page resume it returns. Stage labels and limits
-// are from src/lib/pipeline/tailor.ts. While on screen the stages light up, then the page settles.
-import Window from "@/components/cover/Window.astro";
-import Shot from "@/components/cover/Shot.astro";
-import light from "../assets/search-light.jpg";
-import dark from "../assets/search-dark.jpg";
-import { during, motionSafe } from "@/lib/coverLoop";
+// Profile facts in, one tailored page out: the posting's requirements pick matching facts from
+// the master profile, they become resume bullets, and the layout budget keeps it to one page.
+// Each run ends by handing the finished page off to the right; a fresh page comes in for the next.
+import { beat, motionSafe } from "@/lib/coverLoop";
 
-export interface Props {
-	eager?: boolean;
-}
-const { eager = false } = Astro.props;
-
-const LOOP = 7000;
-const stage = [
-	["plan", "askJson · 2 attempts"],
-	["bullets", "pool(5) · 4 max, 190 chars"],
-	["summary", "askJson · 3 attempts"],
-	["letter", 'keep "" if checks fail'],
-	["fit", "trimToFit() · 1 page"],
-] as const;
-const hi = "background-color: var(--color-accent-soft); color: var(--color-accent-ink);";
-const plain = "background-color: transparent; color: var(--color-ink);";
-let css = "";
-stage.forEach((_, i) => {
-	const from = 0.07 + i * 0.085;
-	const to = from + 0.07;
-	css += during(`jm-row-${i}`, from, to, hi, plain, 0.02);
-	css += `.jm-row-${i} { animation: jm-row-${i} ${LOOP}ms linear infinite; }`;
-});
-css += during("jm-sheet", 0.5, 0.64, "border-color: var(--color-accent);", "border-color: var(--color-line-strong);", 0.02);
-css += `.jm-sheet { animation: jm-sheet ${LOOP}ms linear infinite; }`;
+const facts = ["Built a GitHub-compatible forge", "Shipped an iOS app to the App Store", "Led a team of three", "Wrote a job data API"];
+const picked = [0, 3, 2];
+const L = 7;
+const EXIT = 5.6;
+const css =
+	picked.map((_, k) => beat(`jm-p${k}`, L, [0.8 + k * 0.6, EXIT], { from: "fill: var(--color-subtle)", on: "fill: var(--color-accent-soft)" }, [0.4, 0.8])).join("") +
+	// Bullets stay until the page leaves; they reset while the page is out of sight.
+	picked.map((_, k) => beat(`jm-b${k}`, L, [1.1 + k * 0.6, L - 0.1], { from: "opacity: 0; transform: translateX(-24px)", on: "opacity: 1; transform: none", to: "opacity: 1; transform: none" }, [0.5, 0.05])).join("") +
+	beat("jm-fill", L, [1.0, L - 0.1], { from: "transform: scaleY(0.45)", on: "transform: scaleY(0.93)", to: "transform: scaleY(0.93)" }, [2.4, 0.05]) +
+	beat("jm-page", L, [0, EXIT], { from: "opacity: 0; transform: translateY(24px)", on: "opacity: 1; transform: none", to: "opacity: 0; transform: translateX(80px)" }, [0.6, 0.8]);
 ---
 
-<Window title="job.nandan.fyi" flush class="cover-lift jm-shot" style="left: 48%; top: 5%; width: 50%;">
-	<Shot light={light} dark={dark} eager={eager} />
-</Window>
+<svg class="cv" viewBox="0 0 1600 1000" data-start="4.6" aria-hidden="true">
+	<!-- The posting. -->
+	<rect x="90" y="160" width="520" height="300" rx="22" class="f-surface s-line" stroke-width="2" />
+	<text x="125" y="215" font-size="22" class="f-faint">Posting</text>
+	<text x="125" y="265" font-size="30" class="sans">Backend Engineer</text>
+	<text x="125" y="320" font-size="23" class="f-muted">· distributed systems</text>
+	<text x="125" y="362" font-size="23" class="f-muted">· public APIs</text>
+	<text x="125" y="404" font-size="23" class="f-muted">· ownership</text>
 
-<Window title="tailorPipeline()" class="cover-drift jm-pipe" style="left: 4%; top: 8%; width: 43%;">
+	<!-- The master profile: the only source of facts. -->
+	<rect x="90" y="510" width="520" height="330" rx="22" class="f-surface s-line" stroke-width="2" />
+	<text x="125" y="565" font-size="22" class="f-faint">Your profile</text>
 	{
-		stage.map(([name, note], i) => (
-			<p class:list={["row", `jm-row-${i}`]}>
-				<span class="check">✓</span>
-				<span class="name">{name}</span>
-				<span class="t-muted note">{note}</span>
-			</p>
+		facts.map((f, i) => (
+			<g>
+				<rect x="120" y={590 + i * 58} width="460" height="46" rx="10" class={picked.includes(i) ? `f-soft jm-p${picked.indexOf(i)}` : "f-subtle"} />
+				<text x="140" y={621 + i * 58} font-size="21" class="sans">{f}</text>
+			</g>
 		))
 	}
-</Window>
 
-<Window title="resume.pdf" class="jm-doc" style="left: 5%; top: 46%; width: 40%;">
-	<div class="preview">
-		<div class="sheet jm-sheet">
-			<span class="badge">1 page</span>
-			<b class="doc-name"></b>
-			<i class="doc-rule"></i>
-			<div class="doc-section">
-				<i class="doc-title w-30"></i><i class="doc-line"></i><i class="doc-line w-80"></i>
-			</div>
-			<div class="doc-section">
-				<i class="doc-title w-24"></i><i class="doc-line"></i><i class="doc-line"></i><i class="doc-line w-65"></i>
-			</div>
-			<div class="doc-section">
-				<i class="doc-title w-34"></i><i class="doc-line"></i><i class="doc-line w-85"></i>
-			</div>
-			<div class="doc-section">
-				<i class="doc-title w-26"></i><i class="doc-line"></i><i class="doc-line w-70"></i>
-			</div>
-		</div>
-		<div class="meta">
-			<p>A4</p>
-			<p>Arial 10pt</p>
-			<p>single column</p>
-		</div>
-	</div>
-</Window>
+	<!-- The tailored resume, one page, with its page budget. -->
+	<g class="jm-page">
+		<rect x="760" y="120" width="560" height="760" rx="10" class="f-surface s-line" stroke-width="2" />
+		<rect x="800" y="165" width="260" height="22" rx="6" class="f-ink" />
+		<rect x="800" y="200" width="380" height="12" rx="6" class="f-faint" />
+		<text x="800" y="270" font-size="20" class="f-accent-ink">EXPERIENCE AND PROJECTS</text>
+		{
+			picked.map((_, k) => (
+				<g class={`jm-b${k}`}>
+					<circle cx="812" cy={318 + k * 120} r="6" class="f-ink" />
+					<rect x="836" y={308 + k * 120} width="440" height="16" rx="8" class="f-muted" />
+					<rect x="836" y={338 + k * 120} width="360" height="16" rx="8" class="f-faint" />
+					<rect x="836" y={368 + k * 120} width="300" height="16" rx="8" class="f-faint" />
+				</g>
+			))
+		}
+		<rect x="800" y="690" width="470" height="14" rx="7" class="f-line" />
+		<rect x="800" y="720" width="420" height="14" rx="7" class="f-line" />
+		<rect x="800" y="750" width="440" height="14" rx="7" class="f-line" />
+
+		<!-- Page budget: simulated glyph widths keep it on one page. -->
+		<rect x="1380" y="160" width="44" height="680" rx="22" class="f-subtle s-line" stroke-width="2" />
+		<rect x="1380" y="160" width="44" height="680" rx="22" class="f-accent jm-fill" />
+		<line x1="1360" y1="200" x2="1444" y2="200" class="s-ink" stroke-width="3" stroke-dasharray="6 6" />
+		<text x="1402" y="890" font-size="22" text-anchor="middle" class="f-accent-ink">1 page</text>
+	</g>
+</svg>
 
 <Fragment set:html={motionSafe(css)} />
 
 <style>
-	:global(.jm-shot) {
-		z-index: 1;
-	}
-	:global(.jm-pipe) {
-		font-size: 0.84em;
-		z-index: 1;
-	}
-	:global(.jm-doc) {
-		font-size: 0.9em;
-		z-index: 1;
-	}
-	.row {
-		min-height: 1.75em;
-		border-radius: 0.3em;
-		margin-inline: -0.3em;
-		padding-inline: 0.3em;
-		white-space: nowrap;
-	}
-	.check {
-		display: inline-block;
-		width: 1.2em;
-		color: var(--color-accent-ink);
-	}
-	.name {
-		display: inline-block;
-		width: 6.2em;
-		color: var(--color-ink);
-	}
-	.note {
-		font-size: 0.92em;
-	}
-	.preview {
-		display: flex;
-		align-items: center;
-		gap: 1em;
-		padding-top: 0.1em;
-		white-space: normal;
-	}
-	.sheet {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: 0.32em;
-		flex-shrink: 0;
-		width: 8em;
-		height: 11.2em;
-		padding: 0.6em 0.55em;
-		border: 1px solid var(--color-line-strong);
-		border-radius: 0.25em;
-		background-color: var(--color-bg);
-		box-shadow: var(--shadow-card);
-	}
-	.badge {
-		position: absolute;
-		top: -0.55em;
-		right: -0.7em;
-		padding: 0.12em 0.5em;
-		border: 1px solid color-mix(in oklab, var(--color-accent) 45%, var(--color-line));
-		border-radius: 999px;
-		background-color: var(--color-surface);
-		color: var(--color-accent-ink);
-		font-family: var(--font-mono);
-		font-size: 0.55em;
-		white-space: nowrap;
-	}
-	.doc-name {
-		display: block;
-		width: 58%;
-		height: 0.45em;
-		border-radius: 0.1em;
-		background-color: var(--color-ink);
-	}
-	.doc-rule {
-		display: block;
-		height: 1px;
-		background-color: var(--color-line-strong);
-	}
-	.doc-section {
-		display: flex;
-		flex-direction: column;
-		gap: 0.24em;
-	}
-	.doc-title {
-		height: 0.24em;
-		border-radius: 0.1em;
-		background-color: var(--color-muted);
-	}
-	.doc-line {
-		height: 0.2em;
-		border-radius: 0.1em;
-		background-color: var(--color-line-strong);
-	}
-	.w-24 { width: 24%; }
-	.w-26 { width: 26%; }
-	.w-30 { width: 30%; }
-	.w-34 { width: 34%; }
-	.w-65 { width: 65%; }
-	.w-70 { width: 70%; }
-	.w-80 { width: 80%; }
-	.w-85 { width: 85%; }
-	.meta {
-		display: flex;
-		flex-direction: column;
-		gap: 0.35em;
-		font-size: 0.82em;
-		color: var(--color-muted);
-		white-space: nowrap;
-	}
+	.jm-fill { transform-box: fill-box; transform-origin: center bottom; transform: scaleY(0.93); }
 </style>

@@ -1,138 +1,57 @@
 ---
-// Type the request, watch the agent read the day, then create the block. The tool calls and
-// fields are the ones in tools/calendar-tools.ts; the loop cap is agents/chat-agent.ts. While on
-// screen the trace replays; with reduced motion the whole exchange sits on the page.
-import Window from "@/components/cover/Window.astro";
-import { during, motionSafe } from "@/lib/coverLoop";
-
-export interface Props {
-	eager?: boolean;
-}
-
-const LOOP = 7200;
-const off = "opacity: 0; transform: translateY(0.35em);";
-const on = "opacity: 1; transform: none;";
-const lit = "border-color: var(--color-accent); background-color: var(--color-accent-soft);";
-const plain = "border-color: transparent; background-color: transparent;";
-
-const steps: [string, number][] = [
-	["fr-list", 0.15],
-	["fr-found", 0.22],
-	["fr-create", 0.3],
-	["fr-ok", 0.42],
-	["fr-block", 0.46],
-];
-let css = "";
-for (const [name, at] of steps) {
-	// Visible in the resting frame and after `at`; hidden in between so the exchange can replay.
-	css += during(name, at, 0.05, on, off);
-	css += `.${name} { animation: ${name} ${LOOP}ms linear infinite; }`;
-}
-css += during("fr-read", 0.23, 0.44, lit, plain, 0.02);
-css += `.fr-read { animation: fr-read ${LOOP}ms linear infinite; }`;
+import { beat, motionSafe } from "@/lib/coverLoop";
+// Type what you want and the agent does it: it reads the week with listEvents, then writes with
+// createEvent, and Deep work lands in Thursday's free afternoon.
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+const GX = 760, GY = 240, CW = 150, HH = 70; // grid origin, column width, hour height
+const hours = ["9", "10", "11", "12", "1", "2", "3", "4", "5"];
+const busy = [
+	[0, 0, 1.5, "Standup"], [1, 2, 2, "Design review"], [2, 1, 1, "1:1"],
+	[3, 0, 2, "Planning"], [4, 4, 1.5, "Demo"], [0, 5, 1, "Lunch talk"],
+] as const;
+// Message, tool calls and reply arrive in order; between requests the chat scrolls up and the
+// event eases off the calendar a moment later.
+const L = 7;
+const scroll = "opacity: 0; transform: translateY(-40px)";
+const steps: [string, number][] = [["fr-msg", 0.2], ["fr-t1", 1.1], ["fr-t2", 2.0], ["fr-t3", 3.1]];
+const css =
+	steps.map(([name, at], i) => beat(name, L, [at, 5.2 + i * 0.1], { from: "opacity: 0; transform: translateY(12px)", on: "opacity: 1; transform: none", to: scroll }, [0.4, 0.6])).join("") +
+	beat("fr-event", L, [2.4, 5.7], { from: "opacity: 0; transform: translateY(-18px)", on: "opacity: 1; transform: none", to: "opacity: 0; transform: none" }, [0.5, 0.7]);
 ---
 
-<Window title="Google Calendar" class="cover-drift fr-agenda" style="left: 64%; top: 9%; width: 33%;">
-	<div class="agenda">
-		<p class="t-muted day-title">Thu, Dec 31</p>
-		<div class="ev">
-			<span class="t-muted">09:00</span> Gym
-		</div>
-		<div class="ev">
-			<span class="t-muted">10:30</span> Roadmap
-		</div>
-		<div class="ev fr-read">
-			<span class="t-muted">12:30</span> Standup
-		</div>
-		<div class="ev fr-read">
-			<span class="t-muted">14:00</span> Design review
-		</div>
-		<div class="ev deep fr-block">
-			<span class="t-accent">15:00</span> Deep work
-			<span class="t-muted range">17:00</span>
-		</div>
-		<div class="ev">
-			<span class="t-muted">17:30</span> 1:1
-		</div>
-	</div>
-</Window>
+<svg class="cv" viewBox="0 0 1600 1000" data-start="3.8" aria-hidden="true">
+	<!-- The chat. -->
+	<rect x="90" y="220" width="560" height="560" rx="24" class="f-surface s-line" stroke-width="2" />
+	<rect x="170" y="270" width="440" height="110" rx="22" class="f-ink fr-msg" />
+	<text x="200" y="316" font-size="24" class="fr-msg" style="fill: var(--color-surface)">Block two hours Thursday</text>
+	<text x="200" y="352" font-size="24" class="fr-msg" style="fill: var(--color-surface)">afternoon for deep work</text>
+	<g class="fr-tool fr-t1">
+		<rect x="130" y="420" width="300" height="56" rx="12" class="f-subtle s-line" stroke-width="2" />
+		<text x="155" y="456" font-size="23" class="f-muted">listEvents(thu)</text>
+	</g>
+	<g class="fr-tool fr-t2">
+		<rect x="130" y="496" width="380" height="56" rx="12" class="f-soft" />
+		<text x="155" y="532" font-size="23" class="f-accent-ink">createEvent(15:00, 2h)</text>
+	</g>
+	<text x="130" y="620" font-size="24" class="fr-tool fr-t3 sans">Done. Deep work is on</text>
+	<text x="130" y="656" font-size="24" class="fr-tool fr-t3 sans">Thursday, 3 to 5 pm.</text>
 
-<Window title="Friday · AI assistant" class="cover-lift fr-chat" style="left: 5%; top: 14%; width: 58%;">
-	<p class="ask"><span class="t-accent">›</span> block two hours Thursday afternoon for deep work</p>
-	<p class="fr-list"><span class="t-faint">→</span> {'listEvents({ timeMin: "2026-12-31T12:00" })'}</p>
-	<p class="fr-found t-muted"><span class="t-faint">←</span> {'{ events: [...], count: 2 }'}</p>
-	<p class="fr-create"><span class="t-faint">→</span> {'createEvent({'}</p>
-	<p class="fr-create">{'    calendarId: "primary",'}</p>
-	<p class="fr-create">{'    title: "Deep work",'}</p>
-	<p class="fr-create">{'    start: "2026-12-31T15:00-08:00",'}</p>
-	<p class="fr-create">{'    end: "2026-12-31T17:00-08:00" })'}</p>
-	<p class="fr-ok"><span class="t-accent">←</span> {'{ success: true, title: "Deep work" }'}</p>
-</Window>
-
-<div class="notes">
-	<p class="pill">ToolLoopAgent</p>
-	<p class="pill">{"stopWhen: isStepCount(10)"}</p>
-	<p class="pill">{"toolsContext({ userId }) · server-side"}</p>
-</div>
+	<!-- The week. -->
+	{days.map((d, i) => <text x={GX + i * CW + CW / 2} y={GY - 24} font-size="22" text-anchor="middle" class={i === 3 ? "f-accent-ink" : "f-muted"}>{d}</text>)}
+	{hours.map((h, i) => <text x={GX - 18} y={GY + i * HH + 8} font-size="18" text-anchor="end" class="f-faint">{h}</text>)}
+	{hours.map((_, i) => <line x1={GX} y1={GY + i * HH} x2={GX + 5 * CW} y2={GY + i * HH} class="s-line" stroke-width="1" />)}
+	{
+		busy.map(([d, start, len, label]) => (
+			<g>
+				<rect x={GX + d * CW + 6} y={GY + start * HH + 4} width={CW - 12} height={len * HH - 8} rx="10" class="f-subtle s-line" stroke-width="1.5" />
+				<text x={GX + d * CW + 20} y={GY + start * HH + 34} font-size="17" class="f-muted sans">{label}</text>
+			</g>
+		))
+	}
+	<g class="fr-event">
+		<rect x={GX + 3 * CW + 6} y={GY + 6 * HH + 4} width={CW - 12} height={2 * HH - 8} rx="10" class="f-accent" />
+		<text x={GX + 3 * CW + 20} y={GY + 6 * HH + 38} font-size="19" class="sans" style="fill: var(--color-surface)">Deep work</text>
+	</g>
+</svg>
 
 <Fragment set:html={motionSafe(css)} />
-
-<style>
-	:global(.fr-chat) {
-		font-size: 0.9em;
-	}
-	:global(.fr-agenda) {
-		font-size: 1.1em;
-	}
-	.ask {
-		white-space: nowrap;
-	}
-	.day-title {
-		font-size: 0.82em;
-	}
-	.agenda {
-		display: flex;
-		flex-direction: column;
-		gap: 0.55em;
-		white-space: normal;
-	}
-	.ev {
-		padding: 0.32em 0.6em;
-		border: 1px solid transparent;
-		border-radius: 0.45em;
-		white-space: nowrap;
-	}
-	.deep {
-		display: flex;
-		align-items: baseline;
-		gap: 0.5em;
-		border-color: color-mix(in oklab, var(--color-accent) 45%, var(--color-line));
-		background-color: var(--color-accent-soft);
-	}
-	.deep .range {
-		margin-left: auto;
-		font-size: 0.85em;
-	}
-	.notes {
-		position: absolute;
-		left: 6%;
-		top: 71%;
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 0.45em;
-		white-space: nowrap;
-	}
-	.pill {
-		padding: 0.4em 0.9em;
-		border: 1px solid var(--color-line);
-		border-radius: 999px;
-		background-color: var(--color-surface);
-		box-shadow: var(--shadow-card);
-	}
-	/* The calendar rows tint while the agent reads them, then fade back. */
-	.fr-read {
-		border-color: transparent;
-		background-color: transparent;
-	}
-</style>

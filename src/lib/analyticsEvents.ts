@@ -3,7 +3,7 @@
 //   <a {...clickEvent("project_card_clicked", { project_id, project_title, card_placement: "featured" })}>
 //   <body {...pageEvent("project_opened", { project_id, project_title })}>
 
-type CardPlacement = "home" | "featured" | "list" | "next";
+type CardPlacement = "home" | "featured" | "list" | "next" | "not_found";
 type Location = "header" | "hero" | "footer" | "contact" | "work" | "not_found";
 
 type ClickEvents = {

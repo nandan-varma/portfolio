@@ -1,0 +1,60 @@
+---
+// The purgeit terminal UI: projects grouped with their regenerable build output. You pick rows,
+// the guard re-checks each path, and only those folders are deleted while the total adds up.
+// Each loop is a fresh scan: rows arrive, the picked folders go, then the results scroll away.
+import { beat, motionSafe } from "@/lib/coverLoop";
+
+const rows = [
+	{ project: "old-api", item: "node_modules", size: "2.3 GB", w: 300, pick: true },
+	{ project: "rust-ray", item: "target", size: "1.6 GB", w: 210, pick: true },
+	{ project: "portfolio", item: ".next", size: "640 MB", w: 84, pick: false },
+	{ project: "ios-demo", item: "Pods", size: "1.1 GB", w: 144, pick: true },
+	{ project: "notes", item: "node_modules", size: "480 MB", w: 63, pick: false },
+];
+const totals = ["0 B", "2.3 GB", "3.9 GB", "5.0 GB"];
+const L = 7.5;
+const EXIT = 6.0;
+const deletes = [2.0, 2.8, 3.6]; // when each picked folder goes, in row order
+const picks = rows.flatMap((r, i) => (r.pick ? [i] : []));
+const up = "opacity: 0; transform: translateY(-24px)";
+const css =
+	rows.map((_, i) => beat(`pg-r${i}`, L, [0.3 + i * 0.12, EXIT + i * 0.06], { from: "opacity: 0; transform: translateY(12px)", on: "opacity: 1; transform: none", to: up }, [0.35, 0.6])).join("") +
+	// A deleted bar stays gone until its row has scrolled away.
+	picks.map((row, k) => beat(`pg-d${row}`, L, [deletes[k], L - 0.2], { from: "transform: scaleX(1); opacity: 1", on: "transform: scaleX(0); opacity: 0", to: "transform: scaleX(0); opacity: 0" }, [0.5, 0.1])).join("") +
+	// The total jumps with each deletion (a counter, not a fade), then leaves with the rows.
+	totals.map((_, k) => {
+		const start = k === 0 ? 0.9 : deletes[k - 1] + 0.3;
+		const last = k === totals.length - 1;
+		return beat(`pg-t${k}`, L, [start, last ? EXIT + 0.3 : deletes[k] + 0.3 - 0.02], { from: "opacity: 0; transform: none", on: "opacity: 1; transform: none", to: last ? up : "opacity: 0; transform: none" }, [0.02, last ? 0.6 : 0.02]);
+	}).join("") +
+	beat("pg-foot", L, [0.9, EXIT + 0.3], { from: "opacity: 0; transform: none", on: "opacity: 1; transform: none", to: up }, [0.4, 0.6]);
+---
+
+<svg class="cv" viewBox="0 0 1600 1000" data-start="4.6" aria-hidden="true">
+	<rect x="140" y="130" width="1320" height="740" rx="24" class="f-ink" />
+	<text x="190" y="200" font-size="26" style="fill: var(--color-faint)">$ npx purgeit ~/dev</text>
+	<text x="190" y="262" font-size="22" style="fill: var(--color-faint)">PROJECT        ITEM            SIZE</text>
+	{
+		rows.map((r, i) => (
+			<g class={`pg-r${i}`}>
+				<text x="190" y={330 + i * 80} font-size="28" style="fill: var(--color-surface)">
+					<tspan style={r.pick ? "fill: var(--color-accent)" : "fill: var(--color-faint)"}>{r.pick ? "◉" : "○"}</tspan> {r.project.padEnd(13, " ")} {r.item.padEnd(14, " ")} {r.size.padStart(7, " ")}
+				</text>
+				<rect x="1010" y={310 + i * 80} width={r.w} height="24" rx="12" class={r.pick ? `pg-bar pg-d${i}` : undefined} style={`fill: ${r.pick ? "var(--color-accent)" : "var(--color-muted)"}`} />
+			</g>
+		))
+	}
+	<g class="pg-foot">
+		<text x="190" y="760" font-size="22" style="fill: var(--color-faint)">guard: inside roots ✓  no tracked files ✓  untouched 7d ✓</text>
+		<text x="190" y="820" font-size="30" style="fill: var(--color-surface)">reclaimed</text>
+	</g>
+	{totals.map((t, k) => <text x="380" y="820" font-size="30" class={`pg-t${k}${k === totals.length - 1 ? "" : " pg-step"}`} style="fill: var(--color-accent)">{t}</text>)}
+</svg>
+
+<Fragment set:html={motionSafe(css)} />
+
+<style>
+	.pg-bar { transform-box: fill-box; transform-origin: left center; }
+	/* The resting frame shows the finished run: picked folders gone, 5.0 GB reclaimed. */
+	.pg-bar, .pg-step { opacity: 0; }
+</style>

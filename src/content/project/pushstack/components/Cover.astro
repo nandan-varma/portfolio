@@ -1,100 +1,100 @@
 ---
-// A live terminal against PushStack: each command types, its output lands, and the session scrolls,
-// like using any forge. When the push lands, the pack appears in R2 and the repository page (a real
-// screenshot of git.nandan.fyi) gets a "just now" toast. Loops seamlessly while on screen.
-import Window from "@/components/cover/Window.astro";
-import Shot from "@/components/cover/Shot.astro";
-import repo from "../assets/repo.jpg";
-import { during, motionSafe, ticker } from "@/lib/coverLoop";
+// A push, end to end: the stock git client sends packs over HTTPS, they land in an R2 bucket,
+// and only then does the Durable Object move main to the new commit (compare-and-swap).
+// The loop never rewinds: the new commit slides into the base slot with main on it, and the
+// terminal scrolls up for the next push. Without motion it shows the finished push.
+import { beat, motionSafe } from "@/lib/coverLoop";
 
-export interface Props {
-	eager?: boolean;
-}
-const { eager = false } = Astro.props;
-
-const events = [
-	{ cmd: "git push origin main", out: "   41d2c07..9e3a1f8  main -> main" },
-	{ cmd: "gh pr create --fill", out: "Created pull request #42", accent: true },
-	{ cmd: "git fetch", out: "From git.nandan.fyi:nandan-varma/pushstack" },
-	{ cmd: "gh repo view pushstack", out: "A GitHub-compatible forge on Workers" },
-];
-const N = events.length;
-const STEP = 1500;
-const MOVE = 0.2;
-const LINES = 3; // command, output, gap
-const visible = 3; // blocks on screen at once
-// Blocks are rendered twice. Block b scrolls in during step b - visible and types as it enters.
-const blocks = [...events, ...events];
-const enters = (b: number) => (b - visible + 1 - MOVE) / N;
-const typed = (b: number) => enters(b) + 0.22 / N;
-const pushBlock = visible + ((events.findIndex((e) => e.cmd.startsWith("git push")) - visible + N) % N);
-const landed = typed(pushBlock) + 0.06 / N;
-
-let css = ticker("ps-scroll", N, `${LINES * 1.75}em`, MOVE);
-css += `.ps-track { animation: ps-scroll ${N * STEP}ms var(--ease-out-quart) infinite; }`;
-for (let b = visible; b < visible + N; b++) {
-	css += `@keyframes ps-cmd-${b} { 0%, ${enters(b) * 100}% { clip-path: inset(0 100% 0 0); animation-timing-function: steps(18, end); } ${typed(b) * 100}%, 100% { clip-path: inset(0 0 0 0); } }`;
-	css += `@keyframes ps-out-${b} { 0%, ${(typed(b) + 0.02 / N) * 100}% { opacity: 0; } ${(typed(b) + 0.05 / N) * 100}%, 100% { opacity: 1; } }`;
-	css += `.ps-b${b} .ps-cmd { animation: ps-cmd-${b} ${N * STEP}ms linear infinite; } .ps-b${b} .ps-out { animation: ps-out-${b} ${N * STEP}ms linear infinite; }`;
-}
-css += during("ps-landed", landed, landed + 0.45, "opacity: 1; transform: none;", "opacity: 0; transform: translateY(0.4em);");
-css += `.ps-landed { animation: ps-landed ${N * STEP}ms var(--ease-out-quart) infinite; }`;
+const L = 7;
+const wire = "M690 480 C 900 480, 1150 380, 1290 556";
+// Every state names every property it animates, or the browser interpolates across the gap.
+const show = "opacity: 1; transform: none";
+const up = "opacity: 0; transform: translateY(-24px)";
+const css = [
+	beat("ps-cmd", L, [0, 6], { from: "clip-path: inset(0 100% 0 0); opacity: 1; transform: none", on: `clip-path: inset(0 0 0 0); ${show}`, to: `clip-path: inset(0 0 0 0); ${up}` }, [0.7, 0.7]),
+	beat("ps-to", L, [0.8, 6], { from: "opacity: 0; transform: none", on: show, to: up }, [0.3, 0.7]),
+	beat("ps-ok", L, [4.1, 6], { from: "opacity: 0; transform: none", on: show, to: up }, [0.3, 0.7]),
+	beat("ps-obj", L, [2.9, 6], { from: "opacity: 0; transform: translateY(12px)", on: "opacity: 1; transform: none", to: "opacity: 0" }, [0.4, 0.7]),
+	// The new commit grows in; during the hand-off it takes the base commit's look and slot.
+	`@keyframes ps-tip { 0%, 41% { transform: scale(0); fill: var(--color-accent); stroke: var(--color-accent); }
+		47%, 86% { transform: scale(1) translateX(0); fill: var(--color-accent); stroke: var(--color-accent); }
+		97%, 100% { transform: translateX(-200px); fill: var(--color-surface); stroke: var(--color-ink); } }
+	 .ps-tip { animation: ps-tip ${L}s var(--ease-in-out-soft) infinite; }`,
+	beat("ps-tip-id", L, [3.0, 6], { from: "opacity: 0; transform: none", on: show, to: "opacity: 0; transform: translateX(-200px)" }, [0.4, 0.8]),
+	// The old base slides off to the left as the chain moves along.
+	`@keyframes ps-base { 0%, 86% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: translateX(-200px); } }
+	 .ps-base { animation: ps-base ${L}s var(--ease-in-out-soft) infinite; }`,
+	beat("ps-base-id", L, [0, 6], { from: "opacity: 0; transform: none", on: show, to: "opacity: 0; transform: translateX(-200px)" }, [0.4, 0.8]),
+	// main moves only after the pack is stored (compare-and-swap), then rides the chain back.
+	`@keyframes ps-ref { 0%, 50% { transform: translateX(-200px); } 58%, 86% { transform: none; } 97%, 100% { transform: translateX(-200px); } }
+	 .ps-ref { animation: ps-ref ${L}s var(--ease-in-out-soft) infinite; }`,
+].join("");
 ---
 
-<Window title="git.nandan.fyi/nandan-varma/pushstack" flush class="cover-drift" style="left: 30%; top: 9%; width: 74%;">
-	<Shot light={repo} eager={eager} />
-</Window>
+<svg class="cv" viewBox="0 0 1600 1000" data-start="4.6" aria-hidden="true">
+	<!-- The developer's terminal: nothing special, just git. -->
+	<rect x="110" y="330" width="560" height="300" rx="22" class="f-surface s-line" stroke-width="2" />
+	<circle cx="150" cy="366" r="8" class="f-line" /><circle cx="178" cy="366" r="8" class="f-line" /><circle cx="206" cy="366" r="8" class="f-line" />
+	<text x="150" y="450" font-size="34" class="ps-cmd"><tspan class="f-faint">$</tspan> git push origin main</text>
+	<text x="150" y="510" font-size="28" class="f-muted ps-to">To git.nandan.fyi/pushstack</text>
+	<text x="150" y="565" font-size="28" class="f-accent-ink ps-ok">41d2c07..9e3a1f8  main → main</text>
 
-<p class="toast ps-landed">main → 9e3a1f8 · just now</p>
+	<!-- The wire: smart HTTP over HTTPS, ending over the bucket's open top. -->
+	<path d={wire} class="f-none s-line" stroke-width="3" stroke-dasharray="10 12" />
+	<text x="800" y="455" font-size="24" class="f-faint">receive-pack</text>
 
-<Window title="zsh" style="left: 5%; top: 30%; width: 50%;">
-	<div class="ps-view">
-	<div class="ps-track">
-		{
-			blocks.map((event, b) => (
-				<div class={`ps-b${b}`}>
-					<p class="ps-cmd"><span class="t-faint">$</span> {event.cmd}</p>
-					<p class:list={["ps-out", event.accent ? "t-accent" : "t-muted"]}>{event.out}</p>
-					<p />
-				</div>
-			))
-		}
-	</div>
-	</div>
-</Window>
+	<!-- R2: immutable objects, cached forever. A tapered bucket, lit from the front. -->
+	<defs>
+		<linearGradient id="ps-side" x1="0" x2="1">
+			<stop offset="0" style="stop-color: var(--color-line-strong)" />
+			<stop offset="0.35" style="stop-color: var(--color-subtle)" />
+			<stop offset="0.55" style="stop-color: var(--color-surface)" />
+			<stop offset="1" style="stop-color: var(--color-line)" />
+		</linearGradient>
+	</defs>
+	<!-- The back half of the opening, packs fall in front of it... -->
+	<ellipse cx="1290" cy="560" rx="180" ry="38" class="f-line s-line" stroke-width="2.5" />
+	<ellipse cx="1290" cy="566" rx="160" ry="28" style="fill: var(--color-line-strong); opacity: 0.55" />
+	{[1, 2, 3].map((i) => <rect class={`ps-pack ps-p${i}`} x="-22" y="-22" width="44" height="44" rx="9" style={`offset-path: path('${wire}')`} />)}
+	<!-- ...and disappear behind the front wall. -->
+	<path d="M1110 560 A180 38 0 0 0 1470 560 L1440 812 A150 32 0 0 1 1140 812 Z" fill="url(#ps-side)" class="s-line" stroke-width="2.5" />
+	<path d="M1122 640 A175 36 0 0 0 1458 640" class="f-none s-line" stroke-width="2" />
+	<path d="M1110 560 A180 38 0 0 0 1470 560" class="f-none s-ink" stroke-width="3" />
+	<text x="1290" y="700" font-size="40" text-anchor="middle" class="sans">R2</text>
+	<text x="1290" y="748" font-size="24" text-anchor="middle" class="f-muted">objects/pack/</text>
+	<text x="1290" y="792" font-size="22" text-anchor="middle" class="f-accent-ink ps-obj">+ pack-9e3a.pack</text>
 
-<Window title="R2 bucket" class="cover-lift" style="left: 57%; top: 62%; width: 41%;">
-	<div class="t-muted">git/objects/pack/</div>
-	<div>  pack-5b0e…c41.pack <span class="t-accent ps-landed new">+ new</span></div>
-	<div>  pack-5b0e…c41.idx  <span class="t-accent ps-landed new">+ new</span></div>
-</Window>
+	<!-- The ref lives in a Durable Object and moves last. -->
+	<text x="1110" y="200" font-size="24" class="f-faint">Durable Object · refs</text>
+	<line x1="1170" y1="300" x2="1370" y2="300" class="s-line" stroke-width="4" />
+	<circle cx="1170" cy="300" r="26" class="f-surface s-ink tb ps-base" stroke-width="4" />
+	<circle cx="1370" cy="300" r="26" class="f-accent s-accent tb ps-tip" stroke-width="4" />
+	<text x="1170" y="372" font-size="24" text-anchor="middle" class="f-muted ps-base-id">41d2c07</text>
+	<text x="1370" y="372" font-size="24" text-anchor="middle" class="f-accent-ink ps-tip-id">9e3a1f8</text>
+	<g class="ps-ref">
+		<rect x="1310" y="222" width="120" height="44" rx="22" class="f-ink" />
+		<text x="1370" y="253" font-size="24" text-anchor="middle" style="fill: var(--color-surface)">main</text>
+	</g>
+</svg>
 
 <Fragment set:html={motionSafe(css)} />
 
 <style>
-	/* Exactly three command blocks tall (the last gap line hidden), so no line is ever cut. */
-	.ps-view {
-		height: calc(8 * 1.75em);
-		overflow: hidden;
-		white-space: normal !important;
+	.ps-pack {
+		fill: var(--color-accent);
+		offset-rotate: 0deg;
+		opacity: 0;
 	}
-	.ps-track p {
-		min-height: 1.75em;
-		white-space: pre;
+	@media (prefers-reduced-motion: no-preference) {
+		.ps-pack { animation: ps-travel 7s var(--ease-in-out-soft) infinite backwards; }
+		.ps-p2 { animation-delay: 0.3s; }
+		.ps-p3 { animation-delay: 0.6s; }
 	}
-	.new {
-		display: inline-block;
-	}
-	.toast {
-		position: absolute;
-		left: 60%;
-		top: 17%;
-		padding: 0.5em 0.9em;
-		border: 1px solid var(--color-accent);
-		border-radius: 999px;
-		background-color: var(--color-surface);
-		color: var(--color-accent-ink);
-		box-shadow: var(--shadow-card);
-		white-space: nowrap;
+	/* Packs leave the terminal, follow the wire and drop into the bucket. */
+	@keyframes ps-travel {
+		0%, 12% { opacity: 0; offset-distance: 0%; }
+		15% { opacity: 1; }
+		36% { opacity: 1; offset-distance: 92%; }
+		41%, 100% { opacity: 1; offset-distance: 100%; transform: translateY(70px); }
 	}
 </style>

@@ -1,68 +1,50 @@
 ---
-// The same typed line rendered by both halves of the project: the live web app's pdf-lib font
-// output ("Making my way downtown" in handwritten glyphs, a real screenshot of the local app's
-// PDF preview) and a Graves-2013 LSTM sample from the upstream TensorFlow model (font-synthesis img/downtown.svg, line 1; the PyTorch port has no trained weights yet) being
-// written. When motion is allowed the strokes wipe away and write back in; the last frame is the
-// first one, the full line.
-import Window from "@/components/cover/Window.astro";
-import Shot from "@/components/cover/Shot.astro";
-import sheet from "../assets/handwriting-sheet.jpg";
-import strokes from "../assets/strokes-downtown.svg?raw";
-import { motionSafe } from "@/lib/coverLoop";
-
-export interface Props {
-	eager?: boolean;
-}
-const { eager = false } = Astro.props;
-
-const css =
-	"@keyframes hs-write { 0%, 38% { clip-path: inset(-25% 0 -25% 0); } 52%, 57% { clip-path: inset(-25% 0 -25% 100%); } 92%, 100% { clip-path: inset(-25% 0 -25% 0); } }" +
-	".hs-ink { animation: hs-write 5600ms var(--ease-in-out-soft) infinite; }";
+// Typed text in, handwriting out: the pen strokes below are real output sampled from the Graves
+// LSTM for "Making my way downtown", drawn point by point the way the network writes them.
+import raw from "../assets/strokes-downtown.svg?raw";
+const d = raw.match(/\sd="([^"]+)"/)?.[1] ?? "";
+const viewBox = raw.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 1 1";
+if (!d) throw new Error("handwriting cover: no stroke path in strokes-downtown.svg");
 ---
 
-<p class="hs-input"><span class="t-muted">text</span> "Making my way downtown"</p>
+<svg class="cv" viewBox="0 0 1600 1000" data-start="5.2" aria-hidden="true">
+	<!-- The typed input. -->
+	<rect x="250" y="170" width="1100" height="110" rx="20" class="f-surface s-line" stroke-width="2" />
+	<text x="290" y="238" font-size="34">Making my way downtown<tspan class="hw-caret f-accent">|</tspan></text>
 
-<Window title="writing.nandanvarma.com" flush class="hs-font cover-drift" style="left: 16%; top: 13%; width: 68%;">
-	<span slot="bar" class="hs-tag">pdf-lib</span>
-	<Shot light={sheet} eager={eager} />
-</Window>
-
-<Window title="font-synthesis" flush class="hs-model cover-lift" style="left: 16%; top: 56%; width: 68%;">
-	<span slot="bar" class="hs-tag">Graves LSTM · sample</span>
-	<div class="hs-paper"><div class="hs-ink" set:html={strokes} /></div>
-</Window>
-
-<Fragment set:html={motionSafe(css)} />
+	<!-- Ruled paper, and the network's pen strokes. -->
+	<rect x="150" y="340" width="1300" height="500" rx="14" class="f-surface s-line" stroke-width="2" />
+	{[0, 1, 2, 3, 4].map((i) => <line x1="150" y1={440 + i * 90} x2="1450" y2={440 + i * 90} class="s-line" stroke-width="1.5" />)}
+	<line x1="250" y1="340" x2="250" y2="840" stroke-width="2" style="stroke: var(--color-accent-soft)" />
+	<svg x="230" y="440" width="1180" height="239" viewBox={viewBox} preserveAspectRatio="xMidYMid meet">
+		<path d={d} pathLength="1" class="hw-ink" />
+	</svg>
+	<text x="1430" y="815" font-size="20" text-anchor="end" class="f-faint">3 × 512 LSTM · 30-Gaussian mixture</text>
+</svg>
 
 <style>
-	.hs-input {
-		position: absolute;
-		left: 50%;
-		top: 4%;
-		transform: translateX(-50%);
-		padding: 0.4em 1em;
-		border: 1px solid var(--color-line);
-		border-radius: 999px;
-		background-color: var(--color-surface);
-		box-shadow: var(--shadow-card);
-		line-height: 1.5;
-		white-space: nowrap;
+	.hw-ink {
+		fill: none;
+		stroke: var(--color-ink);
+		stroke-width: 1.1;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-dasharray: 1;
+		stroke-dashoffset: 0;
 	}
-	.hs-tag {
-		margin-left: auto;
-		color: var(--color-muted);
+	@media (prefers-reduced-motion: no-preference) {
+		.hw-ink { animation: hw-write 7s linear infinite; }
+		.hw-caret { animation: hw-blink 1s steps(1, end) infinite; }
 	}
-	/* Both sheets are white paper with dark ink, like the PDF page, in either theme. */
-	:global(.cv-window.hs-model .cv-body) {
-		background-color: #ffffff;
+	/* The pen moves through the strokes in the order the model sampled them; then the finished
+	   line moves up the page and away, and the pen starts a fresh one. */
+	@keyframes hw-write {
+		0%, 4% { stroke-dashoffset: 1; opacity: 1; transform: none; }
+		70%, 86% { stroke-dashoffset: 0; opacity: 1; transform: none; animation-timing-function: var(--ease-in-out-soft); }
+		97% { stroke-dashoffset: 0; opacity: 0; transform: translateY(-10px); }
+		100% { stroke-dashoffset: 1; opacity: 0; transform: translateY(-10px); }
 	}
-	.hs-paper {
-		padding: 0.35em 0.55em;
-		color: #141414;
-	}
-	.hs-paper :global(svg) {
-		display: block;
-		width: 100%;
-		height: auto;
+	@keyframes hw-blink {
+		50% { opacity: 0; }
 	}
 </style>

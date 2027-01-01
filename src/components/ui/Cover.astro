@@ -61,6 +61,30 @@ if (Drawing && !project.data.coverAlt) throw new Error(`Project "${project.id}" 
 	.cover-stage :global(.t-muted) { color: var(--color-muted); }
 	.cover-stage :global(.t-faint) { color: var(--color-faint); }
 	.cover-stage :global(.t-accent) { color: var(--color-accent-ink); }
+	/*
+	  SVG drawings: <svg class="cv" viewBox="0 0 1600 1000"> fills the frame. Cards are 16:10 and the
+	  page header is 2:1, so keep the story inside y 100-900. Fills and strokes come from tokens so
+	  drawings follow light and dark; `tb` makes scale and rotate pivot on the element's own center.
+	*/
+	.cover-stage :global(svg.cv) { position: absolute; inset: 0; width: 100%; height: 100%; }
+	.cover-stage :global(svg.cv text) { font-family: var(--font-mono); fill: var(--color-ink); white-space: pre; }
+	.cover-stage :global(svg.cv .sans) { font-family: var(--font-sans); }
+	.cover-stage :global(.f-ink) { fill: var(--color-ink); }
+	.cover-stage :global(.f-muted) { fill: var(--color-muted); }
+	.cover-stage :global(.f-faint) { fill: var(--color-faint); }
+	.cover-stage :global(.f-accent) { fill: var(--color-accent); }
+	.cover-stage :global(.f-accent-ink) { fill: var(--color-accent-ink); }
+	.cover-stage :global(.f-soft) { fill: var(--color-accent-soft); }
+	.cover-stage :global(.f-surface) { fill: var(--color-surface); }
+	.cover-stage :global(.f-subtle) { fill: var(--color-subtle); }
+	.cover-stage :global(.f-line) { fill: var(--color-line); }
+	.cover-stage :global(.f-none) { fill: none; }
+	.cover-stage :global(.s-ink) { stroke: var(--color-ink); }
+	.cover-stage :global(.s-muted) { stroke: var(--color-muted); }
+	.cover-stage :global(.s-faint) { stroke: var(--color-faint); }
+	.cover-stage :global(.s-accent) { stroke: var(--color-accent); }
+	.cover-stage :global(.s-line) { stroke: var(--color-line-strong); }
+	.cover-stage :global(.tb) { transform-box: fill-box; transform-origin: center; }
 	/* Elements marked cover-lift shift toward the reader when the card is hovered. */
 	/*
 	  Hover is a light lift, nothing more: cover-lift (the front panel) comes forward and

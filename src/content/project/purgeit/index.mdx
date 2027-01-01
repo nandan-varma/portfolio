@@ -1,0 +1,37 @@
+---
+title: purgeit
+description: "A CLI and terminal UI on npm that finds regenerable build output across every project on your machine and deletes only what it can prove is safe."
+kind: Disk cleanup CLI
+tagline: "Reclaim disk space from old builds, safely."
+stack: [TypeScript, Bun, Ink, Vitest, npm provenance]
+metrics:
+  - { value: "68", label: "Cleanup rules" }
+  - { value: "16", label: "Ecosystems" }
+  - { value: "152", label: "Tests on real files" }
+date: "2026-07-23"
+updatedDate: 2026-12-30
+repository: nandan-varma/purgeit
+url: https://purgeit.nandan.fyi
+coverAlt: "The purgeit terminal UI lists projects with their node_modules, target, .next and Pods folders. Three selected rows pass the guard checks and are deleted while the reclaimed total rises to 5.0 GB."
+published: true
+---
+
+Every developer's machine collects dead weight: `node_modules` in a project I haven't opened in a year, `target/` from a Rust experiment, `Pods/` from an old iOS build. All of it regenerates. Clearing it across a folder full of projects meant a `find` spree or a throwaway script per language, so I built purgeit: scan once, see what's reclaimable, and delete only what you pick.
+
+`npx purgeit ~/dev` opens an interactive terminal UI built with Ink. The same engine runs headless for cron jobs and cloud dev machines that run low on disk. It's [published on npm](https://www.npmjs.com/package/purgeit) with signed provenance, and the docs live at [purgeit.nandan.fyi](https://purgeit.nandan.fyi).
+
+## Projects, not folders
+
+A bare path three levels deep tells you nothing, so purgeit groups matches by project: 2.3 GB belongs to "the old API", and projects you've abandoned rise to the top. A monorepo is one row, and git worktrees fold into their repository.
+
+Sizes come from one pure-Node walk with no `du` subprocess. It counts allocated blocks the way `du` does, and it tracks inodes so pnpm's hardlinks only count when deleting them would actually free space.
+
+## Safe by construction
+
+Nothing is preselected, and headless mode is a dry run unless you pass `--delete`. At the moment of deletion, a guard re-verifies every path: a rule must still claim it, it must sit inside the scanned folders, it can't contain git-tracked files, nested repositories or keys, and it must be untouched for at least 7 days. The guard refuses your home directory and the filesystem root no matter what a rule says.
+
+Ambiguous names need proof. A folder called `dist` or `target` is only offered when a sibling manifest shows it's build output, and `purgeit explain <path>` tells you exactly why something was matched, skipped or protected, using the same checks as the real cleanup.
+
+## Tested like a tool that deletes things
+
+The 152 tests use real filesystem fixtures instead of a mocked `fs`, with coverage thresholds of 92% of lines and 85% of branches enforced in CI. One `bun run check` gate runs formatting, linting, type checking, dead-code detection, coverage, the build and package validation. The docs site is generated from the rule catalog's source, so the docs always match the rules. Releases publish over OIDC trusted publishing, with standalone binaries for Linux, macOS and Windows.

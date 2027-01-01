@@ -1,29 +1,29 @@
 ---
 title: Handwriting
-description: "Typed text in, a handwritten-looking PDF out: a web app built on fonts, and a PyTorch network that draws real pen strokes."
-kind: PDF generator
+description: "Typed text in, handwritten-looking PDF out: a web app built on fonts, plus a PyTorch network that draws real pen strokes."
+kind: AI handwriting
+tagline: "Typed text, written by hand."
 stack: [React, pdf-lib, TypeScript, PyTorch, LSTM, Cloudflare Workers]
 date: "2023-06-16"
+updatedDate: 2026-12-30
 repository: nandan-varma/handwriting
 url: https://writing.nandanvarma.com
-coverAlt: "The same typed line, \"Making my way downtown\", rendered twice: by the web app in handwritten font glyphs as a PDF, and as pen strokes sampled from a Graves LSTM."
+coverAlt: "The typed line \"Making my way downtown\" above ruled paper, where real pen strokes sampled from the Graves LSTM draw themselves letter by letter."
 published: true
 ---
 
-College assignments sometimes had to be handwritten, and I kept forgetting. So I built something that takes typed text and gives back a PDF that looks like I wrote it.
+Some college assignments had to be handwritten, and I kept running out of time. So I built a tool that takes typed text and returns a PDF that looks like I wrote it, and later trained a neural network to do the writing itself.
 
-## How it works
+## Fonts done carefully
 
-The PDF is built with pdf-lib, not by screenshotting a canvas. Handwriting-style fonts are embedded in the document and the text is drawn as real text, so you can still select and copy it.
+The [web app](https://writing.nandanvarma.com) builds real PDFs with pdf-lib instead of screenshotting a canvas, so the text stays selectable and searchable.
 
-A single font looks fake fast, so the generator embeds ten handwriting fonts and picks between them with a seeded random number generator. The seed is hashed from a string (FNV-1a) and fed into a small PRNG, which means the same input gives the same page every time. Letter gap, font size, line height, margin and ink colour are all parameters, so the output can match whatever ruled paper the assignment expects. Characters the handwriting fonts don't cover fall back to a plain font.
+A single handwriting font looks fake fast, so the generator embeds ten of them and switches between them with a seeded random number generator. The seed is hashed from your text, so the same input always produces the same page. Letter spacing, size, line height, margins and ink color are all adjustable to match the ruled paper an assignment expects, and characters the handwriting fonts don't cover fall back cleanly. pdf-lib and the fonts load on demand, so the page opens instantly.
 
-pdf-lib and the fonts load on demand, and the preview updates as soon as the PDF is ready.
+## Teaching a network to write
 
-## The neural version
+Fonts have a ceiling: every "a" is the same "a". So the second half is [font-synthesis](https://github.com/nandan-varma/font-synthesis), a network that decides where the pen goes one point at a time, so no two letters are identical. It's Alex Graves' 2013 handwriting model, which I ported from an old TensorFlow 1 implementation to PyTorch so it trains on an Apple GPU.
 
-Fonts have a ceiling: every "a" is the same "a". So the second half is [font-synthesis](https://github.com/nandan-varma/font-synthesis), a network that decides where the pen goes, one point at a time, so no two letters match. It is Alex Graves' 2013 handwriting model, ported from an open-source TensorFlow 1 implementation to PyTorch so it trains on an Apple GPU.
+The model never sees an image. It sees pen positions and predicts the next one using three stacked 512-unit LSTMs, with an attention window that keeps a soft pointer into your text so it knows which letter it's writing. Sampling from a mixture of 30 Gaussians gives the natural wobble of a real hand. One parameter trades loose writing for neat, and 13 reference styles let it continue in a particular writer's hand. The strokes in the cover above are real output from the model.
 
-The model never sees an image. It sees pen points and predicts the next one: three stacked 512-unit LSTMs, and an attention window that keeps a soft pointer into your text, so it knows which letter it is on. Sampling from its mixture of 30 Gaussians over the next pen position gives the human wobble. One knob, `bias`, trades loose writing for neat, and 13 reference styles let it continue in a given writer's hand. Output is SVG, exported to PDF.
-
-No trained weights are committed. A full run is 60,000 steps, about a night on an M-series laptop, and the repo has an `overnight.sh` that prepares the data, trains and writes a proof page. Hosting the model costs money, so the live site runs the font version.
+One script prepares the data, trains for 60,000 steps overnight on a laptop and writes a proof page. The live site uses the instant font version, and the neural model produces SVG that exports to PDF.

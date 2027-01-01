@@ -71,10 +71,36 @@ const isoDate = (date?: string) => (date && !Number.isNaN(Date.parse(date)) ? ne
 		// A page restored from the back/forward cache may still hold names from when it was left.
 		const reset = () => document.querySelectorAll("[data-vt]").forEach((element) => (element.style.viewTransitionName = element.style.viewTransitionClass = ""));
 
+		// One snapshot per morph. Showing the old and new snapshot together double-exposes them at
+		// two scales, which reads as a halo. So the larger (sharper) side carries the whole move
+		// (keep-old / keep-new), and elements that really differ between the two pages (data-vt-swap,
+		// like "Hire me" becoming "Contact") hand over in turn instead of overlapping.
+		const morphing = () => [...document.querySelectorAll('[style*="view-transition-name"]')].filter((element) => element.style.viewTransitionName);
+		const area = (element) => {
+			const box = element.getBoundingClientRect();
+			return box.width * box.height;
+		};
+		const pickSides = (transition) => {
+			const before = JSON.parse(sessionStorage.getItem("vt-areas") ?? "{}");
+			const picked = morphing().flatMap((element) => {
+				const name = element.style.viewTransitionName;
+				if (!(name in before)) return [];
+				const now = area(element);
+				const resized = Math.abs(now - before[name]) > 0.02 * Math.max(now, before[name]);
+				const side = resized && element.hasAttribute("data-vt-swap") ? "swap" : now >= before[name] ? "keep-new" : "keep-old";
+				const own = element.style.viewTransitionClass;
+				element.style.viewTransitionClass = own ? `${own} ${side}` : side;
+				return [[element, own]];
+			});
+			const restore = () => picked.forEach(([element, own]) => (element.style.viewTransitionClass = own));
+			transition.finished.then(restore, restore);
+		};
+
 		addEventListener("pageswap", (event) => {
 			if (!event.viewTransition) return;
 			sessionStorage.setItem("vt-from", location.pathname);
 			nameFor(entity(event.activation?.entry?.url), event.viewTransition);
+			sessionStorage.setItem("vt-areas", JSON.stringify(Object.fromEntries(morphing().map((element) => [element.style.viewTransitionName, area(element)]))));
 		});
 		addEventListener("pagereveal", (event) => {
 			reset();
@@ -85,6 +111,7 @@ const isoDate = (date?: string) => (date && !Number.isNaN(Date.parse(date)) ? ne
 			const back = activation?.navigationType === "traverse" && activation.from && activation.from.index > activation.entry.index;
 			transition.types?.add(back ? "back" : "forward");
 			nameFor(entity(activation?.from?.url ?? sessionStorage.getItem("vt-from")), transition);
+			pickSides(transition);
 		});
 	})();
 </script>

@@ -181,8 +181,9 @@
   ::view-transition-old(root) {
     animation: fade-out 160ms var(--ease-in-out-soft) both;
   }
+  /* The new page starts as the old one is mostly gone, so their text never stacks. */
   ::view-transition-new(root) {
-    animation: page-in 320ms var(--ease-out-quart) both;
+    animation: page-in 320ms var(--ease-out-quart) 100ms both;
   }
   :root:active-view-transition-type(back)::view-transition-new(root) {
     animation-name: page-in-back;
@@ -193,7 +194,7 @@
     animation: fade-out 160ms var(--ease-in-out-soft) both;
   }
   ::view-transition-new(*):only-child {
-    animation: page-in 320ms var(--ease-out-quart) both;
+    animation: page-in 320ms var(--ease-out-quart) 100ms both;
   }
   :root:active-view-transition-type(back)::view-transition-new(*):only-child {
     animation-name: page-in-back;
@@ -210,14 +211,6 @@
     object-fit: contain;
     object-position: left center;
   }
-  /* Line breaks differ between a list row and a page title and text can't reflow mid-move, so the
-     old snapshot hands over early rather than ghosting under the new one. */
-  ::view-transition-old(.title):not(:only-child) {
-    animation: fade-out 140ms var(--ease-out-quart) both;
-  }
-  ::view-transition-new(.title):not(:only-child) {
-    animation: fade-in 200ms var(--ease-out-quart) both;
-  }
   /* A card's cover grows into the project page header (and back): cropped, never squashed,
      between the two aspect ratios. */
   ::view-transition-group(.cover) {
@@ -233,13 +226,27 @@
     object-fit: cover;
     object-position: top;
   }
-  /* The card and hero drawings differ in scale, so hand over early instead of a long double
-     exposure: the old one is gone in the first 40% while the box keeps moving. */
-  ::view-transition-old(.cover):not(:only-child) {
-    animation: fade-out 180ms var(--ease-out-quart) both;
+  /*
+    One snapshot per morph (Head.astro picks the side): two snapshots of the same thing at two
+    scales double-expose into a halo, so the larger, sharper side carries the whole move and the
+    other stays hidden. Elements whose two versions differ (the hero links and the header links)
+    hand over in turn: the old one is gone before the new one appears, so nothing overlaps.
+  */
+  ::view-transition-old(.keep-new),
+  ::view-transition-new(.keep-old) {
+    animation: none;
+    opacity: 0;
   }
-  ::view-transition-new(.cover):not(:only-child) {
-    animation: fade-in 220ms var(--ease-out-quart) both;
+  ::view-transition-new(.keep-new),
+  ::view-transition-old(.keep-old) {
+    animation: none;
+    opacity: 1;
+  }
+  ::view-transition-old(.swap) {
+    animation: fade-out 200ms var(--ease-out-quart) both;
+  }
+  ::view-transition-new(.swap) {
+    animation: fade-in 280ms var(--ease-out-quart) 220ms both;
   }
   /* The name and navigation travel between the home hero and the header: slower, so the move reads. */
   ::view-transition-group(site-name),

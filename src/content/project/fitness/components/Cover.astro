@@ -1,91 +1,65 @@
 ---
-// The coach's tools never leave the phone. The Worker only runs inference: streamText with tool
-// definitions from replog-shared. When the model streams a tool call, the app's onToolCall runs
-// it against local SQLite (expo-sqlite + Drizzle) and posts the result back so the reply can
-// continue. Code and strings are from app/src/components/coach/conversation.tsx, app/src/lib/agent.ts
-// and server/src/chat.ts; the wire rows light up in order: tool call, local SQLite write, result.
-import Window from "@/components/cover/Window.astro";
-import { during, motionSafe } from "@/lib/coverLoop";
-
-const LOOP = 4200;
-const on = "background-color: var(--color-accent-soft); color: var(--color-accent-ink);";
-const off = "background-color: transparent; color: var(--color-ink);";
-const css =
-	during("fit-wire-0", 0.02, 0.32, on, off, 0.015) +
-	`.fit-w0 { animation: fit-wire-0 ${LOOP}ms linear infinite; }` +
-	during("fit-wire-1", 0.35, 0.65, on, off, 0.015) +
-	`.fit-w1 { animation: fit-wire-1 ${LOOP}ms linear infinite; }` +
-	during("fit-wire-2", 0.68, 0.98, on, off, 0.015) +
-	`.fit-w2 { animation: fit-wire-2 ${LOOP}ms linear infinite; }`;
+// The coach without a database: the Worker only streams the model's reply. When it asks for a
+// tool, the phone runs it against its own SQLite, so workout data never leaves the device.
+import workout from "../assets/02-workout.webp";
 ---
 
-<Window title="RepLog · on device" class="fit-app" style="left: 5%; top: 9%; width: 38%;">
-	<p>const output = await <span class="t-accent">runTool</span>(</p>
-	<p>  toolCall.toolName,</p>
-	<p>  toolCall.input,</p>
-	<p>  catalog,</p>
-	<p>)</p>
-	<p><span class="t-accent">addToolOutput</span>(&#123;</p>
-	<p>  tool: toolCall.toolName,</p>
-	<p>  toolCallId: toolCall.toolCallId,</p>
-	<p>  output,</p>
-	<p>&#125;)</p>
-</Window>
+<svg class="cv" viewBox="0 0 1600 1000" data-start="3.8" aria-hidden="true">
+	<!-- The phone, with the real workout screen. -->
+	<rect x="170" y="90" width="430" height="860" rx="64" class="f-ink" />
+	<image href={workout.src} x="190" y="110" width="390" height="820" preserveAspectRatio="xMidYMin slice" style="clip-path: inset(0 round 48px)" />
 
-<Window title="POST /api/chat · Worker" class="fit-worker" style="left: 48%; top: 9%; width: 47%;">
-	<p class="t-muted">// Definitions only: the app executes</p>
-	<p class="t-muted">// every tool on-device and sends</p>
-	<p class="t-muted">// the results back.</p>
-	<p>const result = <span class="t-accent">streamText</span>(&#123;</p>
-	<p>  model: largeModel(env),</p>
-	<p>  messages: modelMessages,</p>
-	<p>  tools,</p>
-	<p>  stopWhen: isStepCount(8),</p>
-	<p>&#125;)</p>
-</Window>
+	<!-- Local SQLite on the phone. -->
+	<g transform="translate(700 560)">
+		<ellipse cx="110" cy="0" rx="110" ry="26" class="f-surface s-line" stroke-width="2" />
+		<path d="M0 0 V120 A110 26 0 0 0 220 120 V0" class="f-subtle s-line" stroke-width="2" />
+		<text x="110" y="85" font-size="24" text-anchor="middle">SQLite</text>
+		<text x="110" y="200" font-size="20" text-anchor="middle" class="f-faint">on this phone</text>
+	</g>
+	<rect x="960" y="560" width="520" height="210" rx="18" class="f-surface s-line" stroke-width="2" />
+	<text x="990" y="608" font-size="22" class="f-muted">sets</text>
+	<!-- Each tool call adds a set at the top; older sets move down and out of the table. -->
+	<defs><clipPath id="rl-table"><rect x="960" y="628" width="520" height="124" /></clipPath></defs>
+	<g clip-path="url(#rl-table)">
+		<g class="rl-log">
+			{[-1, 0, 1, 2].map((i) => <text x="990" y={655 + i * 40} font-size="23">bench  185 lb × 5</text>)}
+		</g>
+	</g>
+	<text x="1290" y="655" font-size="23" class="f-accent-ink rl-new">+ new</text>
 
-<Window title="wire · on-device tool call" class="fit-wire" style="left: 5%; width: 90%;">
-	<p class="wrow fit-w0">← stream  tool-call log_sets</p>
-	<p class="wrow fit-w0">          {'{"exerciseId":"Barbell_Bench_Press_-_Medium_Grip",'}</p>
-	<p class="wrow fit-w0">{'           "sets":[{"weight":60,"reps":8}, …]}'}</p>
-	<p class="wrow fit-w1">  phone   runTool → logSets → SQLite: 3 rows ✓</p>
-	<p class="wrow fit-w2">→ POST    tool result: "Logged in the current workout."</p>
-</Window>
+	<!-- The Worker: inference only. -->
+	<rect x="960" y="150" width="520" height="160" rx="22" class="f-surface s-line" stroke-width="2" stroke-dasharray="10 10" />
+	<text x="1220" y="215" font-size="26" text-anchor="middle">Cloudflare Worker</text>
+	<text x="1220" y="260" font-size="21" text-anchor="middle" class="f-faint">streams the reply · no tool code</text>
 
-<Fragment set:html={motionSafe(css)} />
+	<!-- The round trip: tool call down, result back. -->
+	<path d="M1150 310 C 1150 420, 820 380, 810 540" class="f-none s-line" stroke-width="2" />
+	<rect class="rl-call" x="-110" y="-26" width="220" height="52" rx="26" style="offset-path: path('M1150 310 C 1150 420, 820 380, 810 540')" />
+	<text class="rl-call" font-size="21" text-anchor="middle" y="7" style="offset-path: path('M1150 310 C 1150 420, 820 380, 810 540'); fill: var(--color-surface)">log_sets</text>
+</svg>
 
 <style>
-	:global(.cv-window.fit-app .cv-body) {
-		font-size: 0.68em;
+	.rl-call { fill: var(--color-accent); offset-rotate: 0deg; opacity: 0; offset-distance: 100%; }
+	@media (prefers-reduced-motion: no-preference) {
+		.rl-call { animation: rl-call 6s var(--ease-in-out-soft) infinite; }
+		.rl-log { animation: rl-log 6s var(--ease-in-out-soft) infinite; }
+		.rl-new { animation: rl-new 6s var(--ease-in-out-soft) infinite; }
 	}
-	:global(.cv-window.fit-worker .cv-body) {
-		font-size: 0.74em;
+	/* The model asks for a tool; the call travels to the phone... */
+	@keyframes rl-call {
+		0%, 6% { offset-distance: 0%; opacity: 0; }
+		10% { opacity: 1; }
+		40% { offset-distance: 100%; opacity: 1; }
+		46%, 100% { offset-distance: 100%; opacity: 0; }
 	}
-	:global(.cv-window.fit-wire) {
-		top: 64%;
+	/* ...which writes the set to its own database: the log moves down one row. */
+	@keyframes rl-log {
+		0%, 42% { transform: translateY(0); }
+		54%, 100% { transform: translateY(40px); }
 	}
-	:global(.cv-window.fit-wire .cv-body) {
-		font-size: 0.7em;
-	}
-	.wrow {
-		margin-inline: -0.45em;
-		padding-inline: 0.45em;
-		border-radius: 0.35em;
-	}
-	/* 320px phones: a narrower cover needs tighter type so all three panels fit. */
-	@container (max-width: 18.75rem) {
-		:global(.cv-window.fit-app .cv-body) {
-			font-size: 0.56em;
-		}
-		:global(.cv-window.fit-worker .cv-body) {
-			font-size: 0.62em;
-		}
-		:global(.cv-window.fit-wire .cv-body) {
-			font-size: 0.56em;
-		}
-		:global(.cv-window.fit-wire) {
-			top: auto;
-			bottom: 2%;
-		}
+	@keyframes rl-new {
+		0%, 46% { opacity: 0; }
+		56%, 84% { opacity: 1; }
+		98%, 100% { opacity: 0; }
 	}
 </style>

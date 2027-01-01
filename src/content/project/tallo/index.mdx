@@ -1,56 +1,53 @@
 ---
 title: Tallo
-description: "A public job-search API over millions of live postings collected straight from employers' own career sites, with no key and no account."
+description: "A public job-search API over millions of postings collected straight from employers' own career sites, with no key and no account."
 kind: Job data platform
 tagline: "Every job posting, straight from employers' own sites."
-stack: [Cloudflare Workers, Hono, D1 + R2, TypeScript, Astro, Swift]
+stack: [Cloudflare Workers, Hono, D1 + R2, TypeScript, AWS + Terraform, Swift]
 metrics:
   - { value: "3.44M", label: "Postings collected" }
   - { value: "11,054", label: "Company job boards" }
   - { value: "32", label: "Hiring platforms" }
 date: "2026-10-23"
+updatedDate: 2026-12-30
 repository: nandan-varma/tallo
 url: https://tallo.nandan.fyi
-coverAlt: "Greenhouse, Lever, Workday, Ashby, SmartRecruiters, iCIMS and 26 more platforms flowing into one JSON search result."
+coverAlt: "Postings from Greenhouse, Lever, Workday, Ashby, SmartRecruiters, iCIMS and 26 more platforms flow through one map step into a single search result with links to each employer's application page."
 published: true
 ---
 
-When I started job hunting, I wanted one place to search every posting at the companies I cared about, filtered the way I wanted. Aggregators bury results under ads and reposts. Each employer's own site is accurate but there are thousands of them, and they all work differently.
+When I started job hunting I wanted one place to search every posting at the companies I cared about. Aggregators bury results under ads and reposts. Employers' own sites are accurate, but there are thousands of them and they all work differently.
 
-So I wrote a fetcher for a few applicant tracking systems. Five weeks and a few hundred commits later it is a pipeline, a public API, a website, a CLI and a macOS menu-bar app. It has collected 3.44M postings from 11,054 boards on 32 platforms, from Greenhouse and Lever to Workday and Walmart's own site. Every result links to the employer's application page. It stores nothing about people.
+So I wrote a fetcher for a few applicant tracking systems. Five weeks and a few hundred commits later it was a pipeline, a public API, a website, a CLI and a macOS menu-bar app. It has collected 3.44M postings from 11,054 boards on 32 platforms, from Greenhouse and Lever to Workday and Walmart's own site. Every result links to the employer's application page, and it stores nothing about people.
 
-Try it: `curl "https://tallo.nandan.fyi/v1/search?title=backend+engineer&location=remote&limit=5"`. No key. The [OpenAPI schema](https://tallo.nandan.fyi/v1/openapi.json) is generated from the same Zod schemas as the validation, and `/llms.txt` describes the API for AI readers. I wrote about the other half of my search, the AI that read the postings, in [the job-search post](/blog/job-search). Tallo is the part that stayed after I stopped needing it.
+Try it, no key needed:
+
+```sh
+curl "https://tallo.nandan.fyi/v1/search?title=backend+engineer&location=remote&limit=5"
+```
+
+The [OpenAPI schema](https://tallo.nandan.fyi/v1/openapi.json) is generated from the same Zod schemas that validate requests, and `/llms.txt` describes the API for AI assistants.
 
 ## One folder per platform
 
-Every platform is a folder with four things: `list` streams the board's postings, optional `detail` fetches extra data, `map` is a pure function into one shared shape, and `fingerprint` says which part of a listing signals a real change. Adding a platform touches one folder and one registry line.
+Each platform is a folder with four parts: `list` streams the board, an optional `detail` fetches more, `map` is a pure function into one shared shape, and `fingerprint` says which fields signal a real change. Adding a platform touches one folder and one registry line.
 
-The fingerprint is what keeps daily runs cheap. Workday, for example, prints "Posted 3 days ago", which changes every day and means nothing. The fingerprint drops it. A hash of the fingerprint plus the platform version goes to the server, which says which postings are new or changed, and only those get detail fetches. An unchanged board costs two calls.
+The fingerprint keeps daily runs cheap. Workday prints "Posted 3 days ago", which changes every day and means nothing, so the fingerprint ignores it. The server compares hashes and only new or changed postings get detail fetches. An unchanged board costs two calls.
 
-Platforms fight back, so the HTTP layer is the only network code and it is strict: HTTPS only, a host allowlist per platform, private addresses blocked, response size caps, and a per-host concurrency and delay. Workday caps every query at 2,000 results, so the collector splits a capped slice by facet (state, job family) recursively and dedupes. A slice it can't split reports the listing incomplete.
+Platforms push back, so all network code goes through one strict HTTP layer: HTTPS only, a host allowlist per platform, private addresses blocked, size caps, and per-host concurrency limits. Workday caps every query at 2,000 results, so the collector splits a capped query by facet, recursively, and dedupes.
 
-## Never close a job you didn't see go
+## Correctness over convenience
 
-The nasty bug in this kind of system is a false closure: a fetch half-fails, the listing looks short, and a hundred live jobs get marked gone. The rule is strict. A posting closes only when it is missing from a complete, non-empty listing on two consecutive runs. Failed and partial runs close nothing. Runs are idempotent on a run ID and sharded by board hash, so an interrupted sweep resumes where it stopped.
+The worst bug in this kind of system is a false closure: a fetch half-fails, the listing looks short, and a hundred live jobs get marked gone. Tallo's rule is strict. A posting closes only when it is missing from a complete listing on two runs in a row, and failed or partial runs close nothing. Runs are idempotent and sharded, so an interrupted sweep resumes where it stopped.
 
-I also refused to guess. If a source states no country, the field is null. It is never parsed out of the description. That has a cost: filtering by `country=US` skips about a fifth of postings whose source gives free text only. So the API says so, with an `excludedNoCountry` count on the last page, instead of quietly returning less.
+It also never guesses. If a source states no country, the field stays empty instead of being parsed from the description, and the API reports how many results a country filter skipped. Facts go in D1 with SQLite full-text search. Descriptions and raw payloads go in R2, content-addressed so a repeated description is stored once. Search cursors are checksummed against their query, and error messages are written so an AI assistant can read and fix its own request.
 
-## Storage and the API
+## A data pipeline on AWS
 
-Facts like title, company, location and dates go in D1 through Drizzle, with SQLite FTS5 for search. Descriptions and raw source payloads go in R2, content-addressed so a repeated description costs nothing. I skipped per-job "last seen" timestamps because they would rewrite every row every day. Presence comes from set difference against each complete listing instead.
+I added the data-engineering half later. A daily AWS sample built with EventBridge, SQS, Lambda and DynamoDB, all in Terraform with CloudWatch alarms, compacts postings into Parquet. dbt and DuckDB model that into marts for current postings, employer activity and platform freshness, guarded by data-quality tests.
 
-The API is Hono and Zod on Workers. Search takes filters, sort modes and cursors that are checksummed against their query, so a cursor can't be replayed against a different search. Errors are written for a model to read and correct, since the main callers are people's own AI assistants.
+## Built to run cheaply
 
-## A warehouse and an AWS pipeline
+The CLI and the macOS menu-bar app, Tallo Sweep, run the same collection engine as the cloud collector. Sweep schedules runs with cooldowns, pauses on battery or thermal pressure, and shows per-lane progress and what's fresh today. The cloud collector sits behind a hard $1 spend cap, so collection can run on demand without any risk of a surprise bill.
 
-Later I added the data-engineering half. A daily AWS sample (EventBridge, SQS, Lambda, DynamoDB, all in Terraform, with CloudWatch alarms into SNS) collects postings and compacts them into Parquet on R2. dbt and DuckDB model that into marts for current postings, employer activity and platform freshness, guarded by data-quality tests. Lambda concurrency is capped, and I kept the sample small on purpose, so the bill stays boring.
-
-## Clients
-
-The web app is Astro on a Worker. The CLI (`tallo sync`, `verify`, `sweep`) runs the same collection engine as the cloud collector. The macOS app, Tallo Sweep, is a SwiftUI menu-bar controller that runs sweeps with cooldowns and pauses on battery, thermal pressure or no network. Collection runs from my Mac partly for a dull reason: some sites only answer from a home IP.
-
-## Where it stands
-
-The last collection run was November 29, and postings hide after 14 days without a fresh listing, so live freshness is degraded right now. The cloud collector is built and switched off while I sort out the cost, with a hard $1 spend cap on the Workers families. That is a deliberate trade: a stale catalog is cheaper than a surprise bill. Some limits are accepted and documented: search lists at most 300 results per query, and a few sites, like Uber and Eightfold tenants, are not scraped because their robots.txt or access rules say no.
-
-The part I'm happiest with is how little there is in the database that wasn't stated by an employer. The reader judges fit, and the data stays honest.
+What I value most is that nothing in the database was invented. Every field was stated by an employer, and every result points back to them.

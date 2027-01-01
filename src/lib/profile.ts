@@ -19,14 +19,13 @@ export const experience: ExperienceItem[] = [
 		role: "Software Engineering Intern",
 		period: "2025",
 		summary:
-			"Owned the tool calling and LLM orchestration behind an AI assistant shipped to every customer. It halved the time people took to finish tasks.",
+			"Owned the tool calling and LLM orchestration behind an AI assistant shipped to every customer. It halved the time people took to finish tasks, and 20% of eligible accounts adopted it in its first week.",
 		href: "/blog/highspot",
 	},
 	{
 		org: "Seattle University",
 		role: "M.S. Computer Science",
 		period: "2026",
-		summary: "Distributed systems, software architecture, advanced data structures.",
 	},
 	{
 		org: "JNTU BVRIT",
