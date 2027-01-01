@@ -1,6 +1,6 @@
 // Which projects lead every list (home, /projects, projects.md and llms.txt), in order.
 // Everything else follows, newest first.
-export const FEATURED_PROJECTS = ["pushstack", "tallo", "swiftagentkit", "meadows", "crosswind", "mars"];
+export const FEATURED_PROJECTS = ["pushstack", "tallo", "swiftagentkit", "jobmatch", "calendar", "meadows"];
 
 type Sortable = { id: string; data: { date: string } };
 

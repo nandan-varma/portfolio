@@ -39,6 +39,18 @@ for (const [, section] of contentDirs) {
   if (dates.length) sitemapLastmod.set(section, new Date(Math.max(...dates)).toISOString().slice(0, 10));
 }
 
+// Project pages that were public once and are hidden or removed now. Resumes already sent link
+// some of them, so they land on the project list instead of a 404. Temporary (302), since a
+// hidden project can come back.
+const RETIRED_PROJECTS = ["chess", "clubpage", "cronview", "flagbase", "font-synthesis", "lost-found", "neptune", "peek", "pipeforge", "platex", "pluto", "podcasts", "productivity", "space-buds"];
+const hiddenProjects = readdirSync("./src/content/project").filter((slug) => {
+  const file = `./src/content/project/${slug}/index.mdx`;
+  return existsSync(file) && /^published:\s*false\s*$/m.test(readFileSync(file, "utf8").split(/^---$/m)[1] ?? "");
+});
+const projectRedirects = Object.fromEntries(
+  [...RETIRED_PROJECTS, ...hiddenProjects].map((slug) => [`/projects/${slug}`, { status: 302, destination: "/projects" }]),
+);
+
 // Official Meadows grammar (github.com/nandan-varma/meadows, MIT) for its code samples.
 const meadows = { ...JSON.parse(readFileSync("./src/grammars/meadows.tmLanguage.json", "utf8")), name: "meadows" };
 
@@ -49,6 +61,7 @@ export default defineConfig({
   trailingSlash: "never",
   // No sessions: skips the KV namespace and keeps the session runtime out of the Worker.
   session: false,
+  redirects: projectRedirects,
   // Pages are plain documents with cross-document view transitions; links prefetch on hover
   // so the next page is usually already cached when the click lands.
   prefetch: { prefetchAll: true, defaultStrategy: "hover" },

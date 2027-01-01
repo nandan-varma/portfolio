@@ -98,16 +98,19 @@ const posts = (await getBlogPosts()).slice(0, 3);
 			<ol class="border-t border-line">
 				{
 					experience.map((item) => (
-						<li class="flex items-baseline justify-between gap-6 border-b border-line py-4">
-							<p class="min-w-0">
-								{item.href ? (
-									<a href={item.href} class="link font-medium">{item.org}</a>
-								) : (
-									<span class="font-medium">{item.org}</span>
-								)}
-								<span class="text-muted"> &middot; {item.role}</span>
-							</p>
-							<p class="eyebrow shrink-0">{item.period}</p>
+						<li class="border-b border-line py-4">
+							<div class="flex items-baseline justify-between gap-6">
+								<p class="min-w-0">
+									{item.href ? (
+										<a href={item.href} class="link font-medium">{item.org}</a>
+									) : (
+										<span class="font-medium">{item.org}</span>
+									)}
+									<span class="text-muted"> &middot; {item.role}</span>
+								</p>
+								<p class="eyebrow shrink-0">{item.period}</p>
+							</div>
+							{item.summary && <p class="mt-2 max-w-prose text-sm text-muted">{item.summary}</p>}
 						</li>
 					))
 				}
