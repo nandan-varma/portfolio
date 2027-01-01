@@ -41,7 +41,7 @@ const posts = (await getBlogPosts()).slice(0, 3);
 						<a
 							href={href}
 							class="hero-link"
-							data-dock={`nav-${label.toLowerCase()}`}
+							data-vt-swap data-dock={`nav-${label.toLowerCase()}`}
 							style={`view-transition-name: nav-${label.toLowerCase()}`}
 							{...clickEvent("navigation_link_clicked", { nav_destination: href, nav_label: label, nav_location: "hero" })}
 						>
@@ -60,7 +60,7 @@ const posts = (await getBlogPosts()).slice(0, 3);
 					target="_blank"
 					rel="noopener"
 					class="btn btn-secondary"
-					data-dock="nav-resume"
+					data-vt-swap data-dock="nav-resume"
 					style="view-transition-name: nav-resume"
 					{...clickEvent("cta_clicked", { cta: "resume", cta_location: "hero" })}
 				>
@@ -68,7 +68,7 @@ const posts = (await getBlogPosts()).slice(0, 3);
 				</a>
 			</li>
 			<li>
-				<a href="/contact" class="btn btn-primary" data-dock="nav-contact" style="view-transition-name: nav-contact" {...clickEvent("cta_clicked", { cta: "hire", cta_location: "hero" })}>
+				<a href="/contact" class="btn btn-primary" data-vt-swap data-dock="nav-contact" style="view-transition-name: nav-contact" {...clickEvent("cta_clicked", { cta: "hire", cta_location: "hero" })}>
 					{profile.availability && <span class="status-dot" aria-hidden="true" />}
 					{profile.availability ? "Hire me" : "Contact"}
 				</a>

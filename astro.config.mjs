@@ -48,7 +48,7 @@ const hiddenProjects = readdirSync("./src/content/project").filter((slug) => {
   return existsSync(file) && /^published:\s*false\s*$/m.test(readFileSync(file, "utf8").split(/^---$/m)[1] ?? "");
 });
 const projectRedirects = Object.fromEntries(
-  [...RETIRED_PROJECTS, ...hiddenProjects].map((slug) => [`/projects/${slug}`, { status: 302, destination: "/projects" }]),
+  [...RETIRED_PROJECTS, ...hiddenProjects].map((slug) => [`/projects/${slug}`, { status: /** @type {302} */ (302), destination: "/projects" }]),
 );
 
 // Official Meadows grammar (github.com/nandan-varma/meadows, MIT) for its code samples.
