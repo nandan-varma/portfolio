@@ -51,8 +51,8 @@ const hasCover = Boolean(coverFor(project));
 				<p class="rise mt-5 text-lg leading-relaxed text-muted sm:text-xl sm:leading-relaxed" style="--i: 1">{description}</p>
 				{
 					stack.length > 0 && (
-						<ul class="rise mt-5 flex flex-wrap gap-2" style="--i: 1" aria-label="Built with">
-							{stack.map((item) => <li class="pill">{item}</li>)}
+						<ul class="rise mt-5 flex flex-wrap gap-1.5" style="--i: 1" aria-label="Built with">
+							{stack.map((item) => <li class="rounded-full border border-line bg-subtle px-2.5 py-0.5 text-xs font-medium text-muted">{item}</li>)}
 						</ul>
 					)
 				}

@@ -11,10 +11,10 @@ const { quiet = false } = Astro.props;
 const year = new Date().getFullYear();
 ---
 
-<footer class="mt-24 border-t border-line sm:mt-32">
+<footer class="mt-16 border-t border-line sm:mt-32">
 	{
 		!quiet && (
-			<section class="container-page grid gap-8 py-16 sm:py-20 md:grid-cols-[1.2fr_1fr] md:items-end" aria-labelledby="footer-cta">
+			<section class="container-page grid gap-6 py-12 sm:gap-8 sm:py-20 md:grid-cols-[1.2fr_1fr] md:items-end" aria-labelledby="footer-cta">
 				<div>
 					<h2 id="footer-cta" class="text-3xl font-semibold tracking-tight sm:text-4xl">Let's talk.</h2>
 				</div>

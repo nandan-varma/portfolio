@@ -21,7 +21,7 @@ const { id, title, eyebrow, link, quiet = false } = Astro.props;
 		link && (
 			<a
 				href={link.href}
-				class="group -mr-2 hidden shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[0.9375rem] font-medium text-muted transition-[background-color,color] duration-(--duration-fast) hover:bg-subtle hover:text-ink sm:inline-flex"
+				class="group -mr-2 inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[0.9375rem] font-medium text-muted transition-[background-color,color] duration-(--duration-fast) hover:bg-subtle hover:text-ink"
 			>
 				{link.label}
 				<Icon name="chevron-right" class="arrow size-4 text-faint group-hover:text-accent-ink" />

@@ -162,11 +162,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
     min-height: 2.75rem;
-    padding: 0 1.25rem;
+    padding: 0 1rem;
     border-radius: 999px;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 550;
     font-variation-settings: "ROND" 88;
     line-height: 1;
@@ -177,6 +177,13 @@
       color var(--duration-fast) var(--ease-out-quart),
       box-shadow var(--duration-base) var(--ease-out-quart),
       transform var(--duration-base) var(--ease-spring);
+  }
+  @media (min-width: 640px) {
+    .btn {
+      gap: 0.5rem;
+      padding: 0 1.25rem;
+      font-size: 0.9375rem;
+    }
   }
 
   .btn-primary {

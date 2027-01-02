@@ -9,6 +9,7 @@ import { clickEvent } from "@/lib/analyticsEvents";
 import { year } from "@/lib/format";
 import { splitMetrics } from "@/lib/metrics";
 import Cover from "./Cover.astro";
+import Icon from "./Icon.astro";
 
 export interface Props {
 	projects: CollectionEntry<"project">[];
@@ -27,14 +28,17 @@ const lead = (project: CollectionEntry<"project">) => {
 				const { title, tagline, description, kind, date } = project.data;
 				const result = lead(project);
 				return (
-					<li class="stage-item" data-active={index === 0 ? "" : undefined} style={`--row: ${index + 1}`}>
+					<li class="stage-item group" data-active={index === 0 ? "" : undefined} style={`--row: ${index + 1}`}>
 						<div class="stage-cover">
 							<Cover entry={project} size="card" eager={index === 0} />
 						</div>
 						<div class="stage-row">
 							<span class="stage-progress" aria-hidden="true" />
-							<p class="eyebrow">
-								{kind ?? "Project"} <span aria-hidden="true">&middot;</span> {year(date)}
+							<p class="eyebrow flex items-center justify-between gap-3">
+								<span>{kind ?? "Project"} <span aria-hidden="true">&middot;</span> {year(date)}</span>
+								<span class="action-badge lg:hidden" aria-hidden="true">
+									<Icon name="arrow-up-right" class="arrow arrow-ne size-3.5" />
+								</span>
 							</p>
 							<h3 class="stage-title mt-2 w-fit text-xl font-semibold tracking-tight sm:text-2xl" data-vt={`project-${project.id}`}>
 								<a
@@ -87,11 +91,13 @@ const lead = (project: CollectionEntry<"project">) => {
 		overflow-x: auto;
 		scroll-snap-type: x mandatory;
 		scrollbar-width: none;
-		/* Bleed to the screen edge so cards scroll under the gutter, but snap to the content edge. */
+		/* Bleed to the screen edge so cards scroll under the gutter, but snap to the content edge.
+		   Generous bottom padding keeps card shadows unclipped; negative bottom margin cancels the gap. */
 		margin-inline: calc(-1 * var(--gutter));
+		margin-bottom: -1.25rem;
 		padding-inline: var(--gutter);
 		scroll-padding-inline: var(--gutter);
-		padding-block: 0.25rem 0.5rem;
+		padding-block: 0.25rem 1.5rem;
 	}
 	.stage-item {
 		position: relative;
