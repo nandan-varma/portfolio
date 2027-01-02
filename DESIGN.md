@@ -30,9 +30,9 @@ How nandan.fyi looks, moves and is built. Read this before adding a page, an ent
 | Text | `ink`, `muted`, `faint` | content; secondary (≥ 6:1); decoration and icons only |
 | Lines | `line`, `line-strong` | dividers and borders; hover borders |
 | Accent | `accent`, `accent-ink`, `accent-soft` | marks; accent text (≥ 5:1); tints |
-| Type | `font-sans` (Geist), `font-mono` (Geist Mono), `text-display`, `text-title` | everything; labels, metadata and code; hero; page titles |
-| Shape | `rounded-sm` … `rounded-xl`, `shadow-card` | cards are `rounded-xl`, buttons are pills |
-| Motion | `ease-out-quart`, `ease-in-out-soft`, `--duration-fast/base/slow` | 150ms state changes, 220ms hovers, 480ms entrances |
+| Type | `font-sans` (Allo variable, `ROND` 55 body / 90 headings & pills), `font-mono` (Geist Mono), `text-display`, `text-title` | UI, prose, labels and metadata; code, technical identifiers and cover diagrams only; hero; page titles |
+| Shape | `rounded-sm` … `rounded-xl` (0.5rem–1.5rem), `shadow-sm`, `shadow-card`, `shadow-card-hover`, `shadow-btn` | cards are `rounded-xl` with resting `shadow-card`, buttons and tags are pills |
+| Motion | `ease-out-quart`, `ease-in-out-soft`, `ease-spring`, `--duration-fast/base/slow` | 150ms state changes, 220ms hovers, 480ms entrances |
 
 Use a token wherever one fits. Need a new shared value? Add it to `tokens.css` and document it here. One-off colors that only mean something inside one diagram (a brand mark) can stay in that component.
 
@@ -46,9 +46,9 @@ Shared building blocks live in `src/components/`:
 - `cover/Window.astro`: a window or panel for cover drawings (`chrome="mac"` for macOS traffic lights).
 - The results band on project pages (`src/pages/projects/[...slug].astro`, math in `src/lib/metrics.ts`).
 - `ui/ProjectList.astro`, `ui/PostList.astro`: dense lists grouped or dated; `compact` hides descriptions.
-- `ui/SectionHeader.astro` (`quiet` for label-sized headings on the home page), `ui/CopyEmail.astro`, `ui/Icon.astro` (Lucide geometry; add icons there).
+- `ui/SectionHeader.astro` (`quiet` for label-sized headings on the home page), `ui/CopyEmail.astro`, `ui/Icon.astro` (custom rounded 2px-stroke SVGs matching Allo; add icons there).
 - `article/ArticleBody.astro`: the prose column, a contents list on wide screens for pages with 3+ sections, and the end-of-article analytics marker.
-- Global classes in `src/styles/global.css`: `btn btn-primary`, `btn btn-secondary`, `link`, `eyebrow`, `arrow` / `arrow-ne` (nudge on hover inside `a`, `button` or `.group`), `rise` (entrance on first load and reload, stagger with `style="--i: n"`; a page reached by navigating enters through the view transition instead). Long-form styles are `.prose` in `src/styles/prose.css`.
+- Global classes in `src/styles/global.css`: `btn btn-primary`, `btn btn-secondary`, `pill` (soft rounded badge), `action-badge` (circular card corner glyph), `stat` (rounded tabular display figure), `link`, `eyebrow` (Allo sans metadata), `arrow` / `arrow-ne` (nudge on hover inside `a`, `button` or `.group`), `rise` (entrance on first load and reload, stagger with `style="--i: n"`; a page reached by navigating enters through the view transition instead). Long-form styles are `.prose` in `src/styles/prose.css`.
 
 ## Content entries
 

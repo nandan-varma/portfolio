@@ -3,11 +3,21 @@
 @import "./prose.css";
 
 @font-face {
-  font-family: "Geist";
-  src: url("/fonts/geist.woff2") format("woff2");
-  font-weight: 100 900;
+  font-family: "Allo";
+  src: url("/fonts/allo-latin.woff2") format("woff2");
+  font-weight: 400 750;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B0, U+00B2-00B3, U+00B7, U+00D7, U+2010-2026, U+2032-2033, U+2190-2199, U+2212, U+2248, U+2260, U+2264-2265, U+2713, U+2715;
+}
+
+@font-face {
+  font-family: "Allo";
+  src: url("/fonts/allo-latin-ext.woff2") format("woff2");
+  font-weight: 400 750;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+00A1-00A8, U+00AA-00AF, U+00B1, U+00B4-00B6, U+00B8-00D6, U+00D8-00FF, U+0100-024F;
 }
 
 @font-face {
@@ -39,7 +49,8 @@
     background-color: var(--color-bg);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-feature-settings: "ss01", "cv11";
+    font-feature-settings: "ss01";
+    font-variation-settings: "ROND" 55;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -68,6 +79,7 @@
 
   h1, h2, h3, h4 {
     text-wrap: balance;
+    font-variation-settings: "ROND" 90;
   }
 
   p {
@@ -88,13 +100,62 @@
     .container-page { --gutter: 2rem; }
   }
 
-  /* Small mono label above headings and in metadata rows. */
+  /* Small metadata label above headings and in metadata rows: Allo sans, tabular numbers. */
   .eyebrow {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 0.8125rem;
+    font-weight: 500;
     line-height: 1.25rem;
-    letter-spacing: 0;
+    letter-spacing: 0.005em;
+    font-variant-numeric: tabular-nums;
     color: var(--color-muted);
+  }
+
+  /* Soft bubbly pill for counts, tags and badges. */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.6875rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    font-variation-settings: "ROND" 85;
+    color: var(--color-muted);
+  }
+
+  /* Big display figures use the same rounded voice as headings. */
+  .stat {
+    font-variation-settings: "ROND" 90;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Circular glyph badge in card corners and rows. */
+  .action-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    flex-shrink: 0;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-subtle);
+    color: var(--color-muted);
+    transition:
+      background-color var(--duration-fast) var(--ease-out-quart),
+      border-color var(--duration-fast) var(--ease-out-quart),
+      color var(--duration-fast) var(--ease-out-quart),
+      transform var(--duration-base) var(--ease-spring);
+  }
+  .group:is(:hover, :focus-visible, :focus-within) .action-badge {
+    border-color: var(--color-line-strong);
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent-ink);
   }
 
   .btn {
@@ -103,30 +164,40 @@
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    padding: 0 1.125rem;
+    padding: 0 1.25rem;
     border-radius: 999px;
     font-size: 0.9375rem;
-    font-weight: 500;
+    font-weight: 550;
+    font-variation-settings: "ROND" 88;
     line-height: 1;
     white-space: nowrap;
     transition:
       background-color var(--duration-fast) var(--ease-out-quart),
       border-color var(--duration-fast) var(--ease-out-quart),
       color var(--duration-fast) var(--ease-out-quart),
-      transform var(--duration-fast) var(--ease-out-quart);
+      box-shadow var(--duration-base) var(--ease-out-quart),
+      transform var(--duration-base) var(--ease-spring);
   }
 
   .btn-primary {
     background-color: var(--color-ink);
     color: var(--color-bg);
+    box-shadow: var(--shadow-btn);
   }
-  .btn-primary:hover { background-color: color-mix(in oklab, var(--color-ink) 86%, var(--color-bg)); }
+  .btn-primary:hover {
+    background-color: color-mix(in oklab, var(--color-ink) 88%, var(--color-bg));
+    box-shadow: var(--shadow-card-hover);
+  }
   .btn-secondary {
     border: 1px solid var(--color-line-strong);
     color: var(--color-ink);
     background-color: var(--color-surface);
+    box-shadow: var(--shadow-sm);
   }
-  .btn-secondary:hover { border-color: var(--color-ink); }
+  .btn-secondary:hover {
+    border-color: var(--color-ink);
+    box-shadow: var(--shadow-card);
+  }
 
   /* Text link with an underline that strengthens on hover. */
   .link {
@@ -160,13 +231,15 @@
 
 /* Entrance: content rises into place once per page load, staggered with --i. */
 @media (prefers-reduced-motion: no-preference) {
-  .btn:active { transform: scale(0.97); }
-  .arrow { transition: transform var(--duration-base) var(--ease-out-quart); }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(0.5px) scale(0.975); }
+  .arrow { transition: transform var(--duration-base) var(--ease-spring); }
   .sweep { transition: background-size var(--duration-slow) var(--ease-out-quart); }
   :is(a, button):hover > .arrow,
   .group:hover .arrow { transform: translateX(3px); }
   :is(a, button):hover > .arrow-ne,
   .group:hover .arrow-ne { transform: translate(2px, -2px); }
+  .group:hover .action-badge { transform: scale(1.06); }
 
   /* First load and reload only: a page reached through a view transition enters with it. */
   :root:not([data-arrived]) .rise {
@@ -214,19 +287,29 @@
     object-position: left center;
   }
   /* A card's cover grows into the project page header (and back): cropped, never squashed,
-     between the two aspect ratios. */
+     between the two aspect ratios, and crossfading cleanly so the back transition never clips
+     from the 2:1 hero snapshot to the 16:10 / stage preview at the final frame. */
   ::view-transition-group(.cover) {
     animation-duration: 460ms;
   }
-  /* No radius here: each snapshot carries its own corners (square inner card edges, rounded hero). */
   ::view-transition-image-pair(.cover) {
     overflow: hidden;
+    border-radius: var(--radius-xl);
+    isolation: auto;
   }
   ::view-transition-old(.cover),
   ::view-transition-new(.cover) {
     height: 100%;
+    width: 100%;
     object-fit: cover;
     object-position: top;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(.cover) {
+    animation: fade-out 340ms var(--ease-out-quart) both;
+  }
+  ::view-transition-new(.cover) {
+    animation: fade-in 340ms var(--ease-out-quart) both;
   }
   /*
     One snapshot per morph (Head.astro picks the side): two snapshots of the same thing at two

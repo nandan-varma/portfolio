@@ -27,11 +27,11 @@ const { posts, placement, as: Heading = "h3", compact = false } = Astro.props;
 						<time datetime={isoDate(post.data.date)}>{shortDate(post.data.date)}</time>
 					</p>
 					<div>
-						<Heading class="w-fit text-lg leading-snug font-medium tracking-tight text-balance" data-vt={`post-${post.id}`}>
+						<Heading class="w-fit text-lg leading-snug font-semibold tracking-tight text-balance" data-vt={`post-${post.id}`}>
 							<span class="sweep">{post.data.title}</span>
 						</Heading>
 						{!compact && <p class="mt-1.5 line-clamp-2 text-[0.9375rem] leading-relaxed text-muted">{post.data.description}</p>}
-						<p class="mt-2 font-mono text-xs text-muted">{readingMinutes(post.body)} min read</p>
+						<p class="eyebrow mt-2 text-xs">{readingMinutes(post.body)} min read</p>
 					</div>
 				</a>
 			</li>

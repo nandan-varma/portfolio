@@ -17,7 +17,7 @@ const channels = [
 		<p class="eyebrow rise" style="--i: 0">Contact</p>
 		<h1 id="contact-title" class="rise mt-3 text-title font-semibold" style="--i: 1">Let's talk.</h1>
 
-		<div class="rise mt-12 rounded-xl border border-line bg-surface p-6 sm:p-8" style="--i: 3">
+		<div class="rise mt-12 rounded-xl border border-line bg-surface p-6 shadow-card sm:p-8" style="--i: 3">
 			<p class="eyebrow">Email</p>
 			<a
 				href={`mailto:${profile.email}`}
@@ -43,18 +43,20 @@ const channels = [
 							href={channel.href}
 							target="_blank"
 							rel="noopener"
-							class="group flex h-full items-start gap-4 rounded-xl border border-line bg-surface p-6 transition-[border-color,box-shadow] duration-(--duration-base) hover:border-line-strong hover:shadow-card"
+							class="group flex h-full items-start gap-4 rounded-xl border border-line bg-surface p-6 shadow-card transition-[border-color,box-shadow,transform] duration-(--duration-base) hover:border-line-strong hover:shadow-card-hover motion-safe:hover:-translate-y-0.5"
 							{...clickEvent("contact_link_clicked", { contact_type: channel.type, contact_value: channel.value, contact_location: "contact" })}
 						>
-							<span class="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-bg">
+							<span class="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-subtle shadow-sm">
 								<Icon name={channel.type} class="size-[1.125rem]" />
 							</span>
 							<span class="flex-1">
-								<span class="flex items-center justify-between font-medium">
+								<span class="flex items-center justify-between font-semibold">
 									{channel.label}
-									<Icon name="arrow-up-right" class="arrow arrow-ne size-4 text-faint group-hover:text-ink" />
+									<span class="action-badge" aria-hidden="true">
+										<Icon name="arrow-up-right" class="arrow arrow-ne size-3.5" />
+									</span>
 								</span>
-								<span class="mt-0.5 block font-mono text-sm text-muted">{channel.value}</span>
+								<span class="mt-0.5 block text-sm text-muted">{channel.value}</span>
 							</span>
 						</a>
 					</li>

@@ -51,8 +51,8 @@ const hasCover = Boolean(coverFor(project));
 				<p class="rise mt-5 text-lg leading-relaxed text-muted sm:text-xl sm:leading-relaxed" style="--i: 1">{description}</p>
 				{
 					stack.length > 0 && (
-						<ul class="rise mt-5 flex flex-wrap gap-y-1 font-mono text-[0.8125rem] text-muted [&>li:not(:last-child)]:after:px-2 [&>li:not(:last-child)]:after:text-faint [&>li:not(:last-child)]:after:content-['·']" style="--i: 1" aria-label="Built with">
-							{stack.map((item) => <li>{item}</li>)}
+						<ul class="rise mt-5 flex flex-wrap gap-2" style="--i: 1" aria-label="Built with">
+							{stack.map((item) => <li class="pill">{item}</li>)}
 						</ul>
 					)
 				}
@@ -67,6 +67,7 @@ const hasCover = Boolean(coverFor(project));
 									class="btn btn-primary"
 									{...clickEvent("external_project_link_clicked", { project_title: title, link_type: "website", link_url: url, link_text: "Visit" })}
 								>
+									<Icon name="globe" class="size-4" />
 									{new URL(url).hostname === "apps.apple.com" ? (
 										"App Store"
 									) : (
@@ -76,7 +77,6 @@ const hasCover = Boolean(coverFor(project));
 											<span class="max-sm:hidden">Visit {new URL(url).hostname.replace(/^www\./, "")}</span>
 										</>
 									)}
-									<Icon name="arrow-up-right" class="arrow arrow-ne size-4" />
 								</a>
 							)}
 							{repoUrl && (
@@ -89,7 +89,6 @@ const hasCover = Boolean(coverFor(project));
 								>
 									<Icon name="github" class="size-4" />
 									Source
-									<Icon name="arrow-up-right" class="arrow arrow-ne size-4" />
 								</a>
 							)}
 						</div>
@@ -109,18 +108,18 @@ const hasCover = Boolean(coverFor(project));
 		{
 			cells.length > 0 && (
 				<section class:list={["container-page", hasCover && "mt-4 sm:mt-5"]} aria-label="Results">
-					<ul data-reveal class:list={[cells.length === 1 && "max-w-[42rem]", "results grid gap-px overflow-hidden rounded-xl border border-line bg-line", cells.length > 1 && "sm:grid-cols-2", cells.length > 2 && "lg:grid-cols-3"]}>
+					<ul data-reveal class:list={[cells.length === 1 && "max-w-[42rem]", "results grid gap-px overflow-hidden rounded-xl border border-line bg-line shadow-card", cells.length > 1 && "sm:grid-cols-2", cells.length > 2 && "lg:grid-cols-3"]}>
 						{cells.map((metric, index) => (
 							<li class:list={["flex flex-col bg-surface p-5 sm:p-7", cells.length === 3 && index === 2 && "sm:max-lg:col-span-2"]}>
 								<p class="eyebrow">{metric.label}</p>
 								<p class="mt-3 flex flex-wrap items-baseline gap-x-3">
-									<span class="text-[2.25rem] leading-none font-semibold tracking-tight tabular-nums sm:text-[2.75rem]">{metric.value}</span>
+									<span class="stat text-[2.25rem] leading-none font-semibold tracking-tight sm:text-[2.75rem]">{metric.value}</span>
 									{metric.kind === "change" && <span class="change text-sm font-medium text-accent-ink" style={`--i: ${index}`}>{metric.change}</span>}
 								</p>
 								{metric.kind === "change" && (
 									<>
 										<p class="sr-only">Compared with {metric.before} ({metric.beforeLabel ?? "before"}).</p>
-										<div class="mt-auto grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 pt-5 font-mono text-xs text-muted sm:pt-6" aria-hidden="true">
+										<div class="mt-auto grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 pt-5 text-xs font-medium text-muted sm:pt-6" aria-hidden="true">
 											<span>{metric.beforeLabel ?? "before"}</span>
 											<span class="h-2 overflow-hidden rounded-full"><span class="bar block h-full rounded-full bg-line-strong" style={`width: ${metric.beforeWidth}%; --i: ${index}`} /></span>
 											<span class="text-right tabular-nums">{metric.before}</span>
@@ -150,12 +149,14 @@ const hasCover = Boolean(coverFor(project));
 				<div class="max-w-[42rem]">
 					<a
 						href={`/projects/${next.id}`}
-						class="group block rounded-xl border border-line bg-surface p-6 transition-[border-color,box-shadow] duration-(--duration-base) hover:border-line-strong hover:shadow-card sm:p-7"
+						class="group block rounded-xl border border-line bg-surface p-6 shadow-card transition-[border-color,box-shadow,transform] duration-(--duration-base) hover:border-line-strong hover:shadow-card-hover motion-safe:hover:-translate-y-0.5 sm:p-7"
 						{...clickEvent("project_card_clicked", { project_id: next.id, project_title: next.data.title, card_placement: "next" })}
 					>
 						<p class="eyebrow flex items-center justify-between">
 							Up next
-							<Icon name="arrow-right" class="arrow size-4 text-faint group-hover:text-ink" />
+							<span class="action-badge" aria-hidden="true">
+								<Icon name="arrow-right" class="arrow size-3.5" />
+							</span>
 						</p>
 						<p class="mt-3 text-xl font-semibold tracking-tight"><span class="sweep inline-block" data-vt={`project-${next.id}`}>{next.data.title}</span></p>
 						<p class="mt-1.5 text-[0.9375rem] leading-relaxed text-muted">{next.data.description}</p>

@@ -21,8 +21,8 @@ import { POSTHOG_ENABLED, POSTHOG_KEY as apiKey } from "@/lib/posthog";
       respect_dnt: true,
       capture_exceptions: true,
       enable_heatmaps: true,
-      // Replay masks inputs; anything inside .ph-no-capture is blocked entirely.
-      session_recording: { maskAllInputs: true },
+      // Replay masks inputs and skips animated SVG cover stages to avoid main-thread serialization stalls.
+      session_recording: { maskAllInputs: true, blockSelector: ".cover-stage" },
     });
   }
 </script>

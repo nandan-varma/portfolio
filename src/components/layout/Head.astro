@@ -86,10 +86,14 @@ const isoDate = (date?: string) => (date && !Number.isNaN(Date.parse(date)) ? ne
 			const picked = morphing().flatMap((element) => {
 				const name = element.style.viewTransitionName;
 				if (!(name in before)) return [];
+				const own = element.style.viewTransitionClass;
+				// Covers change aspect ratio between card (16:10 / stage) and hero (2:1): holding only
+				// one snapshot causes the end of a back transition to clip abruptly to the live preview.
+				// Let covers crossfade cleanly between their old and new snapshots instead.
+				if (own.split(/\s+/).includes("cover")) return [];
 				const now = area(element);
 				const resized = Math.abs(now - before[name]) > 0.02 * Math.max(now, before[name]);
 				const side = resized && element.hasAttribute("data-vt-swap") ? "swap" : now >= before[name] ? "keep-new" : "keep-old";
-				const own = element.style.viewTransitionClass;
 				element.style.viewTransitionClass = own ? `${own} ${side}` : side;
 				return [[element, own]];
 			});
@@ -117,7 +121,7 @@ const isoDate = (date?: string) => (date && !Number.isNaN(Date.parse(date)) ? ne
 	})();
 </script>
 
-<link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/allo-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin />
 
 <link rel="icon" type="image/png" href="/favicon.png" />

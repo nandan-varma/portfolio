@@ -25,7 +25,7 @@ const lead = wide ? (comparisons[0] ?? stats[0]) : undefined;
 <!-- The title link stretches over the card; the card draws its focus ring, since overflow-hidden would clip one on the link. -->
 <article
 	class:list={[
-		"group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-[border-color,box-shadow] duration-(--duration-base) ease-out-quart hover:border-line-strong hover:shadow-card has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent",
+		"group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card transition-[border-color,box-shadow,transform] duration-(--duration-base) ease-out-quart hover:border-line-strong hover:shadow-card-hover motion-safe:hover:-translate-y-0.5 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent",
 		wide && "lg:grid lg:grid-cols-[2fr_3fr] lg:items-stretch",
 	]}
 >
@@ -36,7 +36,7 @@ const lead = wide ? (comparisons[0] ?? stats[0]) : undefined;
 		{
 			lead && (
 				<p class="mb-auto hidden pb-10 lg:block">
-					<span class="block text-5xl leading-none font-semibold tracking-tight tabular-nums">
+					<span class="stat block text-5xl leading-none font-semibold tracking-tight">
 						{lead.value}
 						{"change" in lead && <span class="ml-2 align-middle text-base font-medium tracking-normal text-accent-ink">{lead.change}</span>}
 					</span>
@@ -49,7 +49,9 @@ const lead = wide ? (comparisons[0] ?? stats[0]) : undefined;
 		}
 		<p class="eyebrow flex items-center justify-between gap-4">
 			<span>{kind ?? "Project"} <span aria-hidden="true">&middot;</span> {year(date)}</span>
-			<Icon name="arrow-up-right" class="arrow arrow-ne size-4 text-faint transition-colors group-hover:text-ink" />
+			<span class="action-badge" aria-hidden="true">
+				<Icon name="arrow-up-right" class="arrow arrow-ne size-3.5" />
+			</span>
 		</p>
 		<Heading class:list={["mt-3 w-fit font-semibold tracking-tight", wide ? "text-2xl lg:text-4xl" : "text-2xl"]} data-vt={`project-${project.id}`}>
 			<a

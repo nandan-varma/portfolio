@@ -52,9 +52,9 @@ export const getStaticPaths = (async () => {
 const fromPublic = (file: string) => readFile(join(process.cwd(), "public", file));
 
 // Loaded once per build and shared by every card.
-const assets = Promise.all([fromPublic("fonts/geist.woff2"), fromPublic("fonts/geist-mono.woff2")]).then(([geist, geistMono]) => ({
+const assets = Promise.all([fromPublic("fonts/allo-latin.woff2"), fromPublic("fonts/geist-mono.woff2")]).then(([allo, geistMono]) => ({
 	fonts: [
-		{ name: "Geist", data: geist },
+		{ name: "Allo", data: allo },
 		{ name: "Geist Mono", data: geistMono },
 	],
 }));
@@ -67,7 +67,7 @@ const C = { bg: "#fbfaf9", ink: "#171613", muted: "#605d59", faint: "#8a8681", l
 const mono = "font-family:'Geist Mono'";
 
 const frame = (inner: string) => `
-<div style="display:flex;flex-direction:column;width:100%;height:100%;padding:72px 84px;background-color:${C.bg};color:${C.ink};font-family:Geist;background-image:radial-gradient(${C.line} 1.5px, transparent 1.5px);background-size:28px 28px">
+<div style="display:flex;flex-direction:column;width:100%;height:100%;padding:72px 84px;background-color:${C.bg};color:${C.ink};font-family:Allo;background-image:radial-gradient(${C.line} 1.5px, transparent 1.5px);background-size:28px 28px">
 	${inner}
 </div>`;
 
